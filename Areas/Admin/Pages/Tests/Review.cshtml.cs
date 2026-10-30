@@ -1,0 +1,196 @@
+using System.Security.Claims;
+using Evalora.Data;
+using Evalora.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
+
+namespace Evalora.Areas.Admin.Pages.Tests;
+
+[Authorize(Roles = "Admin,Teacher")]
+public class Review : PageModel
+{
+    private readonly EvaloraDbContext _context;
+
+    public Review(EvaloraDbContext context)
+    {
+        _context = context;
+    }
+
+    public Test? Test { get; private set; }
+
+    public TestVersion? Version { get; private set; }
+
+    public List<TestFormatRule> FormatRules { get; private set; } = new();
+
+    public Dictionary<string, int> AvailableCounts { get; private set; } = new();
+
+    public int TotalQuestions =>
+        FormatRules.Sum(r => r.QuestionCount);
+
+    public decimal TotalMarks =>
+        FormatRules.Sum(r => r.QuestionCount * r.MarksPerQuestion);
+
+    public bool HasRules => FormatRules.Count > 0;
+
+    public bool HasEnoughQuestions =>
+        HasRules && FormatRules.All(r =>
+            AvailableCounts.GetValueOrDefault(r.QuestionType) >= r.QuestionCount);
+
+    public async Task<IActionResult> OnGetAsync(int id)
+    {
+        await LoadReviewDataAsync(id);
+
+        if (Test == null)
+        {
+            return NotFound();
+        }
+
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostPublishAsync(int id)
+{
+    var test = await LoadTestAsync(id);
+
+    if (test == null)
+        return NotFound();
+
+    if (test.IsPublished)
+    {
+        TempData["ErrorMessage"] =
+            "This assessment has already been published.";
+
+        return RedirectToPage("./Review", new { id });
+    }
+
+    var version = await _context.TestVersions
+        .Where(v => v.TestId == test.Id)
+        .OrderByDescending(v => v.VersionNumber)
+        .FirstOrDefaultAsync();
+
+    if (version == null)
+    {
+        TempData["ErrorMessage"] =
+            "Configure the assessment before publishing it.";
+
+        return RedirectToPage("./Review", new { id });
+    }
+
+    var rules = await _context.TestFormatRules
+        .Where(r => r.TestId == test.Id &&
+                    r.TestVersionId == version.Id)
+        .ToListAsync();
+
+    if (rules.Count == 0 ||
+        rules.Any(r => r.QuestionCount <= 0 ||
+                       r.MarksPerQuestion <= 0))
+    {
+        TempData["ErrorMessage"] =
+            "Configure a valid question count and marks for every question type.";
+
+        return RedirectToPage("./Review", new { id });
+    }
+
+    // Validate the available question pool without copying questions.
+    foreach (var rule in rules)
+    {
+        var availableCount = await _context.Questions
+            .CountAsync(q =>
+                q.IsActive &&
+                q.SubjectId == test.SubjectId &&
+                q.LevelId == test.LevelId &&
+                q.QuestionType == rule.QuestionType);
+
+        if (availableCount < rule.QuestionCount)
+        {
+            TempData["ErrorMessage"] =
+                $"Not enough active {rule.QuestionType} questions. " +
+                $"Required: {rule.QuestionCount}; available: {availableCount}.";
+
+            return RedirectToPage("./Review", new { id });
+        }
+    }
+
+    // Publish the format only. Individual questions will be selected
+    // and snapshotted when each student starts an attempt.
+    test.IsPublished = true;
+    test.UpdatedAt = DateTime.UtcNow;
+    version.PublishedAt = DateTime.UtcNow;
+
+    await _context.SaveChangesAsync();
+
+    TempData["SuccessMessage"] =
+        "Assessment format published successfully. " +
+        "Questions will be randomly selected for each student.";
+
+    return RedirectToPage("./Review", new { id });
+}
+    private async Task LoadReviewDataAsync(int id)
+    {
+        Test = await LoadTestAsync(id);
+
+        if (Test == null)
+        {
+            return;
+        }
+
+        Version = await _context.TestVersions
+            .AsNoTracking()
+            .Where(v => v.TestId == Test.Id)
+            .OrderByDescending(v => v.VersionNumber)
+            .FirstOrDefaultAsync();
+
+        if (Version == null)
+        {
+            return;
+        }
+
+        FormatRules = await _context.TestFormatRules
+            .AsNoTracking()
+            .Where(r =>
+                r.TestId == Test.Id &&
+                r.TestVersionId == Version.Id)
+            .OrderBy(r => r.QuestionType)
+            .ToListAsync();
+
+        AvailableCounts = await _context.Questions
+            .AsNoTracking()
+            .Where(q =>
+                q.IsActive &&
+                q.SubjectId == Test.SubjectId &&
+                q.LevelId == Test.LevelId)
+            .GroupBy(q => q.QuestionType)
+            .Select(group => new
+            {
+                QuestionType = group.Key,
+                Count = group.Count()
+            })
+            .ToDictionaryAsync(
+                item => item.QuestionType,
+                item => item.Count);
+    }
+    
+    private async Task<Test?> LoadTestAsync(int id)
+    {
+        var query = _context.Tests
+            .Include(t => t.Subject)
+            .Include(t => t.Level)
+            .Where(t => t.Id == id);
+
+        if (User.IsInRole("Teacher") && !User.IsInRole("Admin"))
+        {
+            var teacherId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrEmpty(teacherId))
+            {
+                return null;
+            }
+
+            query = query.Where(t => t.CreatedByUserId == teacherId);
+        }
+
+        return await query.FirstOrDefaultAsync();
+    }
+}

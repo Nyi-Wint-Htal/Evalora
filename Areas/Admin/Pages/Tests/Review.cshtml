@@ -1,0 +1,62 @@
+@page
+@model Evalora.Areas.Admin.Pages.Tests.Review
+
+@{
+    ViewData["Title"] = "Review Test";
+    Layout = "/Pages/Shared/_Layout.cshtml";
+}
+
+@if (TempData["SuccessMessage"] is string successMessage)
+{
+    <div class="alert alert-success">
+        @successMessage
+    </div>
+}
+
+@if (TempData["ErrorMessage"] is string errorMessage)
+{
+    <div class="alert alert-danger">
+        @errorMessage
+    </div>
+}
+
+@if (Model.Test != null)
+{
+    @if (Model.Test.IsPublished)
+    {
+        <div class="alert alert-success">
+            This assessment is published.
+        </div>
+    }
+    else if (Model.Version == null)
+    {
+        <div class="alert alert-warning">
+            Configure this assessment before publishing it.
+        </div>
+    }
+    else if (!Model.HasRules)
+    {
+        <div class="alert alert-warning">
+            Add at least one question format rule before publishing.
+        </div>
+    }
+    else if (!Model.HasEnoughQuestions)
+    {
+        <div class="alert alert-warning">
+            There are not enough active questions to satisfy all format rules.
+            Add more questions or reduce the required counts.
+        </div>
+    }
+    else
+    {
+        <form method="post"
+              asp-page-handler="Publish"
+              asp-route-id="@Model.Test.Id"
+              onsubmit="return confirm('Publish this assessment? Students will receive randomly selected questions from the question bank.');">
+
+            <button type="submit" class="btn btn-success">
+                Publish Assessment
+            </button>
+        </form>
+    }
+}

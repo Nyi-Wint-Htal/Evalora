@@ -1,0 +1,345 @@
+@page "/Assessments/Take/{publicId:guid}/{attemptId:int}"
+@model Evalora.Pages.Assessments.Take
+
+@{
+    ViewData["Title"] = Model.Assessment?.Title ?? "Assessment";
+    Layout = "/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="container py-5" style="max-width: 860px;">
+    @if (Model.Attempt != null)
+    {
+        <h1 class="h3 mb-2">@Model.Assessment?.Title</h1>
+        <p class="text-muted mb-4">Welcome, @Model.Attempt.StudentName.</p>
+
+        <form method="post"
+              asp-page-handler="Submit"
+              asp-route-publicId="@Model.Attempt.Test.PublicId"
+              asp-route-attemptId="@Model.Attempt.Id"
+              id="assessmentForm">
+
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="ModelOnly"
+                 class="text-danger mb-3"></div>
+
+            @foreach (var question in Model.Questions)
+            {
+                <div class="card shadow-sm mb-4"
+                     data-question-id="@question.Id"
+                     data-question-type="@question.QuestionType">
+
+                    <div class="card-body">
+                        <div class="text-muted small mb-2">
+                            Question @question.SortOrder · @question.Marks mark(s)
+                        </div>
+
+                        <h2 class="h5 mb-3">@question.QuestionText</h2>
+
+                        <input type="hidden"
+                               class="answer-json"
+                               name="Answers[@question.Id]"
+                               value="" />
+
+                        @* Multiple Choice *@
+                        @if (question.QuestionType == "MultipleChoice")
+                        {
+                            @foreach (var option in question.Options.OrderBy(o => o.DisplayOrder))
+                            {
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input single-answer"
+                                           type="radio"
+                                           name="mc_@question.Id"
+                                           id="mc_@(question.Id)_@(option.DisplayOrder)"
+                                           value="@option.Text" />
+
+                                    <label class="form-check-label"
+                                           for="mc_@(question.Id)_@(option.DisplayOrder)">
+                                        @option.Text
+                                    </label>
+                                </div>
+                            }
+                        }
+
+                        @* Multiple Select *@
+                        else if (question.QuestionType == "MultipleSelect")
+                        {
+                            @foreach (var option in question.Options.OrderBy(o => o.DisplayOrder))
+                            {
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input multi-answer"
+                                           type="checkbox"
+                                           id="ms_@(question.Id)_@(option.DisplayOrder)"
+                                           value="@option.Text" />
+
+                                    <label class="form-check-label"
+                                           for="ms_@(question.Id)_@(option.DisplayOrder)">
+                                        @option.Text
+                                    </label>
+                                </div>
+                            }
+                        }
+
+                        @* True / False *@
+                        else if (question.QuestionType == "TrueFalse")
+                        {
+                            <div class="form-check mb-2">
+                                <input class="form-check-input single-answer"
+                                       type="radio"
+                                       name="tf_@question.Id"
+                                       id="tf_@(question.Id)_true"
+                                       value="True" />
+
+                                <label class="form-check-label"
+                                       for="tf_@(question.Id)_true">
+                                    True
+                                </label>
+                            </div>
+
+                            <div class="form-check mb-2">
+                                <input class="form-check-input single-answer"
+                                       type="radio"
+                                       name="tf_@question.Id"
+                                       id="tf_@(question.Id)_false"
+                                       value="False" />
+
+                                <label class="form-check-label"
+                                       for="tf_@(question.Id)_false">
+                                    False
+                                </label>
+                            </div>
+                        }
+
+                        @* Fill in the Blank *@
+                        else if (question.QuestionType == "FillInTheBlank")
+                        {
+                            <input type="text"
+                                   class="form-control single-text-answer"
+                                   placeholder="Type your answer here..."
+                                   autocomplete="off" />
+                        }
+
+                        @* Matching *@
+                        else if (question.QuestionType == "Matching")
+                        {
+                            <p class="text-muted">
+                                Match each item with the correct answer.
+                            </p>
+
+                            @foreach (var item in question.LeftItems)
+                            {
+                                <div class="row align-items-center mb-3 matching-row"
+                                     data-left="@item">
+
+                                    <div class="col-md-5">
+                                        <span>@item</span>
+                                    </div>
+
+                                    <div class="col-md-7">
+                                        <select class="form-select matching-answer">
+                                            <option value="">-- Select an answer --</option>
+
+                                            @foreach (var rightItem in question.RightItems)
+                                            {
+                                                <option value="@rightItem">@rightItem</option>
+                                            }
+                                        </select>
+                                    </div>
+                                </div>
+                            }
+                        }
+
+                        @* Sentence Ordering *@
+                        else if (question.QuestionType == "SentenceOrdering")
+                        {
+                            <p class="text-muted">
+                                Assign a position to each item, starting with 1.
+                            </p>
+
+                            @for (var i = 0; i < question.Items.Count; i++)
+                            {
+                                <div class="row align-items-center mb-3 ordering-row"
+                                     data-item="@question.Items[i]">
+
+                                    <div class="col">
+                                        <span>@question.Items[i]</span>
+                                    </div>
+
+                                    <div class="col-auto">
+                                        <select class="form-select ordering-position"
+                                                aria-label="Position for item @(i + 1)"
+                                                style="width: 110px;">
+
+                                            <option value="">Position</option>
+
+                                            @for (var position = 1;
+                                                  position <= question.Items.Count;
+                                                  position++)
+                                            {
+                                                <option value="@position">
+                                                    @position
+                                                </option>
+                                            }
+                                        </select>
+                                    </div>
+                                </div>
+                            }
+                        }
+
+                        else
+                        {
+                            <div class="alert alert-warning">
+                                Unsupported question type:
+                                @question.QuestionType
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+
+            <div class="form-check mb-4">
+                <input asp-for="ScoreSharingConsent"
+                       class="form-check-input"
+                       type="checkbox" />
+
+                <label asp-for="ScoreSharingConsent"
+                       class="form-check-label">
+                    I consent to my score being shared publicly by my teacher.
+                </label>
+            </div>
+
+            <div class="alert alert-warning">
+                Please review your answers before submitting.
+                You may not be able to change them after submission.
+            </div>
+
+            <button type="submit"
+                    class="btn btn-primary btn-lg w-100"
+                    id="submitButton">
+                Submit Assessment
+            </button>
+        </form>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById("assessmentForm")
+            ?.addEventListener("submit", function (event) {
+                const form = this;
+
+                // Prevent accidental double-click submissions.
+                const button = document.getElementById("submitButton");
+
+                if (button.disabled) {
+                    event.preventDefault();
+                    return;
+                }
+
+                for (const card of form.querySelectorAll("[data-question-id]")) {
+                    const type = card.dataset.questionType;
+                    const hidden = card.querySelector(".answer-json");
+
+                    let answer;
+
+                    switch (type) {
+                        case "MultipleChoice":
+                        case "TrueFalse": {
+                            const selected = card.querySelector(
+                                ".single-answer:checked"
+                            );
+
+                            answer = selected ? selected.value : "";
+                            break;
+                        }
+
+                        case "MultipleSelect": {
+                            answer = Array.from(
+                                card.querySelectorAll(".multi-answer:checked")
+                            ).map(input => input.value);
+
+                            break;
+                        }
+
+                        case "FillInTheBlank": {
+                            answer = card.querySelector(
+                                ".single-text-answer"
+                            )?.value ?? "";
+
+                            break;
+                        }
+
+                        case "Matching": {
+                            const pairs = {};
+
+                            for (const row of card.querySelectorAll(".matching-row")) {
+                                const left = row.dataset.left;
+                                const right = row.querySelector(
+                                    ".matching-answer"
+                                ).value;
+
+                                if (right !== "") {
+                                    pairs[left] = right;
+                                }
+                            }
+
+                            answer = { pairs };
+                            break;
+                        }
+
+                        case "SentenceOrdering": {
+                            const rows = Array.from(
+                                card.querySelectorAll(".ordering-row")
+                            );
+
+                            const positions = rows.map(row => ({
+                                item: row.dataset.item,
+                                position: Number(
+                                    row.querySelector(".ordering-position").value
+                                )
+                            }));
+
+                            const selectedPositions = positions
+                                .filter(x => Number.isInteger(x.position) &&
+                                             x.position > 0)
+                                .map(x => x.position);
+
+                            // Require every item to have a unique position
+                            // before serializing a complete ordering.
+                            const complete =
+                                positions.every(x => x.position > 0) &&
+                                new Set(selectedPositions).size === positions.length;
+
+                            answer = complete
+                                ? positions
+                                    .sort((a, b) => a.position - b.position)
+                                    .map(x => x.item)
+                                : [];
+
+                            break;
+                        }
+
+                        default:
+                            answer = "";
+                    }
+
+                    hidden.value = JSON.stringify(answer);
+                }
+
+                if (!form.checkValidity()) {
+                    event.preventDefault();
+                    form.reportValidity();
+                    return;
+                }
+
+                // Confirm before submitting.
+                if (!confirm("Are you sure you want to submit this assessment?")) {
+                    event.preventDefault();
+                    return;
+                }
+
+                button.disabled = true;
+                button.textContent = "Submitting...";
+            });
+    </script>
+}

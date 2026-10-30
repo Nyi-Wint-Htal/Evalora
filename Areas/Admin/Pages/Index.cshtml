@@ -1,0 +1,150 @@
+    @page
+    @model Evalora.Areas.Admin.Pages.IndexModel
+
+    @{
+        ViewData["Title"] = "Admin Dashboard";
+        Layout = "/Pages/Shared/_Layout.cshtml";
+    }
+
+    <div class="container py-4 py-md-5">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+            <div>
+                <h1 class="fw-bold mb-2">Admin Dashboard</h1>
+                <p class="text-muted mb-0">
+                    Manage your questions, assessments, subjects, and teachers.
+                </p>
+            </div>
+
+            <span class="badge rounded-pill text-bg-success px-3 py-2 align-self-start align-self-md-center">
+                Administrator
+            </span>
+        </div>
+
+        <div class="alert alert-success border-0 shadow-sm" role="alert">
+            <strong>Welcome back!</strong>
+            You're signed in to the Evalora administration area.
+        </div>
+
+        <h2 class="h5 fw-bold mt-4 mb-3">Platform Overview</h2>
+
+        <div class="row g-3 mb-5">
+            <div class="col-6 col-lg-3">
+                <div class="card dashboard-stat h-100 border-0 shadow-sm">
+                    <div class="card-body">
+                        <p class="text-muted small mb-2">Subjects</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h3 class="fw-bold mb-0">@Model.SubjectCount</h3>
+                            <span class="dashboard-stat-icon">📚</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-6 col-lg-3">
+                <div class="card dashboard-stat h-100 border-0 shadow-sm">
+                    <div class="card-body">
+                        <p class="text-muted small mb-2">Levels</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h3 class="fw-bold mb-0">@Model.LevelCount</h3>
+                            <span class="dashboard-stat-icon">🎯</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-6 col-lg-3">
+                <div class="card dashboard-stat h-100 border-0 shadow-sm">
+                    <div class="card-body">
+                        <p class="text-muted small mb-2">Questions</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h3 class="fw-bold mb-0">@Model.QuestionCount</h3>
+                            <span class="dashboard-stat-icon">📝</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-6 col-lg-3">
+                <div class="card dashboard-stat h-100 border-0 shadow-sm">
+                    <div class="card-body">
+                        <p class="text-muted small mb-2">Tests</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h3 class="fw-bold mb-0">@Model.TestCount</h3>
+                            <span class="dashboard-stat-icon">📋</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <h2 class="h5 fw-bold mb-3">Management</h2>
+
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-4">
+                <div class="card dashboard-card h-100 shadow-sm">
+                    <div class="card-body p-4 d-flex flex-column">
+                        <div class="dashboard-card-icon mb-3">👩‍🏫</div>
+                        <h3 class="h5 fw-bold">Teacher Management</h3>
+                        <p class="text-muted">
+                            Manage teacher accounts and control access to Evalora.
+                        </p>
+                        <a href="/Admin/Teachers" class="btn btn-primary mt-auto align-self-start">
+                            Manage Teachers
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-4">
+                <div class="card dashboard-card h-100 shadow-sm">
+                    <div class="card-body p-4 d-flex flex-column">
+                        <div class="dashboard-card-icon mb-3">📚</div>
+                        <h3 class="h5 fw-bold">Subjects &amp; Levels</h3>
+                        <p class="text-muted">
+                            Organize your question bank and assessments by subject and level.
+                        </p>
+                        <div class="d-flex flex-wrap gap-2 mt-auto">
+                            <a href="/Admin/Subjects" class="btn btn-outline-primary">
+                                Subjects
+                            </a>
+                            <a href="/Admin/Levels" class="btn btn-outline-primary">
+                                Levels
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-4">
+                <div class="card dashboard-card h-100 shadow-sm">
+                    <div class="card-body p-4 d-flex flex-column">
+                        <div class="dashboard-card-icon mb-3">📝</div>
+                        <h3 class="h5 fw-bold">Question Bank</h3>
+                        <p class="text-muted">
+                            Create, organize, and maintain reusable assessment questions.
+                        </p>
+                        <a href="/Admin/Questions" class="btn btn-primary mt-auto align-self-start">
+                            Open Question Bank
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-4">
+                <div class="card dashboard-card h-100 shadow-sm">
+                    <div class="card-body p-4 d-flex flex-column">
+                        <div class="dashboard-card-icon mb-3">📋</div>
+                        <h3 class="h5 fw-bold">Test Management</h3>
+                        <p class="text-muted">
+                            Create assessments, configure question formats, publish tests,
+                            and share assessment links with students.
+                        </p>
+                        <a href="/Admin/Tests"
+                           class="btn btn-primary mt-auto align-self-start">
+                            Manage Tests
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>

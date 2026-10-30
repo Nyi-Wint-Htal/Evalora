@@ -1,0 +1,169 @@
+@page
+@model Evalora.Areas.Admin.Pages.Tests.IndexModel
+
+@{
+    ViewData["Title"] = "Tests";
+    Layout = "/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="container py-4">
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="alert alert-success alert-dismissible fade show"
+             role="alert">
+            @successMessage
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close"></button>
+        </div>
+    }
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1">Tests</h1>
+            <p class="text-muted mb-0">
+                Create and manage assessments for your students.
+            </p>
+        </div>
+
+        <a asp-page="/Tests/Create"
+           asp-area="Admin"
+           class="btn btn-primary">
+            + Create Test
+        </a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-white py-3">
+            <strong>All Tests</strong>
+            <span class="badge bg-secondary ms-2">
+                @Model.Tests.Count
+            </span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th style="width: 70px;">ID</th>
+                    <th>Test</th>
+                    <th>Subject</th>
+                    <th>Level</th>
+                    <th>Status</th>
+                    <th style="width: 180px;">Last Updated</th>
+                    <th style="min-width: 280px;">Actions</th>
+                </tr>
+                </thead>
+
+                <tbody>
+                @if (Model.Tests.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" class="text-center py-5">
+                            <h6 class="mb-1">No tests yet</h6>
+                            <p class="text-muted mb-3">
+                                Create your first test to get started.
+                            </p>
+                            <a asp-page="/Tests/Create"
+                               asp-area="Admin"
+                               class="btn btn-sm btn-primary">
+                                Create Test
+                            </a>
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var test in Model.Tests)
+                    {
+                        <tr>
+                            <td>@test.Id</td>
+                            <td>
+                                <div class="fw-semibold">
+                                    @test.Title
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(test.Description))
+                                {
+                                    <small class="text-muted">
+                                        @test.Description
+                                    </small>
+                                }
+                            </td>
+                            <td>@test.Subject.Name</td>
+                            <td>@test.Level.Name</td>
+                            <td>
+                                @if (test.IsPublished)
+                                {
+                                    <span class="badge bg-success">
+                                        Published
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">
+                                        Draft
+                                    </span>
+                                }
+                            </td>
+                            <td>
+                                @test.UpdatedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")
+                            </td>
+                            <td>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <a asp-page="/Tests/Configure"
+                                       asp-area="Admin"
+                                       asp-route-id="@test.Id"
+                                       class="btn btn-sm btn-primary">
+                                        Configure
+                                    </a>
+                                    <a asp-area="Admin"
+                                       asp-page="/Tests/Results"
+                                       asp-route-id="@test.Id"
+                                       class="btn btn-outline-success btn-sm">
+                                        View Results
+                                    </a>
+
+                                    @if (test.IsPublished)
+                                    {
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-success"
+                                                onclick="copyStudentLink('@test.PublicId')">
+                                            Copy Student Link
+                                        </button>
+
+                                        <a href="/Assessments/Start/@test.PublicId"
+                                           target="_blank"
+                                           rel="noopener noreferrer"
+                                           class="btn btn-sm btn-outline-secondary">
+                                            Preview
+                                        </a>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="mt-3">
+        <a href="/Admin" class="btn btn-outline-secondary">
+            ← Back to Dashboard
+        </a>
+    </div>
+</div>
+
+<script>
+    async function copyStudentLink(publicId) {
+        const studentUrl = `${window.location.origin}/Assessments/Start/${publicId}`;
+
+        try {
+            await navigator.clipboard.writeText(studentUrl);
+            alert("Student link copied!\n\n" + studentUrl);
+        } catch (error) {
+            window.prompt("Copy this student link:", studentUrl);
+        }
+    }
+</script>

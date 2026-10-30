@@ -1,0 +1,276 @@
+@page "{id:int}"
+@model Evalora.Areas.Admin.Pages.Tests.ConfigureModel
+
+@{
+    ViewData["Title"] = "Configure Test";
+    Layout = "/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="container py-4">
+    <div class="mb-4">
+        <h1 class="h3 mb-1">Configure Test</h1>
+        <p class="text-muted mb-0">
+            Choose the question types, number of questions, and marks for your assessment.
+        </p>
+    </div>
+
+    @if (Model.Test != null)
+    {
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white">
+                <strong>Test Details</strong>
+            </div>
+
+            <div class="card-body">
+                <h2 class="h5">@Model.Test.Title</h2>
+
+                @if (!string.IsNullOrWhiteSpace(Model.Test.Description))
+                {
+                    <p class="text-muted">@Model.Test.Description</p>
+                }
+
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <div class="text-muted small">Subject</div>
+                        <div class="fw-semibold">@Model.Test.Subject.Name</div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="text-muted small">Level</div>
+                        <div class="fw-semibold">@Model.Test.Level.Name</div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="text-muted small">Status</div>
+
+                        @if (Model.Test.IsPublished)
+                        {
+                            <span class="badge bg-success">Published</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Draft</span>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white">
+                <strong>Question Bank Availability</strong>
+            </div>
+
+            <div class="card-body">
+                <p class="text-muted">
+                    Only active questions matching this test's subject and level are included.
+                </p>
+
+                <div class="mb-3">
+                    <span class="text-muted">Total available questions:</span>
+                    <span class="fs-4 fw-bold ms-2">@Model.AvailableQuestionCount</span>
+                </div>
+
+                @if (Model.AvailableQuestionCount == 0)
+                {
+                    <div class="alert alert-warning mb-0">
+                        No active questions match this test's subject and level.
+                        Add questions to the Question Bank before configuring the assessment.
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-bordered align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Question Type</th>
+                                    <th style="width: 180px;">Available Questions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.QuestionConfigurations)
+                                {
+                                    <tr>
+                                        <td>@item.DisplayName</td>
+                                        <td>@item.AvailableCount</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <form method="post" asp-page-handler="Save" asp-route-id="@Model.Test.Id" id="configurationForm">
+            <input type="hidden" name="id" value="@Model.Test.Id" />
+
+            <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <strong>Question Configuration</strong>
+                </div>
+
+                <div class="card-body">
+                    <p class="text-muted">
+                        Choose how many questions to include from each type.
+                        You cannot request more questions than are available.
+                    </p>
+
+                    <div class="table-responsive">
+                        <table class="table table-bordered align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Question Type</th>
+                                    <th>Available</th>
+                                    <th style="min-width: 160px;">Questions to Include</th>
+                                    <th style="min-width: 160px;">Marks per Question</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                @for (var i = 0; i < Model.Input.Count; i++)
+                                {
+                                    <tr>
+                                        <td>
+                                            @Model.Input[i].DisplayName
+                                            <input type="hidden"
+                                                   asp-for="Input[i].QuestionType" />
+                                            <input type="hidden"
+                                                   asp-for="Input[i].DisplayName" />
+                                            <input type="hidden"
+                                                   asp-for="Input[i].AvailableCount" />
+                                        </td>
+
+                                        <td>@Model.Input[i].AvailableCount</td>
+
+                                        <td>
+                                            <input asp-for="Input[i].QuestionCount"
+                                                   type="number"
+                                                   class="form-control question-count"
+                                                   min="0"
+                                                   max="@Model.Input[i].AvailableCount"
+                                                   data-available="@Model.Input[i].AvailableCount"
+                                                   disabled="@(Model.Input[i].AvailableCount == 0)" />
+
+                                            <span asp-validation-for="Input[i].QuestionCount"
+                                                  class="text-danger small"></span>
+                                        </td>
+
+                                        <td>
+                                            <input asp-for="Input[i].MarksPerQuestion"
+                                                   type="number"
+                                                   class="form-control marks-input"
+                                                   min="0.5"
+                                                   max="100"
+                                                   step="0.5"
+                                                   required />
+                                            <span asp-validation-for="Input[i].MarksPerQuestion"
+                                                  class="text-danger small"></span>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="row g-3 mt-2">
+                        <div class="col-md-6">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <div class="text-muted small">Total Questions</div>
+                                    <div class="fs-3 fw-bold" id="totalQuestions">0</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <div class="text-muted small">Total Marks</div>
+                                    <div class="fs-3 fw-bold" id="totalMarks">0</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info mt-3 mb-0">
+                        This step saves the assessment format only. Questions will be selected for each student attempt after publishing.
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+                <a asp-page="/Tests/Index"
+                   asp-area="Admin"
+                   class="btn btn-outline-secondary">
+                    Back to Tests
+                </a>
+
+                <a asp-page="/Questions/Index"
+                   asp-area="Admin"
+                   class="btn btn-outline-primary">
+                    Manage Question Bank
+                </a>
+
+                <button type="submit" class="btn btn-primary">
+                    Save Configuration
+                </button>
+            </div>
+        </form>
+    }
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        (function () {
+            const countInputs = document.querySelectorAll(".question-count");
+            const markInputs = document.querySelectorAll(".marks-input");
+            const totalQuestions = document.getElementById("totalQuestions");
+            const totalMarks = document.getElementById("totalMarks");
+
+            function updateTotals() {
+                let questions = 0;
+                let marks = 0;
+
+                countInputs.forEach(function (input) {
+                    const count = Math.max(0, parseInt(input.value, 10) || 0);
+                    const available = parseInt(input.dataset.available, 10) || 0;
+                    const safeCount = Math.min(count, available);
+
+                    questions += safeCount;
+
+                    const index = input.name.match(/\[(\d+)\]/);
+                    if (index) {
+                        const markInput = document.querySelector(
+                            '[name="Input[' + index[1] + '].MarksPerQuestion"]'
+                        );
+
+                        const markValue = markInput
+                            ? Math.max(0, parseFloat(markInput.value) || 0)
+                            : 0;
+
+                        marks += safeCount * markValue;
+                    }
+                });
+
+                totalQuestions.textContent = questions;
+                totalMarks.textContent = Number(marks.toFixed(2)).toString();
+            }
+
+            countInputs.forEach(function (input) {
+                input.addEventListener("input", updateTotals);
+            });
+
+            markInputs.forEach(function (input) {
+                input.addEventListener("input", updateTotals);
+            });
+
+            updateTotals();
+        })();
+    </script>
+}

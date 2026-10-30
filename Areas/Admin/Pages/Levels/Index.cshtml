@@ -1,0 +1,202 @@
+@page
+@model Evalora.Areas.Admin.Pages.Levels.IndexModel
+
+@{
+    ViewData["Title"] = "Levels";
+    Layout = "/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="container py-5">
+    <div class="d-flex flex-column flex-md-row
+                justify-content-between align-items-md-center gap-3 mb-4">
+        <div>
+            <h1 class="display-6 fw-bold mb-2">Levels</h1>
+            <p class="text-muted mb-0">
+                Create learning levels and manage their availability
+                for assessments.
+            </p>
+        </div>
+
+        <a href="/Admin" class="btn btn-outline-secondary">
+            &larr; Back to Dashboard
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="alert alert-success alert-dismissible fade show"
+             role="alert">
+            @successMessage
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="alert alert-danger alert-dismissible fade show"
+             role="alert">
+            @errorMessage
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <h2 class="h5 fw-bold mb-3">Add Level</h2>
+
+                    <form method="post" asp-page-handler="Create">
+                        <div asp-validation-summary="ModelOnly"
+                             class="text-danger mb-3"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="Input.Name"
+                                   class="form-label">
+                                Level Name
+                            </label>
+
+                            <input asp-for="Input.Name"
+                                   class="form-control"
+                                   placeholder="e.g. Beginner" />
+
+                            <span asp-validation-for="Input.Name"
+                                  class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Input.Description"
+                                   class="form-label">
+                                Description
+                            </label>
+
+                            <textarea asp-for="Input.Description"
+                                      class="form-control"
+                                      rows="3"
+                                      placeholder="Optional description"></textarea>
+
+                            <span asp-validation-for="Input.Description"
+                                  class="text-danger"></span>
+                        </div>
+
+                        <button type="submit"
+                                class="btn btn-primary w-100">
+                            Add Level
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card shadow-sm">
+                <div class="card-body p-0">
+                    <div class="p-4 border-bottom">
+                        <h2 class="h5 fw-bold mb-1">Level List</h2>
+
+                        <p class="text-muted mb-0">
+                            @Model.Levels.Count level(s) registered
+                        </p>
+                    </div>
+
+                    @if (Model.Levels.Count == 0)
+                    {
+                        <div class="text-center py-5 px-3">
+                            <h3 class="h6">No levels yet</h3>
+
+                            <p class="text-muted mb-0">
+                                Add your first level using the form.
+                            </p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="px-4 py-3">Level</th>
+                                        <th class="py-3">Status</th>
+                                        <th class="text-end px-4 py-3">
+                                            Action
+                                        </th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+                                    @foreach (var level in Model.Levels)
+                                    {
+                                        <tr>
+                                            <td class="px-4 py-3">
+                                                <div class="fw-semibold">
+                                                    @level.Name
+                                                </div>
+
+                                                @if (!string.IsNullOrWhiteSpace(
+                                                    level.Description))
+                                                {
+                                                    <div class="small text-muted">
+                                                        @level.Description
+                                                    </div>
+                                                }
+                                            </td>
+
+                                            <td class="py-3">
+                                                @if (level.IsActive)
+                                                {
+                                                    <span class="badge text-bg-success">
+                                                        Active
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge text-bg-secondary">
+                                                        Inactive
+                                                    </span>
+                                                }
+                                            </td>
+
+                                            <td class="text-end px-4 py-3">
+                                                <form method="post"
+                                                      asp-page-handler="ToggleStatus">
+                                                    <input type="hidden"
+                                                           name="id"
+                                                           value="@level.Id" />
+
+                                                    @if (level.IsActive)
+                                                    {
+                                                        <button type="submit"
+                                                                class="btn btn-sm btn-outline-danger">
+                                                            Deactivate
+                                                        </button>
+                                                    }
+                                                    else
+                                                    {
+                                                        <button type="submit"
+                                                                class="btn btn-sm btn-outline-success">
+                                                            Activate
+                                                        </button>
+                                                    }
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

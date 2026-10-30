@@ -1,0 +1,57 @@
+﻿@page
+@model IndexModel
+
+@{
+    ViewData["Title"] = "Home";
+}
+
+<section class="home-hero text-center py-5 px-3">
+    <div class="container py-4">
+        <span class="badge rounded-pill bg-primary-subtle text-primary mb-3 px-3 py-2">
+            Your assessment platform
+        </span>
+
+        <h1 class="display-4 fw-bold mb-3">
+            Welcome to <span class="text-primary">Evalora</span>
+        </h1>
+
+        <p class="lead text-muted mx-auto mb-4" style="max-width: 650px;">
+            A simple platform for creating assessments, sharing tests,
+            and understanding student performance.
+        </p>
+
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            if (User.IsInRole("Admin"))
+            {
+                <a asp-area="Admin"
+                   asp-page="/Index"
+                   class="btn btn-primary btn-lg px-4">
+                    Go to Admin Dashboard
+                </a>
+            }
+            else if (User.IsInRole("Teacher"))
+            {
+                <a asp-area="Teacher"
+                   asp-page="/Index"
+                   class="btn btn-primary btn-lg px-4">
+                    Go to Teacher Dashboard
+                </a>
+            }
+            else
+            {
+                <span class="text-muted">
+                    You are signed in, but no dashboard is assigned to your role.
+                </span>
+            }
+        }
+        else
+        {
+            <a asp-area="Identity"
+               asp-page="/Account/Login"
+               class="btn btn-primary btn-lg px-4">
+                Teacher / Admin Login
+            </a>
+        }
+    </div>
+</section>

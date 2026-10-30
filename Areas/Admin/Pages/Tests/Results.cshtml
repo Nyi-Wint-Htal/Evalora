@@ -1,0 +1,264 @@
+@page
+@model Evalora.Areas.Admin.Pages.Tests.ResultsModel
+
+@{
+    ViewData["Title"] = "Assessment Results";
+    Layout = "/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="container py-4">
+
+    <!-- Page heading -->
+    <div class="d-flex flex-column flex-md-row justify-content-between
+                align-items-md-center gap-3 mb-4">
+        <div>
+            <h1 class="h3 mb-1">Assessment Results</h1>
+            <p class="text-muted mb-0">
+                @Model.Assessment?.Title
+            </p>
+        </div>
+
+        <a asp-page="/Tests/Index"
+           asp-area="Admin"
+           class="btn btn-outline-secondary">
+            Back to Tests
+        </a>
+    </div>
+
+    <!-- Information -->
+    <div class="alert alert-info" role="alert">
+        <strong>Results review:</strong>
+        All submitted results are available for authorized staff to review.
+        Only students who consented to score sharing appear in the shareable
+        results table. Evalora does not automatically send scores to LINE.
+    </div>
+
+    <!-- Summary cards: keep all three inside this row -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small">
+                        Total Submissions
+                    </div>
+                    <div class="fs-3 fw-bold">
+                        @Model.TotalSubmissions
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small">
+                        Consented to Score Sharing
+                    </div>
+                    <div class="fs-3 fw-bold">
+                        @Model.ConsentedSubmissions
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted small">
+                        Average Percentage (Consented)
+                    </div>
+                    <div class="fs-3 fw-bold">
+                        @Model.AveragePercentage.ToString("0.##")%
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Private results: outside the summary row -->
+    <div class="card shadow-sm mb-4">
+
+        <div class="card-header bg-white py-3">
+            <strong>All Student Results — Private Review</strong>
+
+            <span class="badge bg-secondary ms-2">
+                @Model.AllStudentResults.Count
+            </span>
+
+            <p class="text-muted small mb-0 mt-1">
+                Includes every submitted attempt, regardless of consent.
+                This section is for authorized staff and must not be used
+                as the shareable results list.
+            </p>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+
+                <thead class="table-light">
+                    <tr>
+                        <th>Student</th>
+                        <th>Score</th>
+                        <th>Percentage</th>
+                        <th>Sharing Consent</th>
+                        <th>Submitted</th>
+                        <th>Review</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @if (Model.AllStudentResults.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="6"
+                                class="text-center text-muted py-5">
+                                <h6 class="mb-1">No submissions yet</h6>
+                                <p class="mb-0">
+                                    Student results will appear here after
+                                    assessments have been submitted.
+                                </p>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var result in Model.AllStudentResults)
+                        {
+                            <tr>
+                                <td>@result.StudentName</td>
+
+                                <td>
+                                    @result.Score.ToString("0.##") /
+                                    @result.MaxScore.ToString("0.##")
+                                </td>
+
+                                <td>
+                                    @result.Percentage.ToString("0.##")%
+                                </td>
+
+                                <td>
+                                    @if (result.ScoreSharingConsent)
+                                    {
+                                        <span class="badge bg-success">
+                                            Consented
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">
+                                            Not consented
+                                        </span>
+                                    }
+                                </td>
+
+                                <td>
+                                    @result.SubmittedAt.ToLocalTime()
+                                        .ToString("dd MMM yyyy, HH:mm")
+                                </td>
+
+                                <td>
+                                    <a asp-area="Teacher"
+                                       asp-page="/AttemptReview"
+                                       asp-route-attemptId="@result.AttemptId"
+                                       class="btn btn-sm btn-outline-primary">
+                                        Review answers
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+
+            </table>
+        </div>
+    </div>
+
+    <!-- Shareable results: consented students only -->
+    <div class="card shadow-sm">
+
+        <div class="card-header bg-white py-3">
+            <strong>Shareable Student Results</strong>
+
+            <span class="badge bg-secondary ms-2">
+                @Model.StudentResults.Count
+            </span>
+
+            <p class="text-muted small mb-0 mt-1">
+                Only students who consented to score sharing are included.
+                Review this list before sharing scores with students.
+            </p>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Student</th>
+                        <th>Score</th>
+                        <th>Percentage</th>
+                        <th>Submitted</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @if (Model.StudentResults.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="5"
+                                class="text-center text-muted py-5">
+                                <h6 class="mb-1">
+                                    No shareable results yet
+                                </h6>
+                                <p class="mb-0">
+                                    No students have consented to score
+                                    sharing for this assessment.
+                                </p>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @for (var i = 0;
+                              i < Model.StudentResults.Count;
+                              i++)
+                        {
+                            var result = Model.StudentResults[i];
+
+                            <tr>
+                                <td>@(i + 1)</td>
+
+                                <td>@result.StudentName</td>
+
+                                <td>
+                                    @result.Score.ToString("0.##") /
+                                    @result.MaxScore.ToString("0.##")
+                                </td>
+
+                                <td>
+                                    @result.Percentage.ToString("0.##")%
+                                </td>
+
+                                <td>
+                                    @result.SubmittedAt.ToLocalTime()
+                                        .ToString("dd MMM yyyy, HH:mm")
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+
+            </table>
+        </div>
+    </div>
+
+    <p class="text-muted small mt-3">
+        Results are stored by Evalora when students submit their assessments.
+        This page does not automatically announce scores or send messages
+        to LINE.
+    </p>
+
+</div>

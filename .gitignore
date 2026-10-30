@@ -1,0 +1,86 @@
+# ==============================
+# .NET build output
+# ==============================
+bin/
+obj/
+[Bb]in/
+[Oo]bj/
+
+# ==============================
+# JetBrains Rider / IDE
+# ==============================
+.idea/
+*.sln.iml
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# ==============================
+# macOS
+# ==============================
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# ==============================
+# Logs and temporary files
+# ==============================
+*.log
+logs/
+[Tt]emp/
+
+# ==============================
+# Local configuration and secrets
+# ==============================
+appsettings.Development.json
+appsettings.Local.json
+secrets.json
+
+# User-specific environment files
+.env
+.env.*
+!.env.example
+
+# ==============================
+# Test results and coverage
+# ==============================
+TestResults/
+coverage/
+coverage.*
+
+# ==============================
+# NuGet packages
+# ==============================
+*.nupkg
+*.snupkg
+
+# ==============================
+# Database files and backups
+# ==============================
+*.db
+*.sqlite
+*.sqlite3
+*.bak
+*.dump
+
+# ==============================
+# Publish output
+# ==============================
+publish/
+artifacts/
+**/publish/
+
+
+
+# Never commit local credentials
+**/appsettings.Development.json
+**/appsettings.Local.json
+**/secrets.json
+
+# Build output may contain copied configuration files
+**/bin/
+**/obj/
