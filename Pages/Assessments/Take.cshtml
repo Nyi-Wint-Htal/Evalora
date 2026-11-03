@@ -3,7 +3,7 @@
 
 @{
     ViewData["Title"] = Model.Assessment?.Title ?? "Assessment";
-    Layout = "/Pages/Shared/_Layout.cshtml";
+    Layout = "/Pages/Shared/_StudentLayout.cshtml";
 }
 
 <div class="container py-5" style="max-width: 860px;">
@@ -14,10 +14,10 @@
 
         <form method="post"
               asp-page-handler="Submit"
-              asp-route-publicId="@Model.Attempt.Test.PublicId"
+              asp-route-publicId="@Model.Attempt!.TeacherAssessment!.PublicId"
               asp-route-attemptId="@Model.Attempt.Id"
               id="assessmentForm">
-
+            
             @Html.AntiForgeryToken()
 
             <div asp-validation-summary="ModelOnly"
@@ -39,7 +39,7 @@
                         <input type="hidden"
                                class="answer-json"
                                name="Answers[@question.Id]"
-                               value="" />
+                               value=""/>
 
                         @* Multiple Choice *@
                         @if (question.QuestionType == "MultipleChoice")
@@ -51,7 +51,7 @@
                                            type="radio"
                                            name="mc_@question.Id"
                                            id="mc_@(question.Id)_@(option.DisplayOrder)"
-                                           value="@option.Text" />
+                                           value="@option.Text"/>
 
                                     <label class="form-check-label"
                                            for="mc_@(question.Id)_@(option.DisplayOrder)">
@@ -70,7 +70,7 @@
                                     <input class="form-check-input multi-answer"
                                            type="checkbox"
                                            id="ms_@(question.Id)_@(option.DisplayOrder)"
-                                           value="@option.Text" />
+                                           value="@option.Text"/>
 
                                     <label class="form-check-label"
                                            for="ms_@(question.Id)_@(option.DisplayOrder)">
@@ -88,7 +88,7 @@
                                        type="radio"
                                        name="tf_@question.Id"
                                        id="tf_@(question.Id)_true"
-                                       value="True" />
+                                       value="True"/>
 
                                 <label class="form-check-label"
                                        for="tf_@(question.Id)_true">
@@ -101,7 +101,7 @@
                                        type="radio"
                                        name="tf_@question.Id"
                                        id="tf_@(question.Id)_false"
-                                       value="False" />
+                                       value="False"/>
 
                                 <label class="form-check-label"
                                        for="tf_@(question.Id)_false">
@@ -116,7 +116,7 @@
                             <input type="text"
                                    class="form-control single-text-answer"
                                    placeholder="Type your answer here..."
-                                   autocomplete="off" />
+                                   autocomplete="off"/>
                         }
 
                         @* Matching *@
@@ -200,7 +200,7 @@
             <div class="form-check mb-4">
                 <input asp-for="ScoreSharingConsent"
                        class="form-check-input"
-                       type="checkbox" />
+                       type="checkbox"/>
 
                 <label asp-for="ScoreSharingConsent"
                        class="form-check-label">

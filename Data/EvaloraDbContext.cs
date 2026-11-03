@@ -209,7 +209,7 @@ public class EvaloraDbContext : IdentityDbContext<ApplicationUser>
         modelBuilder.Entity<TestAttempt>()
             .HasIndex(a => new
             {
-                a.TestId,
+                a.TeacherAssessmentId,
                 a.NormalizedEmail
             })
             .IsUnique();

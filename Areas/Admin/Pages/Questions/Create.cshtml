@@ -2,55 +2,61 @@
 @model Evalora.Areas.Admin.Pages.Questions.CreateModel
 
 @{
-ViewData["Title"] = "Create Question";
-Layout = "/Pages/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Create Question";
+    Layout = "/Pages/Shared/_Layout.cshtml";
 }
 
-<div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+<div class="container py-4 question-editor-page">
+
+    <header class="ev-page-header question-editor-header">
         <div>
-            <h1 class="h3 mb-1">Create Question</h1>
-            <p class="text-muted mb-0">Add a reusable question to the question bank.</p>
-        </div>
-        <a href="/Admin/Questions" class="btn btn-outline-secondary">Back to Question Bank</a>
-    </div>
-
-    @if (Model.Subjects.Count == 0 || Model.Levels.Count == 0)
-    {
-    <div class="alert alert-warning">
-        You need at least one active subject and one active level before creating a question.
-        <div class="mt-2">
-            <a href="/Admin/Subjects" class="alert-link">Manage Subjects</a>
-            <span class="mx-2">|</span>
-            <a href="/Admin/Levels" class="alert-link">Manage Levels</a>
-        </div>
-    </div>
-    }
-    <div class="card shadow-sm mb-4" id="questionPreview">
-        <div class="card-header bg-white d-flex justify-content-between align-items-center">
-            <h2 class="h5 mb-0">Question Preview</h2>
-            <span class="badge text-bg-secondary">Live Preview</span>
+            <span class="ev-eyebrow">Workspace / Content management / Questions</span>
+            <h1 class="ev-page-title">Create Question</h1>
+            <p class="ev-page-description">
+                Build a reusable question for your assessment library.
+                Configure the answer format and preview how students will see it.
+            </p>
         </div>
 
-        <div class="card-body p-4">
-            <div class="text-muted small mb-2">
-                This is an approximate preview of what students will see.
+        <a asp-area="Admin"
+           asp-page="/Questions/Index"
+           class="btn btn-outline-secondary question-back-button">
+            <svg width="17" height="17"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.8"
+                 aria-hidden="true">
+                <path d="m15 18-6-6 6-6" />
+                <path d="M9 12h12" />
+            </svg>
+            Back to Question Bank
+        </a>
+    </header>
+
+    <!-- Live student preview -->
+    <section class="card question-preview-card mb-4" id="questionPreview"
+             aria-labelledby="question-preview-heading">
+        <div class="card-header">
+            <div>
+                <span class="ev-eyebrow">Live preview</span>
+                <h2 id="question-preview-heading" class="mb-0 mt-1">Student view</h2>
             </div>
-
-            <div class="mb-3">
-                <span id="previewType" class="badge text-bg-primary">Multiple Choice</span>
-            </div>
-
-            <h3 id="previewQuestion" class="h5 mb-4">
-                Your question will appear here.
-            </h3>
-
-            <div id="previewAnswerArea">
-                <div class="text-muted">Answer controls will appear here.</div>
-            </div>
+            <span id="previewType" class="badge rounded-pill">Multiple Choice</span>
         </div>
-    </div>
-    <div class="card shadow-sm">
+        <div class="card-body">
+            <p class="text-muted small mb-2">QUESTION</p>
+            <div id="previewQuestion" class="mb-4">Your question will appear here.</div>
+            <div id="previewAnswerArea" aria-live="polite">
+                <p class="text-muted">Your answer options will appear here.</p>
+            </div>
+            <p class="text-muted small mt-4 mb-0">
+                This is a preview only. Students will see the published question without the editing controls.
+            </p>
+        </div>
+    </section>
+
+    <div class="card question-editor-form-card">
         <div class="card-body p-4">
             <form method="post">
                 <div asp-validation-summary="All" class="text-danger mb-3"></div>
@@ -104,7 +110,7 @@ Layout = "/Pages/Shared/_Layout.cshtml";
 
                 <!-- Multiple Choice and Multiple Select -->
                 <div id="optionsSection">
-                    <h2 class="h5">Answer Options</h2>
+                    <h2 class="question-editor-section-title">Answer Options</h2>
                     <p class="text-muted small">
                         Enter at least two options.
                     </p>
@@ -151,33 +157,30 @@ Layout = "/Pages/Shared/_Layout.cshtml";
                 </div>
 
                 <!-- True / False -->
-                <div id="trueFalseSection" class="d-none">
-                    <h2 class="h5">Correct Answer</h2>
-
-                    <div class="form-check mb-2">
+                <div id="trueFalseSection" class="mb-3">
+                    <label class="form-label fw-semibold">Correct Answer</label>
+                    
+                    <div class="form-check">
                         <input class="form-check-input"
                                type="radio"
-                               name="Input.CorrectOptionIndex"
-                               id="trueAnswer"
+                               asp-for="Input.CorrectOptionIndex"
                                value="0"
-                               @(Model.Input.CorrectOptionIndex == 0 ? "checked" : "") />
-                        <label class="form-check-label" for="trueAnswer">True</label>
+                               id="correctTrue" />
+                        <label class="form-check-label" for="correctTrue">True</label>
                     </div>
 
-                    <div class="form-check mb-3">
+                    <div class="form-check">
                         <input class="form-check-input"
                                type="radio"
-                               name="Input.CorrectOptionIndex"
-                               id="falseAnswer"
+                               asp-for="Input.CorrectOptionIndex"
                                value="1"
-                               @(Model.Input.CorrectOptionIndex == 1 ? "checked" : "") />
-                        <label class="form-check-label" for="falseAnswer">False</label>
+                               id="correctFalse" />
+                        <label class="form-check-label" for="correctFalse">False</label>
                     </div>
                 </div>
-
                 <!-- Fill in the Blank -->
                 <div id="acceptedAnswersSection" class="d-none">
-                    <h2 class="h5">Accepted Answers</h2>
+                    <h2 class="question-editor-section-title">Accepted Answers</h2>
                     <p class="text-muted small">
                         Enter alternative answers that should all be marked correct.
                     </p>
@@ -194,7 +197,7 @@ Layout = "/Pages/Shared/_Layout.cshtml";
 
                 <!-- Matching -->
                 <div id="matchingSection" class="d-none">
-                    <h2 class="h5">Matching Pairs</h2>
+                    <h2 class="question-editor-section-title">Matching Pairs</h2>
                     <p class="text-muted small">
                         Enter each correct pair. Students will match the left item with the corresponding right item.
                     </p>
@@ -237,7 +240,7 @@ Layout = "/Pages/Shared/_Layout.cshtml";
                 </div>
                 <!-- Sentence Ordering -->
                 <div id="orderingSection" class="d-none">
-                    <h2 class="h5">Correct Sentence Order</h2>
+                    <h2 class="question-editor-section-title">Correct Sentence Order</h2>
                     <p class="text-muted small">
                         Enter each item in the correct order. Students will receive these items in a shuffled order later.
                     </p>
@@ -334,8 +337,30 @@ Layout = "/Pages/Shared/_Layout.cshtml";
             "d-none",
             type !== "SentenceOrdering"
         );
-    }
 
+        // Only submit the correct-answer control for the selected question type.
+        const singleCorrectSelect =
+            singleCorrectSection.querySelector(
+                'select[name="Input.CorrectOptionIndex"]'
+            );
+
+        if (singleCorrectSelect) {
+            singleCorrectSelect.disabled = type !== "MultipleChoice";
+        }
+
+        trueFalseSection
+            .querySelectorAll('input[name="Input.CorrectOptionIndex"]')
+            .forEach(input => {
+                input.disabled = type !== "TrueFalse";
+            });
+
+        multipleCorrectSection
+            .querySelectorAll('input[name="Input.CorrectOptionIndices"]')
+            .forEach(input => {
+                input.disabled = type !== "MultipleSelect";
+            });
+    }
+    
     questionType.addEventListener("change", updateQuestionTypeFields);
     updateQuestionTypeFields();
     // Dynamic Matching rows

@@ -121,8 +121,9 @@
                             </td>
 
                             <td>
-                                @result.SubmittedAt.ToLocalTime()
-                                .ToString("dd MMM yyyy, HH:mm")
+                                @result.SubmittedAt.ToLocalTime().ToString(
+                                    "dd MMM yyyy, HH:mm",
+                                    System.Globalization.CultureInfo.GetCultureInfo("en-GB"))
                             </td>
 
                             <td>
@@ -197,8 +198,7 @@
                                 </td>
 
                                 <td>
-                                    @result.SubmittedAt.ToLocalTime()
-                                        .ToString("dd MMM yyyy, HH:mm")
+                                    @result.SubmittedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))
                                 </td>
                             </tr>
                         }

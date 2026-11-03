@@ -32,11 +32,14 @@ public class Take : PageModel
         Attempt = await _context.TestAttempts
             .AsNoTracking()
             .Include(a => a.Test)
+            .Include(a => a.TeacherAssessment)
             .Include(a => a.Questions)
-            .FirstOrDefaultAsync(a => a.Id == attemptId &&
-                                      a.Test.PublicId == publicId &&
-                                      a.Test.IsPublished);
-
+            .FirstOrDefaultAsync(a =>
+                a.Id == attemptId &&
+                a.TeacherAssessment != null &&
+                a.TeacherAssessment.PublicId == publicId &&
+                a.Test.IsPublished);
+        
         if (Attempt == null)
         {
             return NotFound();
@@ -57,13 +60,15 @@ public class Take : PageModel
 {
     var attempt = await _context.TestAttempts
         .Include(a => a.Test)
+        .Include(a => a.TeacherAssessment)
         .Include(a => a.Questions)
         .Include(a => a.Answers)
         .FirstOrDefaultAsync(a =>
             a.Id == attemptId &&
-            a.Test.PublicId == publicId &&
+            a.TeacherAssessment != null &&
+            a.TeacherAssessment.PublicId == publicId &&
             a.Test.IsPublished);
-
+    
     if (attempt == null)
     {
         return NotFound();

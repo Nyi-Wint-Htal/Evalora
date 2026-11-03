@@ -9,9 +9,9 @@
 <div class="container py-4">
     @if (User.IsInRole("Admin"))
     {
-        <a asp-area="Admin"
-           asp-page="/Tests/Results"
-           asp-route-id="@Model.Attempt.TestId"
+        <a asp-area="Teacher"
+           asp-page="/Results"
+           asp-route-id="@Model.Attempt.TeacherAssessmentId"
            class="btn btn-outline-secondary btn-sm mb-3">
             ← Back to Results
         </a>
@@ -50,8 +50,11 @@
 
             <p class="mb-1">
                 <strong>Submitted:</strong>
-                @Model.Attempt.SubmittedAt?.ToLocalTime()
-                    .ToString("dd MMM yyyy, HH:mm")
+                @(Model.Attempt.SubmittedAt.HasValue
+                    ? Model.Attempt.SubmittedAt.Value.ToLocalTime().ToString(
+                        "dd MMM yyyy, HH:mm",
+                        System.Globalization.CultureInfo.GetCultureInfo("en-GB"))
+                    : "Not submitted")
             </p>
 
             <p class="mb-0">

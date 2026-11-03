@@ -300,6 +300,38 @@ namespace Evalora.Migrations
                     b.ToTable("SubmissionAnswers");
                 });
 
+            modelBuilder.Entity("Evalora.Models.TeacherAssessment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("TeacherId")
+                        .IsRequired()
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<int>("TestId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PublicId")
+                        .IsUnique();
+
+                    b.HasIndex("TeacherId");
+
+                    b.HasIndex("TestId", "TeacherId")
+                        .IsUnique();
+
+                    b.ToTable("TeacherAssessments");
+                });
+
             modelBuilder.Entity("Evalora.Models.Test", b =>
                 {
                     b.Property<int>("Id")
@@ -393,6 +425,9 @@ namespace Evalora.Migrations
                     b.Property<DateTime?>("SubmittedAt")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<int?>("TeacherAssessmentId")
+                        .HasColumnType("int");
+
                     b.Property<int>("TestId")
                         .HasColumnType("int");
 
@@ -403,7 +438,7 @@ namespace Evalora.Migrations
 
                     b.HasAlternateKey("TestId", "TestVersionId", "Id");
 
-                    b.HasIndex("TestId", "NormalizedEmail")
+                    b.HasIndex("TeacherAssessmentId", "NormalizedEmail")
                         .IsUnique();
 
                     b.ToTable("TestAttempts");
@@ -751,6 +786,25 @@ namespace Evalora.Migrations
                     b.Navigation("TestAttempt");
                 });
 
+            modelBuilder.Entity("Evalora.Models.TeacherAssessment", b =>
+                {
+                    b.HasOne("Evalora.Models.ApplicationUser", "Teacher")
+                        .WithMany()
+                        .HasForeignKey("TeacherId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Evalora.Models.Test", "Test")
+                        .WithMany("TeacherAssessments")
+                        .HasForeignKey("TestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Teacher");
+
+                    b.Navigation("Test");
+                });
+
             modelBuilder.Entity("Evalora.Models.Test", b =>
                 {
                     b.HasOne("Evalora.Models.ApplicationUser", "CreatedByUser")
@@ -780,6 +834,11 @@ namespace Evalora.Migrations
 
             modelBuilder.Entity("Evalora.Models.TestAttempt", b =>
                 {
+                    b.HasOne("Evalora.Models.TeacherAssessment", "TeacherAssessment")
+                        .WithMany("TestAttempts")
+                        .HasForeignKey("TeacherAssessmentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Evalora.Models.Test", "Test")
                         .WithMany("TestAttempts")
                         .HasForeignKey("TestId")
@@ -792,6 +851,8 @@ namespace Evalora.Migrations
                         .HasPrincipalKey("TestId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("TeacherAssessment");
 
                     b.Navigation("Test");
 
@@ -926,8 +987,15 @@ namespace Evalora.Migrations
                     b.Navigation("Tests");
                 });
 
+            modelBuilder.Entity("Evalora.Models.TeacherAssessment", b =>
+                {
+                    b.Navigation("TestAttempts");
+                });
+
             modelBuilder.Entity("Evalora.Models.Test", b =>
                 {
+                    b.Navigation("TeacherAssessments");
+
                     b.Navigation("TestAttempts");
 
                     b.Navigation("TestQuestions");

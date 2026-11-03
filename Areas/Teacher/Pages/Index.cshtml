@@ -6,113 +6,543 @@
     Layout = "/Pages/Shared/_Layout.cshtml";
 }
 
-<div class="container py-4">
+<div class="ev-page dashboard-page teacher-dashboard">
 
-    <div class="mb-4">
-        <h1 class="h3 mb-1">Teacher Dashboard</h1>
-        <p class="text-muted mb-0">
-            Manage your assessments and review your students' results.
-        </p>
-    </div>
-    
-    <div class="mb-3">
-        <a href="/Admin/Tests/Create" class="btn btn-primary">
-            + Create Assessment
-        </a>
-    </div>
+    <!-- Page heading -->
+    <header class="ev-page-header">
+        <div>
+            <span class="ev-eyebrow">Workspace / Teaching</span>
+            <h1 class="ev-page-title">Teacher Dashboard</h1>
+            <p class="ev-page-description">
+                Choose assessments for your students, share assessment links,
+                and review student results in one place.
+            </p>
+        </div>
 
-    <div class="card shadow-sm">
-        <div class="card-header bg-white py-3">
-            <strong>My Assessments</strong>
+        <div class="teacher-dashboard-badge">
+            <span class="teacher-status-dot" aria-hidden="true"></span>
+            Teaching workspace
+        </div>
+    </header>
 
-            <span class="badge bg-secondary ms-2">
-                @Model.Tests.Count
+    <!-- Success feedback -->
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="alert alert-success teacher-feedback"
+             role="status"
+             aria-live="polite">
+            <svg width="20" height="20"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2"
+                 aria-hidden="true">
+                <path d="m5 12 4 4L19 6" />
+                <circle cx="12" cy="12" r="10" />
+            </svg>
+
+            <span>@successMessage</span>
+        </div>
+    }
+
+    <!-- Overview -->
+    <section class="teacher-overview" aria-label="Assessment overview">
+
+        <article class="teacher-overview-card">
+            <div class="teacher-overview-icon" aria-hidden="true">
+                <svg width="22" height="22"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.8">
+                    <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z" />
+                    <path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20" />
+                    <path d="M8 7h8M8 10h6" />
+                </svg>
+            </div>
+
+            <div>
+                <p class="teacher-overview-label">Available assessments</p>
+                <p class="teacher-overview-value">
+                    @Model.AvailableAssessments.Count
+                </p>
+                <p class="teacher-overview-description">
+                    Ready to add to your workspace
+                </p>
+            </div>
+        </article>
+
+        <article class="teacher-overview-card">
+            <div class="teacher-overview-icon teacher-overview-icon-green"
+                 aria-hidden="true">
+                <svg width="22" height="22"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.8">
+                    <path d="M8 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3" />
+                    <rect x="8" y="3" width="8" height="4" rx="1" />
+                    <path d="m8 13 2.5 2.5L16 10" />
+                </svg>
+            </div>
+
+            <div>
+                <p class="teacher-overview-label">My assessments</p>
+                <p class="teacher-overview-value">
+                    @Model.MyAssessments.Count
+                </p>
+                <p class="teacher-overview-description">
+                    Available to share with your students
+                </p>
+            </div>
+        </article>
+
+    </section>
+
+    <!-- Available assessments -->
+    <section class="ev-section teacher-section"
+             aria-labelledby="available-heading">
+
+        <div class="ev-section-header">
+            <div>
+                <h2 id="available-heading" class="ev-section-title">
+                    Available assessments
+                </h2>
+
+                <p class="ev-section-description">
+                    Browse official assessments and add the ones you need.
+                    Each selection gives you your own student link.
+                </p>
+            </div>
+
+            <span class="teacher-count-badge">
+                @Model.AvailableAssessments.Count available
             </span>
         </div>
 
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+        @if (Model.AvailableAssessments.Count > 0)
+        {
+            <div class="assessment-toolbar">
+                <div class="teacher-search-wrapper">
+                    <svg width="19" height="19"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.8"
+                         aria-hidden="true">
+                        <circle cx="11" cy="11" r="7" />
+                        <path d="m16 16 4 4" />
+                    </svg>
 
-                <thead class="table-light">
-                    <tr>
-                        <th>Assessment</th>
-                        <th>Subject</th>
-                        <th>Level</th>
-                        <th>Status</th>
-                        <th>Last Updated</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
+                    <input type="search"
+                           id="availableAssessmentSearch"
+                           class="form-control"
+                           placeholder="Search assessments..."
+                           aria-label="Search available assessments"
+                           autocomplete="off" />
+                </div>
 
-                <tbody>
-                    @if (Model.Tests.Count == 0)
+                <span id="availableSearchCount"
+                      class="teacher-search-count"
+                      aria-live="polite">
+                    @Model.AvailableAssessments.Count assessments
+                </span>
+            </div>
+        }
+
+        <div class="assessment-panel">
+
+            @if (Model.AvailableAssessments.Count == 0)
+            {
+                <div class="assessment-empty">
+                    <div class="teacher-empty-icon" aria-hidden="true">
+                        <svg width="26" height="26"
+                             viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.7">
+                            <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z" />
+                            <path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20" />
+                        </svg>
+                    </div>
+
+                    <h3>You're all caught up</h3>
+
+                    <p>
+                        There are no new assessments available right now.
+                        New official assessments will appear here when published
+                        by your administrator.
+                    </p>
+                </div>
+            }
+            else
+            {
+                <div class="teacher-assessment-list"
+                     id="availableAssessmentList">
+
+                    @foreach (var test in Model.AvailableAssessments)
                     {
-                        <tr>
-                            <td colspan="6" class="text-center py-5">
-                                <h6 class="mb-1">No assessments yet</h6>
+                        <article class="teacher-assessment-item"
+                                 data-search="@($"{test.Title} {test.Subject.Name} {test.Level.Name} {test.Description}".ToLowerInvariant())">
 
-                                <p class="text-muted mb-0">
-                                    Assessments you create will appear here.
-                                </p>
-                            </td>
-                        </tr>
-                    }
-                    else
-                    {
-                        @foreach (var test in Model.Tests)
-                        {
-                            <tr>
-                                <td>
-                                    <div class="fw-semibold">
+                            <div class="teacher-assessment-main">
+
+                                <div class="teacher-assessment-icon"
+                                     aria-hidden="true">
+                                    <svg width="21" height="21"
+                                         viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="1.7">
+                                        <path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
+                                        <path d="M14 3v5h5M9 13h6M9 17h6" />
+                                    </svg>
+                                </div>
+
+                                <div class="teacher-assessment-copy">
+                                    <h3 class="teacher-assessment-title">
                                         @test.Title
-                                    </div>
+                                    </h3>
 
                                     @if (!string.IsNullOrWhiteSpace(test.Description))
                                     {
-                                        <small class="text-muted">
+                                        <p class="teacher-assessment-description">
                                             @test.Description
-                                        </small>
+                                        </p>
                                     }
-                                </td>
 
-                                <td>@test.Subject.Name</td>
-
-                                <td>@test.Level.Name</td>
-
-                                <td>
-                                    @if (test.IsPublished)
-                                    {
-                                        <span class="badge bg-success">
-                                            Published
+                                    <div class="assessment-meta">
+                                        <span class="assessment-meta-item">
+                                            <svg width="15" height="15"
+                                                 viewBox="0 0 24 24"
+                                                 fill="none"
+                                                 stroke="currentColor"
+                                                 stroke-width="1.7"
+                                                 aria-hidden="true">
+                                                <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z" />
+                                                <path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20" />
+                                            </svg>
+                                            @test.Subject.Name
                                         </span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-secondary">
-                                            Draft
+
+                                        <span class="assessment-meta-separator"
+                                              aria-hidden="true">·</span>
+
+                                        <span class="assessment-meta-item">
+                                            <svg width="15" height="15"
+                                                 viewBox="0 0 24 24"
+                                                 fill="none"
+                                                 stroke="currentColor"
+                                                 stroke-width="1.7"
+                                                 aria-hidden="true">
+                                                <circle cx="12" cy="12" r="9" />
+                                                <circle cx="12" cy="12" r="4" />
+                                            </svg>
+                                            @test.Level.Name
                                         </span>
-                                    }
-                                </td>
+                                    </div>
+                                </div>
+                            </div>
 
-                                <td>
-                                    @test.UpdatedAt.ToLocalTime()
-                                        .ToString("dd MMM yyyy, HH:mm")
-                                </td>
+                            <form method="post"
+                                  asp-page-handler="UseAssessment"
+                                  class="teacher-assessment-action">
 
-                                <td>
-                                    <a asp-area="Teacher"
-                                       asp-page="/Results"
-                                       asp-route-id="@test.Id"
-                                       class="btn btn-sm btn-outline-success">
-                                        View Results
-                                    </a>
-                                </td>
-                            </tr>
-                        }
+                                <input type="hidden"
+                                       name="testId"
+                                       value="@test.Id" />
+
+                                <button type="submit"
+                                        class="btn btn-primary">
+                                    <svg width="17" height="17"
+                                         viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="2"
+                                         aria-hidden="true">
+                                        <path d="M12 5v14M5 12h14" />
+                                    </svg>
+
+                                    Use assessment
+                                </button>
+                            </form>
+
+                        </article>
                     }
-                </tbody>
 
-            </table>
+                    <div id="availableSearchEmpty"
+                         class="assessment-empty"
+                         hidden>
+                        <h3>No matching assessments</h3>
+                        <p>
+                            Try a different title, subject, or level.
+                        </p>
+                    </div>
+
+                </div>
+            }
         </div>
-    </div>
+    </section>
+
+    <!-- My assessments -->
+    <section class="ev-section teacher-section"
+             aria-labelledby="my-assessments-heading">
+
+        <div class="ev-section-header">
+            <div>
+                <h2 id="my-assessments-heading" class="ev-section-title">
+                    My assessments
+                </h2>
+
+                <p class="ev-section-description">
+                    Manage the assessments you've selected, share student links,
+                    and access results.
+                </p>
+            </div>
+
+            <span class="teacher-count-badge teacher-count-badge-green">
+                @Model.MyAssessments.Count selected
+            </span>
+        </div>
+
+        <div class="assessment-panel">
+
+            @if (Model.MyAssessments.Count == 0)
+            {
+                <div class="assessment-empty">
+                    <div class="teacher-empty-icon" aria-hidden="true">
+                        <svg width="26" height="26"
+                             viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.7">
+                            <path d="M8 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3" />
+                            <rect x="8" y="3" width="8" height="4" rx="1" />
+                            <path d="m8 13 2.5 2.5L16 10" />
+                        </svg>
+                    </div>
+
+                    <h3>No assessments in your workspace yet</h3>
+
+                    <p>
+                        Choose an assessment from the section above to get
+                        your own student link and start collecting results.
+                    </p>
+
+                    @if (Model.AvailableAssessments.Count > 0)
+                    {
+                        <a href="#available-heading"
+                           class="btn btn-outline-primary">
+                            Browse available assessments
+                        </a>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="teacher-assessment-list">
+
+                    @foreach (var selection in Model.MyAssessments)
+                    {
+                        var studentUrl =
+                            $"{HttpContext!.Request.Scheme}://{HttpContext.Request.Host}" +
+                            $"/Assessments/Start/{selection.PublicId}";
+
+                        <article class="teacher-selected-assessment">
+
+                            <div class="teacher-selected-heading">
+
+                                <div class="teacher-assessment-icon teacher-assessment-icon-green"
+                                     aria-hidden="true">
+                                    <svg width="21" height="21"
+                                         viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="1.7">
+                                        <path d="M8 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3" />
+                                        <rect x="8" y="3" width="8" height="4" rx="1" />
+                                        <path d="m8 13 2.5 2.5L16 10" />
+                                    </svg>
+                                </div>
+
+                                <div class="teacher-assessment-copy">
+                                    <h3 class="teacher-assessment-title">
+                                        @selection.Test.Title
+                                    </h3>
+
+                                    <div class="assessment-meta">
+                                        <span>@selection.Test.Subject.Name</span>
+                                        <span class="assessment-meta-separator"
+                                              aria-hidden="true">·</span>
+                                        <span>@selection.Test.Level.Name</span>
+                                    </div>
+
+                                    <p class="teacher-selected-date">
+                                        Added on
+                                        @(selection.CreatedAt.ToLocalTime().ToString(
+                                            "dd MMM yyyy",
+                                            System.Globalization.CultureInfo.GetCultureInfo("en-GB")))
+                                    </p>
+                                </div>
+
+                                <a asp-area="Teacher"
+                                   asp-page="/Results"
+                                   asp-route-id="@selection.Id"
+                                   class="btn btn-outline-primary teacher-results-button">
+                                    View results
+
+                                    <svg width="16" height="16"
+                                         viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="1.8"
+                                         aria-hidden="true">
+                                        <path d="M5 12h14M13 6l6 6-6 6" />
+                                    </svg>
+                                </a>
+
+                            </div>
+
+                            <div class="teacher-student-link">
+                                <label class="form-label"
+                                       for="student-link-@selection.Id">
+                                    Student assessment link
+                                </label>
+
+                                <div class="assessment-link-group">
+                                    <input type="text"
+                                           id="student-link-@selection.Id"
+                                           class="form-control"
+                                           value="@studentUrl"
+                                           readonly
+                                           aria-label="Student assessment link for @selection.Test.Title" />
+
+                                    <button type="button"
+                                            class="btn btn-outline-secondary teacher-copy-button"
+                                            onclick="copyAssessmentLink(this)">
+                                        <svg width="17" height="17"
+                                             viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="1.8"
+                                             aria-hidden="true">
+                                            <rect x="8" y="8" width="12" height="12" rx="2" />
+                                            <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" />
+                                        </svg>
+                                        Copy link
+                                    </button>
+                                </div>
+
+                                <p class="copy-status"
+                                   aria-live="polite"
+                                   role="status"></p>
+                            </div>
+
+                        </article>
+                    }
+
+                </div>
+            }
+        </div>
+    </section>
+
 </div>
+
+@section Scripts {
+    <script>
+        // Search available assessments by title, subject, level, or description.
+        (() => {
+            const searchInput = document.getElementById("availableAssessmentSearch");
+            const assessmentList = document.getElementById("availableAssessmentList");
+            const searchCount = document.getElementById("availableSearchCount");
+            const emptyMessage = document.getElementById("availableSearchEmpty");
+
+            if (!searchInput || !assessmentList) {
+                return;
+            }
+
+            const items = Array.from(
+                assessmentList.querySelectorAll(".teacher-assessment-item")
+            );
+
+            function filterAssessments() {
+                const query = searchInput.value.trim().toLowerCase();
+                let visibleCount = 0;
+
+                items.forEach(item => {
+                    const searchableText = item.dataset.search || "";
+                    const matches = searchableText.includes(query);
+
+                    item.hidden = !matches;
+
+                    if (matches) {
+                        visibleCount++;
+                    }
+                });
+
+                if (emptyMessage) {
+                    emptyMessage.hidden = visibleCount !== 0;
+                }
+
+                if (searchCount) {
+                    searchCount.textContent =
+                        `${visibleCount} of ${items.length} assessments`;
+                }
+            }
+
+            searchInput.addEventListener("input", filterAssessments);
+        })();
+
+        // Copy the selected teacher's own student link.
+        async function copyAssessmentLink(button) {
+            const container = button.closest(".teacher-student-link");
+            const input = container?.querySelector("input");
+            const status = container?.querySelector(".copy-status");
+
+            if (!input || !status) {
+                return;
+            }
+
+            const originalContent = button.innerHTML;
+
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(input.value);
+                } else {
+                    input.focus();
+                    input.select();
+                    input.setSelectionRange(0, input.value.length);
+
+                    const copied = document.execCommand("copy");
+
+                    if (!copied) {
+                        throw new Error("Copy command failed");
+                    }
+                }
+
+                status.textContent = "Link copied. You can now share it with your students.";
+                button.innerHTML = `
+                    <svg width="17" height="17" viewBox="0 0 24 24"
+                         fill="none" stroke="currentColor" stroke-width="2"
+                         aria-hidden="true">
+                        <path d="m5 12 4 4L19 6" />
+                    </svg>
+                    Copied!
+                `;
+            } catch {
+                input.focus();
+                input.select();
+                input.setSelectionRange(0, input.value.length);
+
+                status.textContent =
+                    "Automatic copying was unavailable. The link is selected; copy it manually.";
+
+                button.innerHTML = "Select and copy";
+            }
+
+            window.setTimeout(() => {
+                button.innerHTML = originalContent;
+            }, 2200);
+        }
+    </script>
+}

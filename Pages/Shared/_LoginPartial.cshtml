@@ -4,25 +4,89 @@
 @inject SignInManager<ApplicationUser> SignInManager
 @inject UserManager<ApplicationUser> UserManager
 
-<ul class="navbar-nav">
 @if (SignInManager.IsSignedIn(User))
 {
-    <li class="nav-item">
-        <a id="manage" class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Manage/Index" title="Manage">Hello @UserManager.GetUserName(User)!</a>
-    </li>
-    <li class="nav-item">
-        <form id="logoutForm" class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Page("/Index", new { area = "" })">
-            <button id="logout" type="submit" class="nav-link btn btn-link text-dark border-0">Logout</button>
-        </form>
-    </li>
+    var currentUser = await UserManager.GetUserAsync(User);
+
+    var displayName = currentUser?.FullName?.Trim();
+
+    if (string.IsNullOrWhiteSpace(displayName))
+    {
+        displayName = currentUser?.UserName?.Split('@')[0];
+    }
+
+    if (string.IsNullOrWhiteSpace(displayName))
+    {
+        displayName = "My Account";
+    }
+
+    var nameParts = displayName
+        .Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+    var initials = nameParts.Length >= 2
+        ? $"{nameParts[0][0]}{nameParts[^1][0]}".ToUpperInvariant()
+        : displayName.Length > 0
+            ? displayName[..1].ToUpperInvariant()
+            : "U";
+
+    <ul class="navbar-nav ev-account-nav">
+        <li class="nav-item">
+            <a id="manage"
+               class="ev-user-profile"
+               asp-area="Identity"
+               asp-page="/Account/Manage/Index"
+               title="Manage your account"
+               aria-label="Manage account for @displayName">
+
+                <span class="ev-user-avatar" aria-hidden="true">
+                    @initials
+                </span>
+
+                <span class="ev-user-profile-text">
+                    <span class="ev-user-greeting">Signed in as</span>
+                    <span class="ev-user-name">@displayName</span>
+                </span>
+
+                <svg class="ev-user-chevron"
+                     width="16"
+                     height="16"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.8"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <path d="m7 10 5 5 5-5" />
+                </svg>
+            </a>
+        </li>
+
+        <li class="nav-item ev-logout-item">
+            <form id="logoutForm"
+                  asp-area="Identity"
+                  asp-page="/Account/Logout"
+                  asp-route-returnUrl="@Url.Page("/Index", new { area = "" })">
+
+                <button id="logout"
+                        type="submit"
+                        class="ev-logout-button">
+                    Logout
+                </button>
+            </form>
+        </li>
+    </ul>
 }
 else
 {
-    <li class="nav-item">
-        <a class="nav-link text-dark" id="register" asp-area="Identity" asp-page="/Account/Register">Register</a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link text-dark" id="login" asp-area="Identity" asp-page="/Account/Login">Login</a>
-    </li>
+    <ul class="navbar-nav ev-account-nav">
+        <li class="nav-item">
+            <a class="nav-link"
+               id="login"
+               asp-area="Identity"
+               asp-page="/Account/Login">
+                Login
+            </a>
+        </li>
+    </ul>
 }
-</ul>

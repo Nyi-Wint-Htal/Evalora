@@ -2,46 +2,48 @@
 @model IndexModel
 
 @{
-    ViewData["Title"] = "Home";
+    ViewData["Title"] = "Assessment management, made clearer";
 }
 
-<section class="home-hero text-center py-5 px-3">
-    <div class="container py-4">
-        <span class="badge rounded-pill bg-primary-subtle text-primary mb-3 px-3 py-2">
-            Your assessment platform
-        </span>
+<section class="home-hero text-center">
+    <span class="ev-eyebrow">Assessment management platform</span>
 
-        <h1 class="display-4 fw-bold mb-3">
-            Welcome to <span class="text-primary">Evalora</span>
-        </h1>
+    <h1>
+        Better assessments.<br />
+        Clearer results.
+    </h1>
 
-        <p class="lead text-muted mx-auto mb-4" style="max-width: 650px;">
-            A simple platform for creating assessments, sharing tests,
-            and understanding student performance.
-        </p>
+    <p>
+        Evalora helps educators manage assessments, organize questions,
+        share student assessment links, and review results in one place.
+    </p>
+
+    <div class="d-flex flex-column flex-sm-row
+                justify-content-center align-items-stretch
+                align-items-sm-center gap-3 mt-4">
 
         @if (User.Identity?.IsAuthenticated == true)
         {
-            if (User.IsInRole("Admin"))
+            @if (User.IsInRole("Admin"))
             {
                 <a asp-area="Admin"
                    asp-page="/Index"
-                   class="btn btn-primary btn-lg px-4">
-                    Go to Admin Dashboard
+                   class="btn btn-primary btn-lg">
+                    Go to dashboard
                 </a>
             }
             else if (User.IsInRole("Teacher"))
             {
                 <a asp-area="Teacher"
                    asp-page="/Index"
-                   class="btn btn-primary btn-lg px-4">
-                    Go to Teacher Dashboard
+                   class="btn btn-primary btn-lg">
+                    Go to dashboard
                 </a>
             }
             else
             {
                 <span class="text-muted">
-                    You are signed in, but no dashboard is assigned to your role.
+                    You are signed in.
                 </span>
             }
         }
@@ -49,9 +51,102 @@
         {
             <a asp-area="Identity"
                asp-page="/Account/Login"
-               class="btn btn-primary btn-lg px-4">
-                Teacher / Admin Login
+               class="btn btn-primary btn-lg">
+                Sign in to Evalora
             </a>
         }
+    </div>
+</section>
+
+<section class="ev-section">
+    <div class="text-center mb-4">
+        <span class="ev-eyebrow">One connected workflow</span>
+        <h2>Everything you need to manage assessments</h2>
+        <p class="mx-auto" style="max-width: 650px;">
+            A focused workspace for creating assessments, delivering them
+            to students, and understanding performance.
+        </p>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-12 col-md-6 col-lg-4">
+            <article class="card feature-card">
+                <div class="card-body p-4">
+                    <div class="feature-icon mb-3" aria-hidden="true">
+                        <svg xmlns="http://www.w3.org/2000/svg"
+                             width="24" height="24"
+                             viewBox="0 0 24 24"
+                             fill="none" stroke="currentColor"
+                             stroke-width="1.8"
+                             stroke-linecap="round"
+                             stroke-linejoin="round">
+                            <rect x="4" y="3" width="16" height="18" rx="2" />
+                            <path d="M8 8h8M8 12h8M8 16h5" />
+                        </svg>
+                    </div>
+
+                    <h3>Organized assessments</h3>
+
+                    <p class="mb-0">
+                        Keep questions and assessments organized so educators
+                        can find the materials they need.
+                    </p>
+                </div>
+            </article>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-4">
+            <article class="card feature-card">
+                <div class="card-body p-4">
+                    <div class="feature-icon mb-3" aria-hidden="true">
+                        <svg xmlns="http://www.w3.org/2000/svg"
+                             width="24" height="24"
+                             viewBox="0 0 24 24"
+                             fill="none" stroke="currentColor"
+                             stroke-width="1.8"
+                             stroke-linecap="round"
+                             stroke-linejoin="round">
+                            <path d="M12 3v12" />
+                            <path d="m7 10 5 5 5-5" />
+                            <path d="M5 17v3h14v-3" />
+                        </svg>
+                    </div>
+
+                    <h3>Simple student access</h3>
+
+                    <p class="mb-0">
+                        Give students a direct assessment link instead of
+                        making them navigate a complicated interface.
+                    </p>
+                </div>
+            </article>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-4">
+            <article class="card feature-card">
+                <div class="card-body p-4">
+                    <div class="feature-icon mb-3" aria-hidden="true">
+                        <svg xmlns="http://www.w3.org/2000/svg"
+                             width="24" height="24"
+                             viewBox="0 0 24 24"
+                             fill="none" stroke="currentColor"
+                             stroke-width="1.8"
+                             stroke-linecap="round"
+                             stroke-linejoin="round">
+                            <path d="M4 19V5" />
+                            <path d="M4 19h16" />
+                            <path d="m7 15 4-4 3 2 5-6" />
+                        </svg>
+                    </div>
+
+                    <h3>Results you can review</h3>
+
+                    <p class="mb-0">
+                        Review student performance and assessment outcomes
+                        through the appropriate educator dashboard.
+                    </p>
+                </div>
+            </article>
+        </div>
     </div>
 </section>

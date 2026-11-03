@@ -28,9 +28,11 @@ public class Results : PageModel
         var attempt = await _context.TestAttempts
             .AsNoTracking()
             .Include(a => a.Test)
+            .Include(a => a.TeacherAssessment)
             .FirstOrDefaultAsync(a =>
                 a.Id == attemptId &&
-                a.Test.PublicId == publicId &&
+                a.TeacherAssessment != null &&
+                a.TeacherAssessment.PublicId == publicId &&
                 a.Test.IsPublished);
 
         if (attempt == null)

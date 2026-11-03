@@ -19,6 +19,8 @@ public class StartModel : PageModel
 
     public Test? Assessment { get; private set; }
 
+    public TeacherAssessment? TeacherAssessment { get; private set; }
+
     [BindProperty]
     public StudentDetails Input { get; set; } = new();
 
@@ -30,10 +32,13 @@ public class StartModel : PageModel
 
     public async Task<IActionResult> OnGetAsync(Guid publicId)
     {
-        Assessment = await LoadAssessmentAsync(publicId);
+        TeacherAssessment = await LoadTeacherAssessmentAsync(publicId);
+        Assessment = TeacherAssessment?.Test;
 
-        if (Assessment == null)
+        if (TeacherAssessment == null || Assessment == null)
+        {
             return NotFound();
+        }
 
         return Page();
     }
@@ -70,10 +75,13 @@ public class StartModel : PageModel
                 "Please enter a valid email address.");
         }
 
-        Assessment = await LoadAssessmentAsync(publicId);
+        TeacherAssessment = await LoadTeacherAssessmentAsync(publicId);
+        Assessment = TeacherAssessment?.Test;
 
-        if (Assessment == null)
+        if (TeacherAssessment == null || Assessment == null)
+        {
             return NotFound();
+        }
 
         if (!ModelState.IsValid)
             return Page();
@@ -100,11 +108,11 @@ public class StartModel : PageModel
         var existingAttempt = await _context.TestAttempts
             .Include(a => a.Questions)
             .Where(a =>
-                a.TestId == Assessment.Id &&
+                a.TeacherAssessmentId == TeacherAssessment.Id &&
                 a.NormalizedEmail == normalizedEmail)
             .OrderByDescending(a => a.StartedAt)
             .FirstOrDefaultAsync();
-
+        
         if (existingAttempt != null)
         {
             if (existingAttempt.IsCompleted)
@@ -160,9 +168,9 @@ public class StartModel : PageModel
             // creating duplicate attempts from repeated submissions.
             var attemptAlreadyExists = await _context.TestAttempts
                 .AnyAsync(a =>
-                    a.TestId == Assessment.Id &&
+                    a.TeacherAssessmentId == TeacherAssessment.Id &&
                     a.NormalizedEmail == normalizedEmail);
-
+            
             if (attemptAlreadyExists)
             {
                 await transaction.RollbackAsync();
@@ -178,13 +186,15 @@ public class StartModel : PageModel
             {
                 TestId = Assessment.Id,
                 TestVersionId = version.Id,
+                TeacherAssessmentId = TeacherAssessment.Id,
+
                 StudentName = studentName,
                 StudentEmail = studentEmail,
                 NormalizedEmail = normalizedEmail,
+
                 StartedAt = DateTime.UtcNow,
                 IsCompleted = false
             };
-
             _context.TestAttempts.Add(attempt);
 
             // Save first so the database generates the attempt ID.
@@ -277,15 +287,18 @@ public class StartModel : PageModel
         }
     }
 
-    private async Task<Test?> LoadAssessmentAsync(Guid publicId)
+    private async Task<TeacherAssessment?> LoadTeacherAssessmentAsync(
+        Guid publicId)
     {
-        return await _context.Tests
+        return await _context.TeacherAssessments
             .AsNoTracking()
-            .Include(t => t.Subject)
-            .Include(t => t.Level)
-            .FirstOrDefaultAsync(t =>
-                t.PublicId == publicId &&
-                t.IsPublished);
+            .Include(ta => ta.Test)
+            .ThenInclude(t => t.Subject)
+            .Include(ta => ta.Test)
+            .ThenInclude(t => t.Level)
+            .FirstOrDefaultAsync(ta =>
+                ta.PublicId == publicId &&
+                ta.Test.IsPublished);
     }
 
     private static object BuildStudentQuestionData(Question question)

@@ -29,6 +29,12 @@ public class ConfigureModel : PageModel
     };
 
     public Test? Test { get; private set; }
+    
+    [BindProperty]
+    public string EditTitle { get; set; } = string.Empty;
+
+    [BindProperty]
+    public string EditDescription { get; set; } = string.Empty;
 
     public int AvailableQuestionCount { get; private set; }
 
@@ -66,6 +72,8 @@ public class ConfigureModel : PageModel
         {
             return NotFound();
         }
+        EditTitle = Test.Title;
+        EditDescription = Test.Description ?? string.Empty;
 
         await LoadAvailabilityAsync();
 
@@ -100,6 +108,55 @@ public class ConfigureModel : PageModel
 
         return Page();
     }
+    public async Task<IActionResult> OnPostUpdateDetailsAsync(int id)
+    {
+        Test = await LoadTestAsync(id);
+
+        if (Test == null)
+        {
+            return NotFound();
+        }
+
+        EditTitle = EditTitle?.Trim() ?? string.Empty;
+        EditDescription = EditDescription?.Trim() ?? string.Empty;
+
+        if (string.IsNullOrWhiteSpace(EditTitle))
+        {
+            ModelState.AddModelError(
+                nameof(EditTitle),
+                "Assessment title is required.");
+        }
+        else if (EditTitle.Length > 200)
+        {
+            ModelState.AddModelError(
+                nameof(EditTitle),
+                "Assessment title cannot exceed 200 characters.");
+        }
+
+        if (EditDescription.Length > 2000)
+        {
+            ModelState.AddModelError(
+                nameof(EditDescription),
+                "Description cannot exceed 2000 characters.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            await LoadAvailabilityAsync();
+            return Page();
+        }
+
+        Test.Title = EditTitle;
+        Test.Description = EditDescription;
+        Test.UpdatedAt = DateTime.UtcNow;
+
+        await _context.SaveChangesAsync();
+
+        TempData["SuccessMessage"] = "Assessment details updated successfully.";
+
+        return RedirectToPage("./Configure", new { id });
+    }
+
     public async Task<IActionResult> OnPostSaveAsync(int id)
     {
         Test = await LoadTestAsync(id);
@@ -109,9 +166,22 @@ public class ConfigureModel : PageModel
             return NotFound();
         }
 
+        // This form saves question configuration, not assessment details.
+        // Preserve the saved title and description when the form is submitted.
+        EditTitle = Test.Title;
+        EditDescription = Test.Description ?? string.Empty;
+
+        // These properties are not submitted by the configuration form.
+        // Remove their binding-validation errors so they do not block saving.
+        ModelState.Remove(nameof(EditTitle));
+        ModelState.Remove(nameof(EditDescription));
         if (Test.IsPublished)
         {
-            return BadRequest("Published tests cannot be regenerated. Create a new draft instead.");
+            TempData["ErrorMessage"] =
+                "The question configuration of a published assessment cannot be changed. " +
+                "Your existing student results have been preserved.";
+
+            return RedirectToPage("./Configure", new { id });
         }
 
         await LoadAvailabilityAsync();
@@ -157,10 +227,15 @@ public class ConfigureModel : PageModel
                     $"{config.DisplayName}: only {config.AvailableCount} active question(s) are available.");
             }
 
-            if (config.MarksPerQuestion < 0.5m || config.MarksPerQuestion > 100m)
+            if (config.QuestionCount > 0 &&
+                (config.MarksPerQuestion < 0.5m ||
+                 config.MarksPerQuestion > 100m ||
+                 config.MarksPerQuestion * 2 !=
+                 decimal.Truncate(config.MarksPerQuestion * 2)))
             {
-                ModelState.AddModelError(string.Empty,
-                    $"{config.DisplayName}: marks per question must be between 0.5 and 100.");
+                ModelState.AddModelError(
+                    string.Empty,
+                    $"{config.DisplayName}: marks must be between 0.5 and 100, in increments of 0.5.");
             }
         }
 
@@ -169,52 +244,71 @@ public class ConfigureModel : PageModel
             return Page();
         }
 
-        var version = await _context.TestVersions
-            .Where(v => v.TestId == Test.Id)
-            .OrderByDescending(v => v.VersionNumber)
-            .FirstOrDefaultAsync();
-
-        if (version == null)
+        try
         {
-            version = new TestVersion
-            {
-                TestId = Test.Id,
-                VersionNumber = 1,
-                Title = Test.Title,
-                Description = Test.Description
-            };
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync();
 
-            _context.TestVersions.Add(version);
+            var version = await _context.TestVersions
+                .Where(v => v.TestId == Test.Id)
+                .OrderByDescending(v => v.VersionNumber)
+                .FirstOrDefaultAsync();
+
+            if (version == null)
+            {
+                version = new TestVersion
+                {
+                    TestId = Test.Id,
+                    VersionNumber = 1,
+                    Title = Test.Title,
+                    Description = Test.Description
+                };
+
+                _context.TestVersions.Add(version);
+                await _context.SaveChangesAsync();
+            }
+
+            var existingRules = await _context.TestFormatRules
+                .Where(rule =>
+                    rule.TestId == Test.Id &&
+                    rule.TestVersionId == version.Id)
+                .ToListAsync();
+
+            _context.TestFormatRules.RemoveRange(existingRules);
+
+            foreach (var config in Input.Where(x => x.QuestionCount > 0))
+            {
+                _context.TestFormatRules.Add(new TestFormatRule
+                {
+                    TestId = Test.Id,
+                    TestVersionId = version.Id,
+                    QuestionType = config.QuestionType,
+                    QuestionCount = config.QuestionCount,
+                    MarksPerQuestion = config.MarksPerQuestion
+                });
+            }
+
+            Test.UpdatedAt = DateTime.UtcNow;
+
             await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+
+            TempData["SuccessMessage"] =
+                "Assessment configuration saved. Review it before publishing.";
+
+            return RedirectToPage("./Review", new { id = Test.Id });
         }
-
-        var existingRules = await _context.TestFormatRules
-            .Where(rule => rule.TestId == Test.Id &&
-                           rule.TestVersionId == version.Id)
-            .ToListAsync();
-
-        _context.TestFormatRules.RemoveRange(existingRules);
-
-        foreach (var config in Input.Where(x => x.QuestionCount > 0))
+        catch (DbUpdateException)
         {
-            _context.TestFormatRules.Add(new TestFormatRule
-            {
-                TestId = Test.Id,
-                TestVersionId = version.Id,
-                QuestionType = config.QuestionType,
-                QuestionCount = config.QuestionCount,
-                MarksPerQuestion = config.MarksPerQuestion
-            });
+            _context.ChangeTracker.Clear();
+
+            TempData["ErrorMessage"] =
+                "The assessment configuration could not be saved. " +
+                "Please check your entries and try again. " +
+                "Existing student results have been preserved.";
+
+            return RedirectToPage("./Configure", new { id });
         }
-
-        Test.UpdatedAt = DateTime.UtcNow;
-
-        await _context.SaveChangesAsync();
-
-        TempData["SuccessMessage"] =
-            "Assessment configuration saved. Review it before publishing.";
-
-        return RedirectToPage("./Review", new { id = Test.Id });
     }
 
     private Task<Test?> LoadTestAsync(int id)

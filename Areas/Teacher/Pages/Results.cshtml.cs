@@ -1,10 +1,10 @@
+using System.Security.Claims;
 using Evalora.Data;
 using Evalora.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
-using System.Security.Claims;
 
 namespace Evalora.Areas.Teacher.Pages;
 
@@ -20,47 +20,54 @@ public class ResultsModel : PageModel
 
     public Test? Assessment { get; private set; }
 
-    // All results are visible only to the teacher who owns the assessment.
+    public int TeacherAssessmentId { get; private set; }
+
+    public Guid PublicId { get; private set; }
+
     public List<StudentResult> AllStudentResults { get; private set; } = new();
 
-    // Only consented results are included in the shareable table.
     public List<StudentResult> StudentResults { get; private set; } = new();
 
     public int TotalSubmissions { get; private set; }
 
     public int ConsentedSubmissions { get; private set; }
 
-    // Average percentage across all submissions.
     public decimal AveragePercentage { get; private set; }
 
     public async Task<IActionResult> OnGetAsync(int id)
     {
         var teacherId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        if (string.IsNullOrEmpty(teacherId))
+        if (string.IsNullOrWhiteSpace(teacherId))
         {
             return Forbid();
         }
 
-        // Teachers can access only assessments they created.
-        Assessment = await _context.Tests
+        // The route ID is now TeacherAssessment.Id, not Test.Id.
+        var selection = await _context.TeacherAssessments
             .AsNoTracking()
-            .Include(t => t.Subject)
-            .Include(t => t.Level)
-            .FirstOrDefaultAsync(t =>
-                t.Id == id &&
-                t.CreatedByUserId == teacherId);
+            .Include(ta => ta.Test)
+                .ThenInclude(t => t.Subject)
+            .Include(ta => ta.Test)
+                .ThenInclude(t => t.Level)
+            .FirstOrDefaultAsync(ta =>
+                ta.Id == id &&
+                ta.TeacherId == teacherId);
 
-        if (Assessment == null)
+        if (selection == null)
         {
             return NotFound();
         }
 
-        // Retrieve completed attempts after confirming assessment ownership.
+        TeacherAssessmentId = selection.Id;
+        PublicId = selection.PublicId;
+        Assessment = selection.Test;
+
+        // Only completed attempts linked to this teacher's selection.
         var attempts = await _context.TestAttempts
             .AsNoTracking()
             .Where(a =>
-                a.TestId == Assessment.Id &&
+                a.TeacherAssessmentId == selection.Id &&
                 a.IsCompleted &&
                 a.SubmittedAt != null)
             .OrderBy(a => a.SubmittedAt)
@@ -72,13 +79,12 @@ public class ResultsModel : PageModel
                 MaxScore = a.MaxScore ?? 0m,
                 SubmittedAt = a.SubmittedAt!.Value,
                 a.ScoreSharingConsent,
-                AttemptId = a.Id,
+                AttemptId = a.Id
             })
             .ToListAsync();
 
         TotalSubmissions = attempts.Count;
 
-// Include all completed attempts in the private results list.
         AllStudentResults = attempts
             .Select(a => new StudentResult
             {
@@ -89,21 +95,19 @@ public class ResultsModel : PageModel
                 MaxScore = a.MaxScore,
                 SubmittedAt = a.SubmittedAt,
                 ScoreSharingConsent = a.ScoreSharingConsent,
-
                 Percentage = a.MaxScore > 0
                     ? Math.Round(a.Score / a.MaxScore * 100m, 2)
                     : 0m
             })
             .ToList();
-        
-// Only consented results appear in the shareable table.
+
+        // Only students who consented appear in the shareable table.
         StudentResults = AllStudentResults
             .Where(a => a.ScoreSharingConsent)
             .ToList();
 
         ConsentedSubmissions = StudentResults.Count;
 
-// Calculate the average across all completed attempts.
         AveragePercentage = AllStudentResults.Count > 0
             ? Math.Round(
                 AllStudentResults.Average(a => a.Percentage),
@@ -115,8 +119,8 @@ public class ResultsModel : PageModel
 
     public class StudentResult
     {
-        
         public int AttemptId { get; set; }
+
         public string StudentName { get; set; } = string.Empty;
 
         public string StudentEmail { get; set; } = string.Empty;

@@ -126,80 +126,68 @@ public class IndexModel : PageModel
     }
     
     public async Task<IActionResult> OnPostDeleteAsync(string id)
-{
-    if (string.IsNullOrWhiteSpace(id))
     {
-        TempData["ErrorMessage"] = "Invalid teacher account.";
-        return RedirectToPage("/Teachers/Index", new { area = "Admin" });
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            TempData["ErrorMessage"] = "Invalid teacher ID.";
+            return RedirectToPage();
+        }
+
+        var teacher = await _userManager.FindByIdAsync(id);
+
+        if (teacher == null)
+        {
+            TempData["ErrorMessage"] = "Teacher not found.";
+            return RedirectToPage();
+        }
+
+        // Prevent deleting a teacher who has created assessments.
+        var hasCreatedTests = await _context.Tests
+            .AnyAsync(t => t.CreatedByUserId == id);
+
+        if (hasCreatedTests)
+        {
+            TempData["ErrorMessage"] =
+                "Cannot delete this teacher because they have created assessments. Deactivate the account instead.";
+
+            return RedirectToPage();
+        }
+
+        // Prevent deleting a teacher who has assessment assignments.
+        var hasAssessmentAssignments = await _context.TeacherAssessments
+            .AnyAsync(ta => ta.TeacherId == id);
+
+        if (hasAssessmentAssignments)
+        {
+            TempData["ErrorMessage"] =
+                "Cannot delete this teacher because they have assessment assignments. Deactivate the account instead.";
+
+            return RedirectToPage();
+        }
+
+        try
+        {
+            var result = await _userManager.DeleteAsync(teacher);
+
+            if (result.Succeeded)
+            {
+                TempData["SuccessMessage"] = "Teacher deleted successfully.";
+            }
+            else
+            {
+                TempData["ErrorMessage"] =
+                    "Could not delete the teacher: " +
+                    string.Join(" ", result.Errors.Select(e => e.Description));
+            }
+        }
+        catch (DbUpdateException)
+        {
+            TempData["ErrorMessage"] =
+                "This teacher is linked to existing records and cannot be permanently deleted. Deactivate the account instead.";
+        }
+
+        return RedirectToPage();
     }
-
-    var teacher = await _userManager.FindByIdAsync(id);
-
-    if (teacher is null)
-    {
-        TempData["ErrorMessage"] = "The teacher account could not be found.";
-        return RedirectToPage("/Teachers/Index", new { area = "Admin" });
-    }
-
-    // Never delete administrator accounts.
-    if (await _userManager.IsInRoleAsync(teacher, "Admin"))
-    {
-        TempData["ErrorMessage"] =
-            "Administrator accounts cannot be deleted from Teacher Management.";
-
-        return RedirectToPage("/Teachers/Index", new { area = "Admin" });
-    }
-
-    // Only allow deletion of teacher accounts.
-    if (!await _userManager.IsInRoleAsync(teacher, "Teacher"))
-    {
-        TempData["ErrorMessage"] =
-            "This account is not a teacher account.";
-
-        return RedirectToPage("/Teachers/Index", new { area = "Admin" });
-    }
-
-    // Require deactivation before permanent deletion.
-    if (teacher.IsActive)
-    {
-        TempData["ErrorMessage"] =
-            "Deactivate this teacher account before deleting it.";
-
-        return RedirectToPage("/Teachers/Index", new { area = "Admin" });
-    }
-
-    // Preserve historical test ownership.
-    var hasCreatedTests = await _context.Tests
-        .AnyAsync(test => test.CreatedByUserId == teacher.Id);
-
-    if (hasCreatedTests)
-    {
-        TempData["ErrorMessage"] =
-            $"The account for {teacher.FullName} cannot be permanently deleted " +
-            "because it has created tests. Keep the account deactivated to preserve history.";
-
-        return RedirectToPage("/Teachers/Index", new { area = "Admin" });
-    }
-
-    var result = await _userManager.DeleteAsync(teacher);
-
-    if (!result.Succeeded)
-    {
-        _logger.LogError(
-            "Failed to delete teacher account {UserId}.",
-            teacher.Id);
-
-        TempData["ErrorMessage"] =
-            "The teacher account could not be deleted. Please try again.";
-
-        return RedirectToPage("/Teachers/Index", new { area = "Admin" });
-    }
-
-    TempData["SuccessMessage"] =
-        $"The account for {teacher.FullName} has been permanently deleted.";
-
-    return RedirectToPage("/Teachers/Index", new { area = "Admin" });
-}
     private async Task LoadTeachersAsync()
     {
         var users = await _userManager.GetUsersInRoleAsync("Teacher");

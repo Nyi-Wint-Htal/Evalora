@@ -3,7 +3,7 @@
 
 @{
     ViewData["Title"] = "Start Assessment";
-    Layout = "/Pages/Shared/_Layout.cshtml";
+    Layout = "/Pages/Shared/_StudentLayout.cshtml";
 }
 
 <div class="container py-5" style="max-width: 720px;">
@@ -38,8 +38,8 @@
 
                 <form method="post">
                     <input type="hidden"
-                           name="publicId"
-                           value="@Model.Assessment.PublicId" />
+                            name="publicId"
+                            value="@Model.TeacherAssessment!.PublicId" />
 
                     <div asp-validation-summary="ModelOnly"
                          class="text-danger mb-3"></div>

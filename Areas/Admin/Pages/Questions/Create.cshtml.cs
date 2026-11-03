@@ -106,6 +106,9 @@ public class CreateModel : PageModel
     public async Task<IActionResult> OnPostAsync()
     {
         await LoadDropdownsAsync();
+        Console.WriteLine(
+            $"QuestionType: {Input.QuestionType}, " +
+            $"CorrectOptionIndex: {Input.CorrectOptionIndex}");
 
         if (!SupportedQuestionTypes.Contains(Input.QuestionType))
         {

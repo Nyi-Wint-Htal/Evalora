@@ -3,7 +3,7 @@
 
 @{
     ViewData["Title"] = "Assessment Submitted";
-    Layout = "/Pages/Shared/_Layout.cshtml";
+    Layout = "/Pages/Shared/_StudentLayout.cshtml";
 }
 
 <div class="container py-5" style="max-width: 760px;">
@@ -33,7 +33,7 @@
             {
                 <p class="text-muted">
                     <strong>Submitted:</strong>
-                    @Model.SubmittedAt.Value.ToLocalTime().ToString("dd MMM yyyy, HH:mm")
+                    @Model.SubmittedAt.Value.ToLocalTime().ToString("dd MMM yyyy, HH:mm", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))
                 </p>
             }
 

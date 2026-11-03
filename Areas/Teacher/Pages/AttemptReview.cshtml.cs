@@ -36,8 +36,9 @@ public class AttemptReviewModel : PageModel
         var query = _context.TestAttempts
             .AsNoTracking()
             .Include(a => a.Test)
+            .Include(a => a.TeacherAssessment)
             .Include(a => a.Questions)
-                .ThenInclude(q => q.SubmissionAnswers)
+            .ThenInclude(q => q.SubmissionAnswers)
             .Where(a =>
                 a.Id == attemptId &&
                 a.IsCompleted &&
@@ -47,7 +48,8 @@ public class AttemptReviewModel : PageModel
         if (!isAdmin)
         {
             query = query.Where(a =>
-                a.Test.CreatedByUserId == userId);
+                a.TeacherAssessment != null &&
+                a.TeacherAssessment.TeacherId == userId);
         }
 
         var attempt = await query.FirstOrDefaultAsync();

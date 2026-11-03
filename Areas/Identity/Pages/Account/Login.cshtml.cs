@@ -22,10 +22,15 @@ namespace Evalora.Areas.Identity.Pages.Account
     {
         private readonly SignInManager<ApplicationUser> _signInManager;
         private readonly ILogger<LoginModel> _logger;
-
-        public LoginModel(SignInManager<ApplicationUser> signInManager, ILogger<LoginModel> logger)
+        private readonly UserManager<ApplicationUser> _userManager;
+        
+        public LoginModel(
+            SignInManager<ApplicationUser> signInManager,
+            UserManager<ApplicationUser> userManager,
+            ILogger<LoginModel> logger)
         {
             _signInManager = signInManager;
+            _userManager = userManager;
             _logger = logger;
         }
 
@@ -103,61 +108,89 @@ namespace Evalora.Areas.Identity.Pages.Account
         }
 
         public async Task<IActionResult> OnPostAsync(string returnUrl = null)
+{
+    returnUrl ??= Url.Content("~/");
+
+    ExternalLogins =
+        (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
+
+    if (!ModelState.IsValid)
+    {
+        return Page();
+    }
+
+    // Find the account before attempting sign-in.
+    var user = await _userManager.FindByEmailAsync(Input.Email);
+
+    // Give deactivated teachers a clear message.
+    if (user != null &&
+        await _userManager.IsInRoleAsync(user, "Teacher") &&
+        !user.IsActive)
+    {
+        ModelState.AddModelError(
+            string.Empty,
+            "Your teacher account has been deactivated. Please contact your administrator.");
+
+        return Page();
+    }
+
+    var result = await _signInManager.PasswordSignInAsync(
+        Input.Email,
+        Input.Password,
+        Input.RememberMe,
+        lockoutOnFailure: false);
+
+    if (result.Succeeded)
+    {
+        _logger.LogInformation("User logged in.");
+
+        if (!string.IsNullOrWhiteSpace(returnUrl) &&
+            Url.IsLocalUrl(returnUrl) &&
+            returnUrl != "/" &&
+            returnUrl != "~/")
         {
-            returnUrl ??= Url.Content("~/");
-
-            ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
-
-            if (ModelState.IsValid)
-            {
-                // This doesn't count login failures towards account lockout
-                // To enable password failures to trigger account lockout, set lockoutOnFailure: true
-                var result = await _signInManager.PasswordSignInAsync(Input.Email, Input.Password, Input.RememberMe, lockoutOnFailure: false);
-                if (result.Succeeded)
-                {
-                    _logger.LogInformation("User logged in.");
-
-                    if (!string.IsNullOrWhiteSpace(returnUrl) &&
-                        Url.IsLocalUrl(returnUrl) &&
-                        returnUrl != "/" &&
-                        returnUrl != "~/")
-                    {
-                        return LocalRedirect(returnUrl);
-                    }
-                    var user = await _signInManager.UserManager.GetUserAsync(User);
-
-                    if (user != null &&
-                        await _signInManager.UserManager.IsInRoleAsync(user, "Admin"))
-                    {
-                        return LocalRedirect("/Admin");
-                    }
-
-                    if (user != null &&
-                        await _signInManager.UserManager.IsInRoleAsync(user, "Teacher"))
-                    {
-                        return LocalRedirect("/Teacher");
-                    }
-
-                    return LocalRedirect("/");
-                }
-                if (result.RequiresTwoFactor)
-                {
-                    return RedirectToPage("./LoginWith2fa", new { ReturnUrl = returnUrl, RememberMe = Input.RememberMe });
-                }
-                if (result.IsLockedOut)
-                {
-                    _logger.LogWarning("User account locked out.");
-                    return RedirectToPage("./Lockout");
-                }
-                else
-                {
-                    ModelState.AddModelError(string.Empty, "Invalid login attempt.");
-                    return Page();
-                }
-            }
-
-            // If we got this far, something failed, redisplay form
-            return Page();
+            return LocalRedirect(returnUrl);
         }
+
+        user = await _userManager.GetUserAsync(User);
+
+        if (user != null &&
+            await _userManager.IsInRoleAsync(user, "Admin"))
+        {
+            return LocalRedirect("/Admin");
+        }
+
+        if (user != null &&
+            await _userManager.IsInRoleAsync(user, "Teacher"))
+        {
+            return LocalRedirect("/Teacher");
+        }
+
+        return LocalRedirect("/");
+    }
+
+    if (result.RequiresTwoFactor)
+    {
+        return RedirectToPage(
+            "./LoginWith2fa",
+            new
+            {
+                ReturnUrl = returnUrl,
+                RememberMe = Input.RememberMe
+            });
+    }
+
+    if (result.IsLockedOut)
+    {
+        _logger.LogWarning("User account locked out.");
+        return RedirectToPage("./Lockout");
+    }
+
+    ModelState.AddModelError(
+        string.Empty,
+        "Invalid login attempt.");
+
+    return Page();
+}
     }
 }
