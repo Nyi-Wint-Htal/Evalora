@@ -1,3 +1,4 @@
+
 using System.Security.Claims;
 using Evalora.Data;
 using Evalora.Models;
@@ -34,16 +35,23 @@ public class ResultsModel : PageModel
 
     public decimal AveragePercentage { get; private set; }
 
+    public decimal? HighestPercentage { get; private set; }
+
+    public decimal? LowestPercentage { get; private set; }
+
+    public decimal? MedianPercentage { get; private set; }
+
+    public decimal? AverageScore { get; private set; }
+
+    public decimal? AverageMaxScore { get; private set; }
+
     public async Task<IActionResult> OnGetAsync(int id)
     {
         var teacherId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (string.IsNullOrWhiteSpace(teacherId))
-        {
             return Forbid();
-        }
 
-        // The route ID is now TeacherAssessment.Id, not Test.Id.
         var selection = await _context.TeacherAssessments
             .AsNoTracking()
             .Include(ta => ta.Test)
@@ -55,15 +63,12 @@ public class ResultsModel : PageModel
                 ta.TeacherId == teacherId);
 
         if (selection == null)
-        {
             return NotFound();
-        }
 
         TeacherAssessmentId = selection.Id;
         PublicId = selection.PublicId;
         Assessment = selection.Test;
 
-        // Only completed attempts linked to this teacher's selection.
         var attempts = await _context.TestAttempts
             .AsNoTracking()
             .Where(a =>
@@ -83,8 +88,6 @@ public class ResultsModel : PageModel
             })
             .ToListAsync();
 
-        TotalSubmissions = attempts.Count;
-
         AllStudentResults = attempts
             .Select(a => new StudentResult
             {
@@ -101,18 +104,43 @@ public class ResultsModel : PageModel
             })
             .ToList();
 
-        // Only students who consented appear in the shareable table.
+        // All private statistics use every completed submission.
+        TotalSubmissions = AllStudentResults.Count;
+
+        var percentages = AllStudentResults
+            .Select(r => r.Percentage)
+            .OrderBy(p => p)
+            .ToList();
+
+        if (TotalSubmissions > 0)
+        {
+            AveragePercentage = Math.Round(
+                percentages.Average(), 2);
+
+            HighestPercentage = percentages.Max();
+            LowestPercentage = percentages.Min();
+
+            int middle = percentages.Count / 2;
+
+            MedianPercentage = percentages.Count % 2 == 0
+                ? Math.Round(
+                    (percentages[middle - 1] + percentages[middle]) / 2m,
+                    2)
+                : percentages[middle];
+
+            AverageScore = Math.Round(
+                AllStudentResults.Average(r => r.Score), 2);
+
+            AverageMaxScore = Math.Round(
+                AllStudentResults.Average(r => r.MaxScore), 2);
+        }
+
+        // Public/shareable results remain consent-only.
         StudentResults = AllStudentResults
-            .Where(a => a.ScoreSharingConsent)
+            .Where(r => r.ScoreSharingConsent)
             .ToList();
 
         ConsentedSubmissions = StudentResults.Count;
-
-        AveragePercentage = AllStudentResults.Count > 0
-            ? Math.Round(
-                AllStudentResults.Average(a => a.Percentage),
-                2)
-            : 0m;
 
         return Page();
     }

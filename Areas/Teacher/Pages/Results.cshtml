@@ -69,6 +69,80 @@
                 regardless of score-sharing consent. Do not share it publicly.
             </p>
         </div>
+        
+        
+<div class="p-3 border-bottom bg-light">
+    <h6 class="mb-3">Class Performance Overview</h6>
+
+    <div class="row g-3">
+        <div class="col-6 col-lg-3">
+            <div class="bg-white border rounded p-3 h-100">
+                <small class="text-muted">Average</small>
+                <h4 class="mb-0">
+                    @Model.AveragePercentage.ToString("0.##")%
+                </h4>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="bg-white border rounded p-3 h-100">
+                <small class="text-muted">Highest</small>
+                <h4 class="mb-0 text-success">
+                    @(Model.HighestPercentage?.ToString("0.##") ?? "N/A")%
+                </h4>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="bg-white border rounded p-3 h-100">
+                <small class="text-muted">Lowest</small>
+                <h4 class="mb-0 text-danger">
+                    @(Model.LowestPercentage?.ToString("0.##") ?? "N/A")%
+                </h4>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="bg-white border rounded p-3 h-100">
+                <small class="text-muted">Median</small>
+                <h4 class="mb-0">
+                    @(Model.MedianPercentage?.ToString("0.##") ?? "N/A")%
+                </h4>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="bg-white border rounded p-3 h-100">
+                <small class="text-muted">Average Score</small>
+                <h5 class="mb-0">
+                    @if (Model.AverageScore.HasValue)
+                    {
+                        @Model.AverageScore.Value.ToString("0.##")
+                        <span>/</span>
+                        @Model.AverageMaxScore?.ToString("0.##")
+                    }
+                    else
+                    {
+                        <span>N/A</span>
+                    }
+                </h5>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="bg-white border rounded p-3 h-100">
+                <small class="text-muted">Total Submissions</small>
+                <h4 class="mb-0">@Model.TotalSubmissions</h4>
+            </div>
+        </div>
+    </div>
+
+    <p class="text-muted small mb-0 mt-3">
+        Statistics include all completed submissions,
+        regardless of score-sharing consent.
+    </p>
+</div>
+
 
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
