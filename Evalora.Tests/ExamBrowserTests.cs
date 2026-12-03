@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Evalora.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Playwright;
 
 namespace Evalora.Tests;
@@ -15,6 +16,15 @@ public sealed class BrowserFactory : EvaloraFactory
     public BrowserFactory()
     {
         UseKestrel(0);
+    }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        base.ConfigureWebHost(builder);
+        // Outside Development the precompressed .gz/.br copies of static
+        // files are only found through the static web assets manifest
+        // (a published app has them in wwwroot). Browsers ask for them.
+        builder.UseStaticWebAssets();
     }
 
     public override async Task InitializeAsync()
@@ -54,11 +64,20 @@ public sealed class BrowserFixture : IAsyncLifetime
 }
 
 [Trait("Category", "Browser")]
-public class ExamBrowserTests : IClassFixture<BrowserFixture>
+public class ExamBrowserTests : IClassFixture<BrowserFixture>, IAsyncLifetime
 {
     private readonly BrowserFixture _fx;
+    private readonly List<string> _pageErrors = new();
 
     public ExamBrowserTests(BrowserFixture fx) => _fx = fx;
+
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public Task DisposeAsync()
+    {
+        Assert.Empty(_pageErrors);
+        return Task.CompletedTask;
+    }
 
     private async Task<IPage> NewPageAsync(int width = 1280, int height = 900)
     {
@@ -70,7 +89,10 @@ public class ExamBrowserTests : IClassFixture<BrowserFixture>
             // app the original request was HTTPS.
             ExtraHTTPHeaders = new Dictionary<string, string> { ["X-Forwarded-Proto"] = "https" }
         });
-        return await context.NewPageAsync();
+        var page = await context.NewPageAsync();
+        // Any script error on the page fails the test.
+        page.PageError += (_, error) => _pageErrors.Add(error);
+        return page;
     }
 
     private async Task StartAsync(IPage page, Guid publicId, string email)
@@ -93,10 +115,21 @@ public class ExamBrowserTests : IClassFixture<BrowserFixture>
         if (!await card.IsVisibleAsync())
         {
             var id = await card.GetAttributeAsync("data-question-id");
-            await page.Locator($"[data-exam-goto-id='{id}']").First.ClickAsync();
+            await page.Locator($"[data-exam-goto-id='{id}']:visible").First.ClickAsync();
         }
         await Assertions.Expect(card).ToBeVisibleAsync();
         return card;
+    }
+
+    // Opens the review step (where the submit button is). On a phone the
+    // "Review & submit" button sits in the question sheet.
+    private static async Task GoToReviewAsync(IPage page)
+    {
+        if (await page.Locator("#submitButton").IsVisibleAsync()) return;
+        var review = page.Locator("[data-exam-goto='review']");
+        if (!await review.IsVisibleAsync()) await page.Locator("[data-exam-sheet]").ClickAsync();
+        await review.ClickAsync();
+        await Assertions.Expect(page.Locator("#submitButton")).ToBeVisibleAsync();
     }
 
     private static async Task AnswerAllCorrectlyAsync(IPage page)
@@ -130,10 +163,7 @@ public class ExamBrowserTests : IClassFixture<BrowserFixture>
     {
         page.Dialog += async (_, dialog) => await dialog.AcceptAsync();
         var submit = page.Locator("#submitButton");
-        if (!await submit.IsVisibleAsync())
-        {
-            await page.Locator("[data-exam-goto='review']").First.ClickAsync();
-        }
+        await GoToReviewAsync(page);
         await submit.ClickAsync();
         var confirm = page.Locator("#exam-confirm-submit");
         if (await confirm.CountAsync() > 0)
@@ -210,10 +240,7 @@ public class ExamBrowserTests : IClassFixture<BrowserFixture>
 
         page.Dialog += async (_, dialog) => await dialog.DismissAsync();
         var submit = page.Locator("#submitButton");
-        if (!await submit.IsVisibleAsync())
-        {
-            await page.Locator("[data-exam-goto='review']").First.ClickAsync();
-        }
+        await GoToReviewAsync(page);
         await submit.ClickAsync();
         var cancel = page.Locator("#exam-confirm-cancel");
         if (await cancel.CountAsync() > 0)
@@ -304,10 +331,7 @@ public class ExamBrowserTests : IClassFixture<BrowserFixture>
 
         page.Dialog += async (_, dialog) => await dialog.AcceptAsync();
         var submit = page.Locator("#submitButton");
-        if (!await submit.IsVisibleAsync())
-        {
-            await page.Locator("[data-exam-goto='review']").First.ClickAsync();
-        }
+        await GoToReviewAsync(page);
         await submit.ClickAsync();
         var confirm = page.Locator("#exam-confirm-submit");
         if (await confirm.IsVisibleAsync()) await confirm.ClickAsync();
@@ -352,5 +376,107 @@ public class ExamBrowserTests : IClassFixture<BrowserFixture>
             Assert.DoesNotContain("Paris", body);
             Assert.DoesNotContain("\"4\"", body);
         });
+    }
+
+    [Fact]
+    public async Task Shows_one_question_at_a_time_and_the_navigator_tracks_progress()
+    {
+        var seeded = await _fx.App.SeedMixedAssessmentAsync();
+        var page = await NewPageAsync();
+        await StartAsync(page, seeded.PublicId, "paging@example.test");
+
+        var steps = page.Locator("[data-question-id]");
+        Assert.Equal(6, await steps.CountAsync());
+        Assert.Equal(1, await page.Locator("[data-question-id]:visible").CountAsync());
+
+        var first = page.Locator(".ev-qbtn").Nth(0);
+        await Assertions.Expect(first).ToHaveAttributeAsync("aria-current", "step");
+        await Assertions.Expect(first).ToHaveAttributeAsync("data-state", "empty");
+
+        // Answer whichever question is first, then move on with Next.
+        var firstId = await page.Locator("[data-question-id]:visible").GetAttributeAsync("data-question-id");
+        var firstCard = page.Locator($"[data-question-id='{firstId}']");
+        var type = await firstCard.GetAttributeAsync("data-question-type");
+        if (type is "MultipleChoice" or "MultipleSelect" or "TrueFalse")
+            await firstCard.Locator("input").First.CheckAsync();
+        else if (type == "FillInTheBlank")
+            await firstCard.Locator(".single-text-answer").FillAsync("something");
+        else
+            await firstCard.Locator("select").First.SelectOptionAsync(new SelectOptionValue { Index = 1 });
+
+        await Assertions.Expect(first).ToHaveAttributeAsync("data-state", type is "Matching" or "SentenceOrdering" ? "partial" : "done");
+
+        await page.Locator("[data-exam-next]").ClickAsync();
+        await Assertions.Expect(page.Locator(".ev-qbtn").Nth(1)).ToHaveAttributeAsync("aria-current", "step");
+        Assert.Equal(1, await page.Locator("[data-question-id]:visible").CountAsync());
+        Assert.False(await firstCard.IsVisibleAsync());
+
+        await page.Locator("[data-exam-prev]").ClickAsync();
+        await Assertions.Expect(first).ToHaveAttributeAsync("aria-current", "step");
+
+        // The review step lists what is still unanswered.
+        await GoToReviewAsync(page);
+        await Assertions.Expect(page.Locator("#submitButton")).ToBeVisibleAsync();
+        Assert.Equal(5, await page.Locator("[data-review-list] li").CountAsync());
+    }
+
+    [Theory]
+    [InlineData(375)]
+    [InlineData(1366)]
+    public async Task Timer_stays_visible_while_the_page_scrolls(int width)
+    {
+        var seeded = await _fx.App.SeedMixedAssessmentAsync();
+        var page = await NewPageAsync(width, 640);
+        await StartAsync(page, seeded.PublicId, $"timer{width}@example.test");
+
+        await GoToReviewAsync(page);
+        await page.EvaluateAsync("() => window.scrollTo(0, document.body.scrollHeight)");
+        await page.WaitForTimeoutAsync(200);
+
+        var timer = page.Locator("#timerDisplay");
+        await Assertions.Expect(timer).ToBeInViewportAsync();
+        await Assertions.Expect(timer).ToHaveTextAsync(new Regex(@"^\d{2}:\d{2}(:\d{2})?$"));
+        await Assertions.Expect(page.Locator("#saveStatus")).ToBeInViewportAsync();
+    }
+
+    [Fact]
+    public async Task On_a_phone_the_navigator_opens_as_a_sheet()
+    {
+        var seeded = await _fx.App.SeedMixedAssessmentAsync();
+        var page = await NewPageAsync(390, 844);
+        await StartAsync(page, seeded.PublicId, "sheet@example.test");
+
+        var navigator = page.Locator("#exam-navigator");
+        await Assertions.Expect(navigator).Not.ToBeInViewportAsync();
+        await Assertions.Expect(page.Locator("[data-exam-next]")).ToBeInViewportAsync();
+
+        await page.Locator("[data-exam-sheet]").ClickAsync();
+        await Assertions.Expect(page.Locator("[data-exam-sheet]")).ToHaveAttributeAsync("aria-expanded", "true");
+        await page.Locator(".ev-qbtn").Nth(3).ClickAsync();
+
+        await Assertions.Expect(page.Locator("[data-exam-sheet]")).ToHaveAttributeAsync("aria-expanded", "false");
+        await Assertions.Expect(page.Locator(".ev-qbtn").Nth(3)).ToHaveAttributeAsync("aria-current", "step");
+        await Assertions.Expect(page.Locator("[data-step='3']")).ToBeVisibleAsync();
+
+        // No horizontal scrolling on a phone.
+        var overflow = await page.EvaluateAsync<int>("() => document.documentElement.scrollWidth - document.documentElement.clientWidth");
+        Assert.True(overflow <= 0, $"Page overflows horizontally by {overflow}px");
+    }
+
+    [Fact]
+    public async Task Without_javascript_every_question_and_the_submit_button_are_shown()
+    {
+        var seeded = await _fx.App.SeedMixedAssessmentAsync();
+        var context = await _fx.Browser.NewContextAsync(new BrowserNewContextOptions
+        {
+            JavaScriptEnabled = false,
+            ExtraHTTPHeaders = new Dictionary<string, string> { ["X-Forwarded-Proto"] = "https" }
+        });
+        var page = await context.NewPageAsync();
+        await StartAsync(page, seeded.PublicId, "nojs@example.test");
+
+        Assert.Equal(6, await page.Locator("[data-question-id]:visible").CountAsync());
+        await Assertions.Expect(page.Locator("#submitButton")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("#exam-navigator")).ToBeHiddenAsync();
     }
 }

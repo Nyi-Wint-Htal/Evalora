@@ -1,152 +1,61 @@
-﻿@page
+@page
 @model IndexModel
 
 @{
-    ViewData["Title"] = "Assessment management, made clearer";
+    ViewData["Title"] = "Assessments made clearer";
+    var isAdmin = User.IsInRole("Admin");
+    var isTeacher = User.IsInRole("Teacher");
 }
 
-<section class="home-hero text-center">
-    <span class="ev-eyebrow">Assessment management platform</span>
-
-    <h1>
-        Better assessments.<br />
-        Clearer results.
-    </h1>
-
-    <p>
-        Evalora helps educators manage assessments, organize questions,
-        share student assessment links, and review results in one place.
-    </p>
-
-    <div class="d-flex flex-column flex-sm-row
-                justify-content-center align-items-stretch
-                align-items-sm-center gap-3 mt-4">
-
-        @if (User.Identity?.IsAuthenticated == true)
-        {
-            @if (User.IsInRole("Admin"))
+<section class="ev-hero" aria-labelledby="hero-title">
+    <div class="ev-stack">
+        <p class="ev-eyebrow">Assessment platform for schools</p>
+        <h1 id="hero-title">Better assessments.<br /><em>Clearer results.</em></h1>
+        <p class="lead">
+            Evalora helps educators build question banks, publish assessments,
+            share a simple link with students and review results in one place.
+        </p>
+        <div class="ev-cluster">
+            @if (isAdmin)
             {
-                <a asp-area="Admin"
-                   asp-page="/Index"
-                   class="btn btn-primary btn-lg">
-                    Go to dashboard
-                </a>
+                <a asp-area="Admin" asp-page="/Index" class="ev-btn ev-btn-primary ev-btn-lg">Go to Command Center <icon name="arrow-right" /></a>
             }
-            else if (User.IsInRole("Teacher"))
+            else if (isTeacher)
             {
-                <a asp-area="Teacher"
-                   asp-page="/Index"
-                   class="btn btn-primary btn-lg">
-                    Go to dashboard
-                </a>
+                <a asp-area="Teacher" asp-page="/Index" class="ev-btn ev-btn-primary ev-btn-lg">Go to your workspace <icon name="arrow-right" /></a>
             }
             else
             {
-                <span class="text-muted">
-                    You are signed in.
-                </span>
+                <a asp-area="Identity" asp-page="/Account/Login" class="ev-btn ev-btn-primary ev-btn-lg"><icon name="log-in" /> Staff sign in</a>
             }
-        }
-        else
-        {
-            <a asp-area="Identity"
-               asp-page="/Account/Login"
-               class="btn btn-primary btn-lg">
-                Sign in to Evalora
-            </a>
-        }
+        </div>
+        <p class="ev-hint">Students: open the assessment link your teacher gave you. No account is needed.</p>
+    </div>
+    <div class="ev-hero-art" aria-hidden="true">
+        <img src="~/brand/evalora-symbol.svg" alt="" width="160" height="160" />
     </div>
 </section>
 
-<section class="ev-section">
-    <div class="text-center mb-4">
-        <span class="ev-eyebrow">One connected workflow</span>
-        <h2>Everything you need to manage assessments</h2>
-        <p class="mx-auto" style="max-width: 650px;">
-            A focused workspace for creating assessments, delivering them
-            to students, and understanding performance.
-        </p>
+<section class="ev-stack" aria-labelledby="features-title">
+    <div class="ev-stack-sm">
+        <p class="ev-eyebrow">One connected workflow</p>
+        <h2 id="features-title">From question bank to results</h2>
     </div>
-
-    <div class="row g-4">
-        <div class="col-12 col-md-6 col-lg-4">
-            <article class="card feature-card">
-                <div class="card-body p-4">
-                    <div class="feature-icon mb-3" aria-hidden="true">
-                        <svg xmlns="http://www.w3.org/2000/svg"
-                             width="24" height="24"
-                             viewBox="0 0 24 24"
-                             fill="none" stroke="currentColor"
-                             stroke-width="1.8"
-                             stroke-linecap="round"
-                             stroke-linejoin="round">
-                            <rect x="4" y="3" width="16" height="18" rx="2" />
-                            <path d="M8 8h8M8 12h8M8 16h5" />
-                        </svg>
-                    </div>
-
-                    <h3>Organized assessments</h3>
-
-                    <p class="mb-0">
-                        Keep questions and assessments organized so educators
-                        can find the materials they need.
-                    </p>
-                </div>
-            </article>
-        </div>
-
-        <div class="col-12 col-md-6 col-lg-4">
-            <article class="card feature-card">
-                <div class="card-body p-4">
-                    <div class="feature-icon mb-3" aria-hidden="true">
-                        <svg xmlns="http://www.w3.org/2000/svg"
-                             width="24" height="24"
-                             viewBox="0 0 24 24"
-                             fill="none" stroke="currentColor"
-                             stroke-width="1.8"
-                             stroke-linecap="round"
-                             stroke-linejoin="round">
-                            <path d="M12 3v12" />
-                            <path d="m7 10 5 5 5-5" />
-                            <path d="M5 17v3h14v-3" />
-                        </svg>
-                    </div>
-
-                    <h3>Simple student access</h3>
-
-                    <p class="mb-0">
-                        Give students a direct assessment link instead of
-                        making them navigate a complicated interface.
-                    </p>
-                </div>
-            </article>
-        </div>
-
-        <div class="col-12 col-md-6 col-lg-4">
-            <article class="card feature-card">
-                <div class="card-body p-4">
-                    <div class="feature-icon mb-3" aria-hidden="true">
-                        <svg xmlns="http://www.w3.org/2000/svg"
-                             width="24" height="24"
-                             viewBox="0 0 24 24"
-                             fill="none" stroke="currentColor"
-                             stroke-width="1.8"
-                             stroke-linecap="round"
-                             stroke-linejoin="round">
-                            <path d="M4 19V5" />
-                            <path d="M4 19h16" />
-                            <path d="m7 15 4-4 3 2 5-6" />
-                        </svg>
-                    </div>
-
-                    <h3>Results you can review</h3>
-
-                    <p class="mb-0">
-                        Review student performance and assessment outcomes
-                        through the appropriate educator dashboard.
-                    </p>
-                </div>
-            </article>
-        </div>
+    <div class="ev-grid ev-grid-3">
+        <article class="ev-card ev-feature">
+            <span class="ev-stat-icon"><icon name="library-big" /></span>
+            <h3>Organised question banks</h3>
+            <p>Six question formats, grouped by subject and level, with versioned assessments so started attempts never change.</p>
+        </article>
+        <article class="ev-card ev-feature">
+            <span class="ev-stat-icon"><icon name="link" /></span>
+            <h3>Simple student access</h3>
+            <p>Students open one link, answer one question at a time, and their work is saved automatically, even on a phone.</p>
+        </article>
+        <article class="ev-card ev-feature">
+            <span class="ev-stat-icon"><icon name="chart-column" /></span>
+            <h3>Results you can act on</h3>
+            <p>Scores are calculated on the server. Teachers review each submission and share results when they're ready.</p>
+        </article>
     </div>
 </section>

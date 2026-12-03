@@ -2,50 +2,32 @@
 @model Evalora.Pages.Assessments.Results
 
 @{
-    ViewData["Title"] = "Assessment Submitted";
+    ViewData["Title"] = "Assessment submitted";
     Layout = "/Pages/Shared/_StudentLayout.cshtml";
 }
 
-<div class="container py-5" style="max-width: 760px;">
-    <div class="card shadow-sm">
-        <div class="card-body p-4 p-md-5 text-center">
+@* Deliberately shows no score or answers: teachers share results. *@
+<div class="ev-journey">
+    <section class="ev-card ev-complete ev-stack" aria-labelledby="done-title">
+        <span class="ev-complete-mark"><icon name="check" /></span>
+        <p class="ev-eyebrow">@Model.Assessment?.Title</p>
+        <h1 id="done-title">Thank you, @Model.StudentName</h1>
+        <p class="ev-text-2">Your assessment has been submitted and your answers are recorded.</p>
 
-            @if (Model.Assessment != null)
-            {
-                <h1 class="h3 mb-2">@Model.Assessment.Title</h1>
-            }
-
-            <div class="my-4">
-                <span class="badge bg-success fs-6">
-                    Submission Successful
-                </span>
-            </div>
-
-            <h2 class="h4 mb-3">
-                Thank you, @Model.StudentName!
-            </h2>
-
-            <p class="text-muted mb-4">
-                Your assessment has been submitted successfully.
-                Your answers have been recorded.
-            </p>
+        <dl class="ev-dl ev-complete-meta">
             @if (Model.SubmittedAt.HasValue)
             {
-                <p class="text-muted">
-                    <strong>Submitted:</strong>
-                    @Model.SubmittedAt.Value.ToLocalTime().ToString("dd MMM yyyy, HH:mm", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))
-                </p>
+                <div><dt>Submitted</dt><dd>@UiFormat.DateTime(Model.SubmittedAt.Value)</dd></div>
             }
+            <div><dt>Score sharing</dt><dd>@(Model.ScoreSharingConsent ? "You agreed to share your score" : "Not shared publicly")</dd></div>
+        </dl>
+    </section>
 
-            <div class="alert alert-info text-start mt-4 mb-0">
-                <strong>What happens next?</strong>
-                <p class="mb-0 mt-2">
-                    Your teacher will review the assessment results and
-                    announce the scores when they are ready. Your score
-                    will not be displayed on this page.
-                </p>
-            </div>
-
-        </div>
-    </div>
+    <section class="ev-card ev-card-pad ev-stack" aria-labelledby="next-title">
+        <h2 id="next-title" class="h4">What happens next?</h2>
+        <ul class="ev-rules">
+            <li><icon name="user-check" /><span>Your teacher reviews the results and announces scores when they are ready. Your score isn't shown on this page.</span></li>
+            <li><icon name="lock" /><span>You can't change your answers now. You can safely close this page.</span></li>
+        </ul>
+    </section>
 </div>

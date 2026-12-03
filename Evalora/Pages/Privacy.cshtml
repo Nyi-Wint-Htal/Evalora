@@ -1,8 +1,49 @@
-﻿@page
+@page
 @model PrivacyModel
 @{
-    ViewData["Title"] = "Privacy Policy";
+    ViewData["Title"] = "Privacy";
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<article class="ev-prose" aria-labelledby="privacy-title">
+    <p class="ev-eyebrow">Privacy</p>
+    <h1 id="privacy-title">How Evalora handles your information</h1>
+    <p class="lead">
+        This page describes what this Evalora site stores and why. The school or
+        organisation that runs this site decides how long information is kept and
+        is responsible for it. Contact them with any questions or requests.
+    </p>
+
+    <h2>Students</h2>
+    <p>When you start an assessment, Evalora stores:</p>
+    <ul>
+        <li>your name and email address, so your teacher can identify your work and you can resume an attempt;</li>
+        <li>your answers, saved automatically while you work and when you submit;</li>
+        <li>when you started, last saved and submitted, and your score, which is calculated on the server;</li>
+        <li>whether you agreed to your score being shared publicly by your teacher.</li>
+    </ul>
+    <p>
+        Your answers and score are visible to the teacher who gave you the link and to the
+        site's administrators. Your score is not shown to you on this site; your teacher shares results.
+    </p>
+
+    <h2>Staff</h2>
+    <p>
+        For teacher and administrator accounts, Evalora stores your name, email address,
+        role and a securely hashed password. Repeated failed sign-ins temporarily lock an account.
+    </p>
+
+    <h2>Cookies and browser storage</h2>
+    <ul>
+        <li><strong>Sign-in cookie</strong> (staff only): keeps you signed in.</li>
+        <li><strong>Attempt cookie</strong> (students): lets only the browser that started an attempt continue it. It expires after 14 days.</li>
+        <li><strong>Security cookie</strong>: protects forms against cross-site request forgery.</li>
+        <li><strong>Preferences</strong>: your theme and sidebar choice are kept in your browser's local storage and never sent to the server.</li>
+    </ul>
+    <p>Evalora does not use advertising or analytics trackers.</p>
+
+    <h2>Security</h2>
+    <p>
+        Connections are encrypted (HTTPS). Answer keys are never sent to students' browsers,
+        and each attempt is protected by a private access token and resume code.
+    </p>
+</article>

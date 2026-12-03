@@ -393,4 +393,25 @@
         const use = btn.querySelector("use");
         if (use) use.setAttribute("href", use.getAttribute("href").replace(/#.*$/, show ? "#eye-off" : "#eye"));
     });
+
+    // ------------------------------------------------------------------
+    // Busy state: <button type="submit" data-busy-label="Starting…">.
+    // Runs after validation (which cancels the event when invalid) and
+    // ignores a second click while the request is under way.
+    // ------------------------------------------------------------------
+    document.addEventListener("submit", e => {
+        if (e.defaultPrevented) return;
+        const btn = e.target.querySelector("button[data-busy-label]");
+        if (!btn) return;
+        if (btn.getAttribute("aria-busy") === "true") { e.preventDefault(); return; }
+        btn.setAttribute("aria-busy", "true");
+        const label = document.createElement("span");
+        label.textContent = btn.dataset.busyLabel;
+        btn.replaceChildren(label);
+    });
+    // Restore a page shown again from the back/forward cache.
+    window.addEventListener("pageshow", e => {
+        if (!e.persisted) return;
+        if (document.querySelector("button[data-busy-label][aria-busy='true']")) window.location.reload();
+    });
 })();

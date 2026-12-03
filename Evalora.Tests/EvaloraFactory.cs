@@ -280,7 +280,7 @@ public static class StudentFlow
         new("data-question-id=\"(\\d+)\"", RegexOptions.Compiled);
 
     private static readonly Regex ResumeCodeRegex =
-        new("font-monospace fs-5 ms-1\">([A-Z0-9]{4}-[A-Z0-9]{4})<", RegexOptions.Compiled);
+        new("id=\"resumeCode\">([A-Z0-9]{4}-[A-Z0-9]{4})<", RegexOptions.Compiled);
 
     public static string ExtractToken(string html)
     {

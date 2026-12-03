@@ -2,124 +2,103 @@
 @model Evalora.Pages.Assessments.StartModel
 
 @{
-    ViewData["Title"] = "Start Assessment";
+    ViewData["Title"] = Model.Assessment?.Title ?? "Start assessment";
     Layout = "/Pages/Shared/_StudentLayout.cshtml";
+    var minutes = Model.Assessment?.TimeLimitMinutes;
 }
 
-<div class="container py-5" style="max-width: 720px;">
-    @if (Model.Assessment != null)
-    {
-        <div class="card shadow-sm border-0">
-            <div class="card-body p-4 p-md-5">
-                <h1 class="h3 mb-3">@Model.Assessment.Title</h1>
+@if (Model.Assessment != null)
+{
+    <div class="ev-journey">
+        <section class="ev-card ev-journey-hero" aria-labelledby="start-title">
+            <p class="ev-eyebrow">@Model.Assessment.Subject.Name · @Model.Assessment.Level.Name</p>
+            <h1 id="start-title">@Model.Assessment.Title</h1>
+            @if (!string.IsNullOrWhiteSpace(Model.Assessment.Description))
+            {
+                <p class="ev-text-2 ev-prewrap">@Model.Assessment.Description</p>
+            }
 
-                @if (!string.IsNullOrWhiteSpace(Model.Assessment.Description))
+            <dl class="ev-facts">
+                @if (Model.QuestionCount > 0)
                 {
-                    <p class="text-muted mb-4">
-                        @Model.Assessment.Description
-                    </p>
+                    <div class="ev-fact"><icon name="list-ordered" /><div><dt class="sr-only">Questions</dt><dd><b>@Model.QuestionCount</b><span>@(Model.QuestionCount == 1 ? "question" : "questions")</span></dd></div></div>
+                    <div class="ev-fact"><icon name="target" /><div><dt class="sr-only">Marks</dt><dd><b>@Model.TotalMarks.ToString("0.##")</b><span>@(Model.TotalMarks == 1 ? "mark" : "marks")</span></dd></div></div>
                 }
+                <div class="ev-fact"><icon name="timer" /><div><dt class="sr-only">Time limit</dt><dd><b>@(minutes is int m ? $"{m} min" : "No limit")</b><span>@(minutes is null ? "take your time" : "once you begin")</span></dd></div></div>
+            </dl>
+        </section>
 
-                <div class="mb-4">
-                    <div class="mb-2">
-                        <strong>Subject:</strong>
-                        @Model.Assessment.Subject.Name
-                    </div>
-
-                    <div>
-                        <strong>Level:</strong>
-                        @Model.Assessment.Level.Name
-                    </div>
+        @if (Model.IsClosed)
+        {
+            <section class="ev-card">
+                <div class="ev-empty">
+                    <span class="ev-empty-art"><icon name="lock" /></span>
+                    <h2 class="h3">This assessment is closed</h2>
+                    <p>This assessment link is currently closed. Please contact your teacher if you think this is a mistake.</p>
                 </div>
+            </section>
+        }
+        else
+        {
+            <section class="ev-card ev-card-pad ev-stack" aria-labelledby="before-title">
+                <h2 id="before-title" class="h4">Before you begin</h2>
+                <ul class="ev-rules">
+                    <li><icon name="cloud-check" /><span>Your answers are <strong>saved automatically</strong> as you work.</span></li>
+                    @if (minutes is int limit)
+                    {
+                        <li><icon name="clock" /><span>You have <strong>@limit minutes</strong>. The timer keeps running if you close the page, and your answers are <strong>submitted automatically</strong> when time is up.</span></li>
+                    }
+                    <li><icon name="key-round" /><span>You'll get a <strong>resume code</strong>. Write it down: you need it to continue on another device.</span></li>
+                    <li><icon name="send" /><span>You can submit <strong>once</strong>. Your teacher will share results.</span></li>
+                </ul>
+            </section>
 
-                <hr class="my-4" />
+            <section class="ev-card ev-card-pad" aria-labelledby="details-title">
+                <form method="post" class="ev-form" novalidate>
+                    <input type="hidden" name="publicId" value="@Model.TeacherAssessment!.PublicId" />
+                    <h2 id="details-title" class="h4">Your details</h2>
 
-                @if (Model.IsClosed)
-                {
-                    <div class="alert alert-secondary mb-0">
-                        This assessment link is currently closed. Please contact your teacher.
-                    </div>
-                }
-                else
-                {
-                <h2 class="h5 mb-3">Student Information</h2>
+                    <div asp-validation-summary="ModelOnly" class="ev-validation-summary"></div>
 
-                <p class="small text-muted">
-                    The first page load can take up to a minute if the service has been idle.
-                </p>
-
-                <form method="post">
-                    <input type="hidden"
-                            name="publicId"
-                            value="@Model.TeacherAssessment!.PublicId" />
-
-                    <div asp-validation-summary="ModelOnly"
-                         class="text-danger mb-3"></div>
-
-                    <div class="mb-3">
-                        <label asp-for="Input.StudentName"
-                               class="form-label">
-                            Full Name
-                        </label>
-
-                        <input asp-for="Input.StudentName"
-                               class="form-control"
-                               placeholder="Enter your full name"
-                               autocomplete="name" />
-
-                        <span asp-validation-for="Input.StudentName"
-                              class="text-danger"></span>
+                    <div class="ev-field">
+                        <label asp-for="Input.StudentName" class="ev-label">Full name</label>
+                        <input asp-for="Input.StudentName" class="ev-input ev-input-lg" autocomplete="name" aria-describedby="name-hint" />
+                        <span class="ev-hint" id="name-hint">As your teacher knows you.</span>
+                        <span asp-validation-for="Input.StudentName" class="ev-error-text"></span>
                     </div>
 
-                    <div class="mb-4">
-                        <label asp-for="Input.StudentEmail"
-                               class="form-label">
-                            Email Address
-                        </label>
-
-                        <input asp-for="Input.StudentEmail"
-                               type="email"
-                               class="form-control"
-                               placeholder="Enter your email address"
-                               autocomplete="email" />
-
-                        <span asp-validation-for="Input.StudentEmail"
-                              class="text-danger"></span>
+                    <div class="ev-field">
+                        <label asp-for="Input.StudentEmail" class="ev-label">Email address</label>
+                        <input asp-for="Input.StudentEmail" type="email" class="ev-input ev-input-lg" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" />
+                        <span asp-validation-for="Input.StudentEmail" class="ev-error-text"></span>
                     </div>
 
                     @if (Model.ResumeCodeRequired)
                     {
-                        <div class="mb-4">
-                            <label asp-for="Input.ResumeCode" class="form-label">
-                                Resume Code
-                            </label>
-
-                            <input asp-for="Input.ResumeCode"
-                                   class="form-control font-monospace text-uppercase"
-                                   placeholder="XXXX-XXXX"
-                                   autocomplete="off"
-                                   maxlength="12" />
-
-                            <div class="form-text">
-                                This code was shown at the top of your assessment when you started it.
-                                If you don't have it, ask your teacher for a new code.
+                        <div class="ev-alert ev-alert-info">
+                            <icon name="history" />
+                            <div class="ev-alert-body">
+                                <span class="ev-alert-title">You've already started this assessment</span>
+                                <span>Enter the resume code shown when you started to continue where you left off.</span>
                             </div>
-
-                            <span asp-validation-for="Input.ResumeCode"
-                                  class="text-danger"></span>
+                        </div>
+                        <div class="ev-field">
+                            <label asp-for="Input.ResumeCode" class="ev-label">Resume code</label>
+                            <input asp-for="Input.ResumeCode" class="ev-input ev-input-lg ev-mono-input" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" aria-describedby="resume-hint" />
+                            <span class="ev-hint" id="resume-hint">If you don't have it, ask your teacher for a new code.</span>
+                            <span asp-validation-for="Input.ResumeCode" class="ev-error-text"></span>
                         </div>
                     }
 
-                    <button type="submit"
-                            class="btn btn-primary w-100">
-                        Continue to Assessment
+                    <button type="submit" class="ev-btn ev-btn-primary ev-btn-lg ev-btn-block" data-busy-label="Starting…">
+                        @(Model.ResumeCodeRequired ? "Continue assessment" : "Start assessment") <icon name="arrow-right" />
                     </button>
+                    <p class="ev-hint ev-center">If the service has been idle, the first load can take up to a minute.</p>
                 </form>
-                }
-            </div>
-        </div>
-    }
-</div>
+            </section>
+        }
+    </div>
+}
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
