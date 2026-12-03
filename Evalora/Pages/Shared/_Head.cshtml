@@ -1,0 +1,36 @@
+@* Shared <head> content for every layout. The inline script applies the saved
+   theme and sidebar state before first paint so there is no flash. *@
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#F2F4F8" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#12151B" media="(prefers-color-scheme: dark)" />
+<meta name="ev-sprite" content="@Url.Content("~/icons/lucide.svg")" />
+<title>@(ViewData["Title"] is string t && t.Length > 0 ? t + " · Evalora" : "Evalora")</title>
+<script>
+    (function () {
+        var d = document.documentElement, p = "system", s = null;
+        try { p = localStorage.getItem("evalora-theme") || "system"; s = localStorage.getItem("evalora-sidebar"); } catch (e) { }
+        var dark = p === "dark" || (p === "system" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+        d.setAttribute("data-theme", dark ? "dark" : "light");
+        d.setAttribute("data-bs-theme", dark ? "dark" : "light");
+        d.setAttribute("data-theme-pref", p);
+        if (s === "collapsed") d.setAttribute("data-sidebar", "collapsed");
+    })();
+</script>
+<link rel="icon" href="~/favicon.ico" sizes="48x48" />
+<link rel="icon" href="~/brand/favicon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="~/brand/apple-touch-icon.png" />
+<link rel="preload" href="~/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="~/fonts/plus-jakarta-sans-800.woff2" as="font" type="font/woff2" crossorigin />
+@if (ViewData["Bootstrap"] is true)
+{
+    @* Only the stock Identity account-management pages use Bootstrap markup. *@
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+}
+<link rel="stylesheet" href="~/css/tokens.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/base.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/components.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/layout.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/pages.css" asp-append-version="true" />
+<script src="~/js/app.js" asp-append-version="true" defer></script>

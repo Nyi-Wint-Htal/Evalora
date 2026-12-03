@@ -1,0 +1,392 @@
+// Evalora UI behaviour (progressive enhancement). Every page works without
+// this file: content is visible by default, forms post normally, and links
+// navigate. Nothing here touches assessment answers or submission.
+(() => {
+    "use strict";
+
+    const root = document.documentElement;
+    const $ = (sel, ctx = document) => ctx.querySelector(sel);
+    const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
+    const store = {
+        get(key) { try { return localStorage.getItem(key); } catch (_) { return null; } },
+        set(key, value) { try { localStorage.setItem(key, value); } catch (_) { /* private mode */ } }
+    };
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+    // ------------------------------------------------------------------
+    // Theme: light | dark | system (stored per browser).
+    // ------------------------------------------------------------------
+    function applyTheme(pref) {
+        const resolved = pref === "dark" || (pref === "system" && darkQuery.matches) ? "dark" : "light";
+        root.dataset.theme = resolved;
+        root.dataset.bsTheme = resolved;
+        root.dataset.themePref = pref;
+        $$("[data-theme-choice]").forEach(btn =>
+            btn.setAttribute("aria-pressed", String(btn.dataset.themeChoice === pref)));
+        $$("[data-theme-toggle]").forEach(btn => {
+            const next = resolved === "dark" ? "light" : "dark";
+            btn.setAttribute("aria-label", `Switch to ${next} theme`);
+            btn.dataset.tooltip = `Switch to ${next} theme`;
+        });
+    }
+
+    applyTheme(store.get("evalora-theme") || "system");
+    darkQuery.addEventListener?.("change", () => {
+        if ((store.get("evalora-theme") || "system") === "system") applyTheme("system");
+    });
+
+    document.addEventListener("click", e => {
+        const choice = e.target.closest("[data-theme-choice]");
+        if (choice) {
+            store.set("evalora-theme", choice.dataset.themeChoice);
+            applyTheme(choice.dataset.themeChoice);
+            return;
+        }
+        const toggle = e.target.closest("[data-theme-toggle]");
+        if (toggle) {
+            const next = root.dataset.theme === "dark" ? "light" : "dark";
+            store.set("evalora-theme", next);
+            applyTheme(next);
+        }
+    });
+
+    // ------------------------------------------------------------------
+    // Sidebar: collapse on desktop, drawer on tablet/phone.
+    // ------------------------------------------------------------------
+    const shell = $(".ev-shell");
+    const sidebar = $("#ev-sidebar");
+    const scrim = $("#ev-scrim");
+    let lastDrawerTrigger = null;
+
+    function setCollapsed(collapsed) {
+        root.dataset.sidebar = collapsed ? "collapsed" : "expanded";
+        store.set("evalora-sidebar", root.dataset.sidebar);
+        $$("[data-sidebar-collapse]").forEach(btn => {
+            btn.setAttribute("aria-expanded", String(!collapsed));
+            btn.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Collapse sidebar");
+        });
+    }
+
+    function inertOutsideDrawer(on) {
+        $$(".ev-main-col, .ev-skip-link").forEach(el => {
+            if (on) el.setAttribute("inert", ""); else el.removeAttribute("inert");
+        });
+    }
+
+    function openDrawer(trigger) {
+        if (!sidebar) return;
+        lastDrawerTrigger = trigger || document.activeElement;
+        root.dataset.drawer = "open";
+        sidebar.setAttribute("role", "dialog");
+        sidebar.setAttribute("aria-modal", "true");
+        sidebar.setAttribute("aria-label", "Navigation");
+        if (scrim) scrim.hidden = false;
+        inertOutsideDrawer(true);
+        $$("[data-drawer-open]").forEach(b => b.setAttribute("aria-expanded", "true"));
+        (sidebar.querySelector("[aria-current='page']") || sidebar.querySelector("a, button"))?.focus();
+    }
+
+    function closeDrawer() {
+        if (root.dataset.drawer !== "open") return;
+        delete root.dataset.drawer;
+        sidebar?.removeAttribute("role");
+        sidebar?.removeAttribute("aria-modal");
+        if (scrim) scrim.hidden = true;
+        inertOutsideDrawer(false);
+        $$("[data-drawer-open]").forEach(b => b.setAttribute("aria-expanded", "false"));
+        lastDrawerTrigger?.focus?.();
+    }
+
+    if (shell) {
+        requestAnimationFrame(() => shell.classList.add("is-animated"));
+        document.addEventListener("click", e => {
+            if (e.target.closest("[data-sidebar-collapse]")) setCollapsed(root.dataset.sidebar !== "collapsed");
+            if (e.target.closest("[data-drawer-open]")) openDrawer(e.target.closest("[data-drawer-open]"));
+            if (e.target.closest("[data-drawer-close]") || e.target === scrim) closeDrawer();
+        });
+        setCollapsed(root.dataset.sidebar === "collapsed");
+        desktop.addEventListener?.("change", () => closeDrawer());
+        sidebar?.addEventListener("keydown", e => {
+            if (root.dataset.drawer !== "open" || e.key !== "Tab") return;
+            const focusables = $$("a[href], button:not([disabled])", sidebar).filter(el => el.offsetParent !== null);
+            if (!focusables.length) return;
+            const first = focusables[0], last = focusables[focusables.length - 1];
+            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+            else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // Tooltips: [data-tooltip] on hover/focus. In the collapsed sidebar the
+    // label is hidden, so links there show their label as a tooltip.
+    // ------------------------------------------------------------------
+    let tip = null;
+    function showTip(el) {
+        let text = el.dataset.tooltip;
+        if (!text && el.matches(".ev-sb-link")) {
+            if (!(desktop.matches && root.dataset.sidebar === "collapsed")) return;
+            text = el.querySelector(".ev-sb-label")?.textContent.trim();
+        }
+        if (!text) return;
+        hideTip();
+        tip = document.createElement("div");
+        tip.className = "ev-tooltip";
+        tip.setAttribute("role", "tooltip");
+        tip.id = "ev-tooltip";
+        tip.textContent = text;
+        document.body.appendChild(tip);
+        const r = el.getBoundingClientRect();
+        const t = tip.getBoundingClientRect();
+        if (el.matches(".ev-sb-link, .ev-sb-brand")) {
+            tip.style.left = `${r.right + 12}px`;
+            tip.style.top = `${r.top + r.height / 2 - t.height / 2}px`;
+        } else {
+            const left = Math.min(Math.max(8, r.left + r.width / 2 - t.width / 2), window.innerWidth - t.width - 8);
+            tip.style.left = `${left}px`;
+            tip.style.top = `${r.bottom + 8}px`;
+        }
+    }
+    function hideTip() { tip?.remove(); tip = null; }
+    document.addEventListener("pointerover", e => {
+        const el = e.target.closest("[data-tooltip], .ev-sb-link");
+        if (el && e.pointerType !== "touch") showTip(el);
+    });
+    document.addEventListener("pointerout", e => { if (e.target.closest("[data-tooltip], .ev-sb-link")) hideTip(); });
+    document.addEventListener("focusin", e => {
+        const el = e.target.closest("[data-tooltip], .ev-sb-link");
+        if (el && el.matches(":focus-visible")) showTip(el); else hideTip();
+    });
+    document.addEventListener("focusout", hideTip);
+    window.addEventListener("scroll", hideTip, { passive: true });
+
+    // ------------------------------------------------------------------
+    // Menus: <button data-menu-button aria-controls="id"> + <div class="ev-menu" id hidden>
+    // ------------------------------------------------------------------
+    let openMenu = null;
+    function closeMenu(returnFocus) {
+        if (!openMenu) return;
+        openMenu.menu.hidden = true;
+        openMenu.button.setAttribute("aria-expanded", "false");
+        if (returnFocus) openMenu.button.focus();
+        openMenu = null;
+    }
+    function menuItems(menu) {
+        return $$(".ev-menu-item, form > button, [data-theme-choice]", menu).filter(el => !el.disabled);
+    }
+    document.addEventListener("click", e => {
+        const button = e.target.closest("[data-menu-button]");
+        if (button) {
+            const menu = document.getElementById(button.getAttribute("aria-controls"));
+            if (!menu) return;
+            const wasOpen = openMenu && openMenu.menu === menu;
+            closeMenu(false);
+            if (!wasOpen) {
+                menu.hidden = false;
+                button.setAttribute("aria-expanded", "true");
+                openMenu = { menu, button };
+                // Open upward when there is no room below.
+                const r = menu.getBoundingClientRect();
+                menu.classList.toggle("drop-up", r.bottom > window.innerHeight - 8 && button.getBoundingClientRect().top > r.height + 16);
+                if (e.detail === 0) menuItems(menu)[0]?.focus();
+            }
+            return;
+        }
+        if (openMenu && !openMenu.menu.contains(e.target)) closeMenu(false);
+    });
+    document.addEventListener("keydown", e => {
+        if (e.key === "Escape") {
+            hideTip();
+            if (openMenu) { closeMenu(true); return; }
+            closeDrawer();
+        }
+        if (openMenu && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+            const items = menuItems(openMenu.menu);
+            if (!items.length) return;
+            e.preventDefault();
+            const i = items.indexOf(document.activeElement);
+            const next = e.key === "ArrowDown" ? (i + 1) % items.length : (i - 1 + items.length) % items.length;
+            items[next].focus();
+        }
+        // "/" focuses the header search, like most dashboards.
+        if (e.key === "/" && !e.target.closest("input, textarea, select, [contenteditable]")) {
+            const search = $("[data-global-search]");
+            if (search && search.offsetParent !== null) { e.preventDefault(); search.focus(); }
+        }
+    });
+
+    // ------------------------------------------------------------------
+    // Toasts
+    // ------------------------------------------------------------------
+    function toast(message, kind = "success") {
+        let host = $(".ev-toasts");
+        if (!host) {
+            host = document.createElement("div");
+            host.className = "ev-toasts";
+            host.setAttribute("role", "status");
+            host.setAttribute("aria-live", "polite");
+            document.body.appendChild(host);
+        }
+        const icon = kind === "error" ? "circle-alert" : kind === "warning" ? "triangle-alert" : "circle-check";
+        const sprite = $("meta[name='ev-sprite']")?.content || "/icons/lucide.svg";
+        const el = document.createElement("div");
+        el.className = `ev-toast is-${kind}`;
+        el.innerHTML = `<svg class="ev-icon" aria-hidden="true"><use href="${sprite}#${icon}"></use></svg><span class="ev-toast-msg"></span>` +
+            `<button type="button" class="ev-icon-btn" aria-label="Dismiss"><svg class="ev-icon sm" aria-hidden="true"><use href="${sprite}#x"></use></svg></button>`;
+        el.querySelector(".ev-toast-msg").textContent = message;
+        const dismiss = () => { el.classList.add("is-leaving"); setTimeout(() => el.remove(), 220); };
+        el.querySelector("button").addEventListener("click", dismiss);
+        host.appendChild(el);
+        setTimeout(dismiss, kind === "error" ? 8000 : 4500);
+    }
+    window.Evalora = Object.assign(window.Evalora || {}, { toast });
+    $$("[data-toast]").forEach(el => toast(el.dataset.toast, el.dataset.toastKind || "success"));
+
+    // ------------------------------------------------------------------
+    // Copy to clipboard: <button data-copy="#inputId"> or data-copy-text
+    // ------------------------------------------------------------------
+    document.addEventListener("click", async e => {
+        const btn = e.target.closest("[data-copy], [data-copy-text]");
+        if (!btn) return;
+        const target = btn.dataset.copy ? $(btn.dataset.copy) : null;
+        const text = btn.dataset.copyText ?? (target ? (target.value ?? target.textContent) : "");
+        try {
+            await navigator.clipboard.writeText(text.trim());
+            toast(btn.dataset.copyMessage || "Copied to clipboard");
+        } catch (_) {
+            if (target?.select) { target.focus(); target.select(); }
+            toast("Press Ctrl+C (or ⌘C) to copy", "warning");
+        }
+    });
+
+    // ------------------------------------------------------------------
+    // Confirmation dialogs for forms: <form data-confirm="Message"
+    //   data-confirm-title="..." data-confirm-action="Delete" data-confirm-tone="danger">
+    // Falls back to window.confirm where <dialog> is unsupported.
+    // ------------------------------------------------------------------
+    const confirmDialog = $("#ev-confirm");
+    document.addEventListener("submit", e => {
+        const form = e.target;
+        if (!(form instanceof HTMLFormElement) || !form.dataset.confirm) return;
+        if (form.dataset.confirmed === "true") { delete form.dataset.confirmed; return; }
+        e.preventDefault();
+        const submitter = e.submitter;
+        if (!confirmDialog || typeof confirmDialog.showModal !== "function") {
+            if (window.confirm(form.dataset.confirm)) { form.dataset.confirmed = "true"; form.requestSubmit(submitter); }
+            return;
+        }
+        const tone = form.dataset.confirmTone || "primary";
+        $("#ev-confirm-title").textContent = form.dataset.confirmTitle || "Are you sure?";
+        $("#ev-confirm-message").textContent = form.dataset.confirm;
+        const ok = $("#ev-confirm-ok");
+        ok.textContent = form.dataset.confirmAction || "Confirm";
+        ok.className = "ev-btn " + (tone === "danger" ? "ev-btn-danger" : "ev-btn-primary");
+        const icon = $("#ev-confirm-icon");
+        icon.className = "ev-dialog-icon" + (tone === "danger" ? " tone-danger" : tone === "warning" ? " tone-warning" : "");
+        icon.querySelector("use")?.setAttribute("href", ($("meta[name='ev-sprite']")?.content || "/icons/lucide.svg") +
+            "#" + (tone === "danger" ? "triangle-alert" : form.dataset.confirmIcon || "circle-help"));
+        confirmDialog.returnValue = "";
+        confirmDialog.showModal();
+        $("#ev-confirm-cancel").focus();
+        confirmDialog.addEventListener("close", function onClose() {
+            confirmDialog.removeEventListener("close", onClose);
+            if (confirmDialog.returnValue === "ok") {
+                form.dataset.confirmed = "true";
+                form.requestSubmit(submitter && submitter.form === form ? submitter : undefined);
+            }
+        });
+    });
+
+    // Show a busy state on primary buttons of normal (non-confirm) forms,
+    // which also prevents double submission of admin forms.
+    document.addEventListener("submit", e => {
+        if (e.defaultPrevented) return;
+        const form = e.target;
+        if (!(form instanceof HTMLFormElement) || form.hasAttribute("data-no-busy")) return;
+        const btn = e.submitter;
+        if (btn && btn.matches(".ev-btn") && !btn.matches(".ev-btn-quiet")) {
+            setTimeout(() => { btn.classList.add("is-busy"); btn.setAttribute("aria-busy", "true"); }, 0);
+        }
+    });
+    window.addEventListener("pageshow", ev => {
+        if (ev.persisted) $$(".ev-btn.is-busy").forEach(b => { b.classList.remove("is-busy"); b.removeAttribute("aria-busy"); });
+    });
+
+    // ------------------------------------------------------------------
+    // Tabs: [role=tablist] > [role=tab][aria-controls]
+    // ------------------------------------------------------------------
+    $$("[role='tablist'][data-tabs]").forEach(list => {
+        const tabs = $$("[role='tab']", list);
+        const select = tab => {
+            tabs.forEach(t => {
+                const on = t === tab;
+                t.setAttribute("aria-selected", String(on));
+                t.tabIndex = on ? 0 : -1;
+                const panel = document.getElementById(t.getAttribute("aria-controls"));
+                if (panel) panel.hidden = !on;
+            });
+        };
+        tabs.forEach(t => {
+            t.addEventListener("click", () => select(t));
+            t.addEventListener("keydown", e => {
+                const i = tabs.indexOf(t);
+                let n = null;
+                if (e.key === "ArrowRight") n = tabs[(i + 1) % tabs.length];
+                if (e.key === "ArrowLeft") n = tabs[(i - 1 + tabs.length) % tabs.length];
+                if (e.key === "Home") n = tabs[0];
+                if (e.key === "End") n = tabs[tabs.length - 1];
+                if (n) { e.preventDefault(); select(n); n.focus(); }
+            });
+        });
+        select(tabs.find(t => t.getAttribute("aria-selected") === "true") || tabs[0]);
+    });
+
+    // ------------------------------------------------------------------
+    // Client-side list filter: inputs with data-filter="#tableOrListId"
+    // filter rows/items by data-search text and data-status.
+    // ------------------------------------------------------------------
+    $$("[data-filter-scope]").forEach(scope => {
+        const target = $(scope.dataset.filterScope);
+        if (!target) return;
+        const text = $("[data-filter-text]", scope);
+        const statusButtons = $$("[data-filter-status]", scope);
+        const empty = $(scope.dataset.filterEmpty || "#__none");
+        const counter = $("[data-filter-count]", scope);
+        let status = "all";
+        const apply = () => {
+            const q = (text?.value || "").trim().toLowerCase();
+            let shown = 0;
+            $$("[data-search]", target).forEach(row => {
+                const okText = !q || row.dataset.search.toLowerCase().includes(q);
+                const okStatus = status === "all" || row.dataset.status === status;
+                row.hidden = !(okText && okStatus);
+                if (!row.hidden) shown++;
+            });
+            if (empty) empty.hidden = shown !== 0;
+            if (counter) counter.textContent = String(shown);
+        };
+        text?.addEventListener("input", apply);
+        statusButtons.forEach(b => b.addEventListener("click", () => {
+            status = b.dataset.filterStatus;
+            statusButtons.forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+            apply();
+        }));
+        apply();
+    });
+
+    // ------------------------------------------------------------------
+    // Password visibility toggle: <button data-password-toggle="#id">
+    // ------------------------------------------------------------------
+    document.addEventListener("click", e => {
+        const btn = e.target.closest("[data-password-toggle]");
+        if (!btn) return;
+        const input = $(btn.dataset.passwordToggle);
+        if (!input) return;
+        const show = input.type === "password";
+        input.type = show ? "text" : "password";
+        btn.setAttribute("aria-pressed", String(show));
+        btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+        const use = btn.querySelector("use");
+        if (use) use.setAttribute("href", use.getAttribute("href").replace(/#.*$/, show ? "#eye-off" : "#eye"));
+    });
+})();

@@ -1,129 +1,70 @@
 @using Microsoft.AspNetCore.Identity
-
+@using Evalora.Models
+@inject SignInManager<ApplicationUser> SignInManager
+@{
+    var staff = SignInManager.IsSignedIn(User) && (User.IsInRole("Admin") || User.IsInRole("Teacher"));
+}
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#ffffff" />
-
-    <title>@ViewData["Title"] - Evalora</title>
-
-    <script type="importmap"></script>
-
-    <link rel="stylesheet"
-          href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-
-    <link rel="stylesheet"
-          href="~/css/site.css"
-          asp-append-version="true" />
-
-    <link rel="stylesheet"
-          href="~/Evalora.styles.css"
-          asp-append-version="true" />
+    <partial name="_Head" />
+    @await RenderSectionAsync("Head", required: false)
 </head>
-
-<body>
-<header>
-    <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom">
-        <div class="container">
-            <a class="navbar-brand" asp-area="" asp-page="/Index"
-               aria-label="Evalora home">
-                <span class="ev-brand-mark" aria-hidden="true">E</span>
-                <span>Evalora</span>
+<body class="@(staff ? "ev-app" : "ev-public")">
+<a class="ev-skip-link" href="#main">Skip to main content</a>
+@if (staff)
+{
+    <div class="ev-shell">
+        <partial name="_Sidebar" />
+        <div class="ev-main-col">
+            <partial name="_Topbar" />
+            <main id="main" class="ev-content" tabindex="-1">
+                @RenderBody()
+            </main>
+            <footer class="ev-app-foot">
+                <span>&copy; @DateTime.Now.Year Evalora</span>
+                <a asp-area="" asp-page="/Privacy">Privacy</a>
+            </footer>
+        </div>
+    </div>
+    <div class="ev-scrim" id="ev-scrim" hidden></div>
+}
+else
+{
+    <header class="ev-public-head">
+        <div class="in">
+            <a href="~/" class="ev-public-brand" aria-label="Evalora home">
+                <img class="ev-logo-light" src="~/brand/evalora-logo-light.svg" height="32" width="135" alt="" />
+                <img class="ev-logo-dark" src="~/brand/evalora-logo-dark.svg" height="32" width="135" alt="" />
             </a>
-
-            <button class="navbar-toggler"
-                    type="button"
-                    data-bs-toggle="collapse"
-                    data-bs-target="#mainNavbar"
-                    aria-controls="mainNavbar"
-                    aria-expanded="false"
-                    aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-
-            <div class="collapse navbar-collapse" id="mainNavbar">
-                <ul class="navbar-nav me-auto">
-                    @if (User.Identity?.IsAuthenticated == true)
-                    {
-                        @if (User.IsInRole("Admin"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link" asp-area="Admin" asp-page="/Index">Overview</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" asp-area="Admin" asp-page="/Tests/Index">Assessments</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" asp-area="Admin" asp-page="/Questions/Index">Question bank</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" asp-area="Admin" asp-page="/Subjects/Index">Subjects</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" asp-area="Admin" asp-page="/Levels/Index">Levels</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" asp-area="Admin" asp-page="/Teachers/Index">Teachers</a>
-                            </li>
-                        }
-
-                        @if (User.IsInRole("Teacher"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link" asp-area="Teacher" asp-page="/Index">Dashboard</a>
-                            </li>
-                        }
-                    }
-                    else
-                    {
-                        <li class="nav-item">
-                            <a class="nav-link"
-                               asp-area=""
-                               asp-page="/Index">
-                                Home
-                            </a>
-                        </li>
-                    }
-                </ul>
-
-                <div class="d-flex align-items-center gap-2 py-2 py-lg-0">
-                    <partial name="_LoginPartial" />
-                </div>
+            <div class="ev-push ev-cluster">
+                <button type="button" class="ev-icon-btn" data-theme-toggle aria-label="Switch theme">
+                    <icon name="moon" class="ev-theme-icon-moon" /><icon name="sun" class="ev-theme-icon-sun" />
+                </button>
+                @if (SignInManager.IsSignedIn(User))
+                {
+                    <form method="post" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Page("/Index", new { area = "" })" id="logoutForm">
+                        <button type="submit" class="ev-btn ev-btn-secondary ev-btn-sm" id="logout"><icon name="log-out" class="sm" /> Sign out</button>
+                    </form>
+                }
+                else
+                {
+                    <a class="ev-btn ev-btn-primary ev-btn-sm" asp-area="Identity" asp-page="/Account/Login"><icon name="log-in" class="sm" /> Staff sign in</a>
+                }
             </div>
         </div>
-    </nav>
-</header>
-
-<div class="container">
-    <main role="main" class="pb-4">
+    </header>
+    <main id="main" class="ev-public-main" tabindex="-1">
         @RenderBody()
     </main>
-</div>
-
-<footer class="mt-4">
-    <div class="container py-4 d-flex flex-column flex-sm-row
-                align-items-start align-items-sm-center
-                justify-content-between gap-2">
-
-        <span>
-            &copy; @DateTime.Now.Year Evalora.
-            Assessment management made clearer.
-        </span>
-
-        <a asp-area=""
-           asp-page="/Privacy"
-           class="text-decoration-none">
-            Privacy Policy
-        </a>
-    </div>
-</footer>
-
-<script src="~/lib/jquery/dist/jquery.min.js"></script>
-<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-<script src="~/js/site.js" asp-append-version="true"></script>
-
+    <footer class="ev-public-foot">
+        <div class="in">
+            <span>&copy; @DateTime.Now.Year Evalora · Assessment platform</span>
+            <a asp-area="" asp-page="/Privacy">Privacy</a>
+        </div>
+    </footer>
+}
+<partial name="_GlobalUi" />
 @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

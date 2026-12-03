@@ -1,0 +1,157 @@
+/* =====================================================================
+   Evalora page-level styles (layouts that are specific to one screen or
+   flow). Shared building blocks live in components.css.
+   ===================================================================== */
+
+/* Theme toggle shows the icon of the theme you would switch to. */
+.ev-theme-icon-sun { display: none; }
+[data-theme="dark"] .ev-theme-icon-sun { display: inline-block; }
+[data-theme="dark"] .ev-theme-icon-moon { display: none; }
+
+/* ---------- Student layout ---------- */
+.ev-student-head {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: color-mix(in srgb, var(--c-surface) 88%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--c-border);
+}
+
+.ev-student-head .in {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 var(--sp-6);
+    min-height: 64px;
+    display: flex;
+    align-items: center;
+    gap: var(--sp-4);
+}
+
+.ev-student-brand { display: inline-flex; align-items: center; flex: none; }
+.ev-student-main { max-width: 1200px; margin: 0 auto; padding: var(--sp-10) var(--sp-6) var(--sp-16); }
+.ev-student-main:focus { outline: none; }
+
+@media (max-width: 767.98px) {
+    .ev-student-head .in { padding: 0 var(--sp-4); min-height: 56px; gap: var(--sp-3); }
+    .ev-student-main { padding: var(--sp-5) var(--sp-4) var(--sp-12); }
+}
+
+/* Narrow centred column for the student journey (start, results). */
+.ev-journey { max-width: 760px; margin: 0 auto; display: grid; gap: var(--sp-6); grid-template-columns: minmax(0, 1fr); }
+.ev-journey-hero { padding: var(--sp-8); display: grid; gap: var(--sp-5); position: relative; overflow: hidden; }
+.ev-journey-hero h1 { font-size: clamp(1.6rem, 4vw, 2.25rem); letter-spacing: -.03em; }
+.ev-journey-hero::after {
+    content: "";
+    position: absolute;
+    inset: -60% -30% auto auto;
+    width: 360px;
+    height: 360px;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--c-accent) 16%, transparent), transparent);
+    pointer-events: none;
+}
+
+.ev-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--sp-3); }
+.ev-fact { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: var(--r-md); background: var(--c-surface-sunken); border: 1px solid var(--c-border); }
+.ev-fact .ev-icon { color: var(--c-primary-text); }
+.ev-fact b { display: block; font-size: var(--fs-md); }
+.ev-fact span { display: block; font-size: var(--fs-xs); color: var(--c-text-muted); }
+
+.ev-rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.ev-rules li { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; }
+.ev-rules .ev-icon { color: var(--c-primary-text); margin-top: 2px; }
+
+.ev-complete { text-align: center; justify-items: center; padding: var(--sp-10) var(--sp-8); }
+.ev-complete-mark {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--c-success-bg);
+    color: var(--c-success);
+    border: 1px solid var(--c-success-border);
+    animation: ev-pop var(--dur-3) var(--ease-spring) both;
+}
+.ev-complete-mark .ev-icon { width: 34px; height: 34px; stroke-width: 2.25; }
+
+@keyframes ev-pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+.ev-code { font-family: var(--font-mono); font-size: var(--fs-xl); font-weight: 700; letter-spacing: .08em; padding: 6px 14px; border-radius: var(--r-sm); background: var(--c-surface-sunken); border: 1px dashed var(--c-border-strong); color: var(--c-text); }
+
+/* ---------- Landing page ---------- */
+.ev-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: var(--sp-10); align-items: center; }
+.ev-hero h1 { font-size: clamp(2rem, 5vw, 3.25rem); letter-spacing: -.035em; line-height: 1.08; }
+.ev-hero h1 em { font-style: normal; color: var(--c-primary-text); }
+.ev-hero p.lead { font-size: var(--fs-lg); color: var(--c-text-2); max-width: 54ch; }
+.ev-hero-art { position: relative; aspect-ratio: 1 / .86; border-radius: var(--r-xl); background: linear-gradient(150deg, var(--ink-900), #1B2B4D); overflow: hidden; box-shadow: var(--shadow-3); display: grid; place-items: center; }
+.ev-hero-art img { width: 42%; height: auto; filter: drop-shadow(0 24px 40px rgba(0, 0, 0, .35)); }
+.ev-hero-art::before { content: ""; position: absolute; inset: 28px; border-radius: 28px; border: 1px solid rgba(142, 171, 234, .18); }
+.ev-feature { padding: var(--sp-6); display: grid; gap: 10px; align-content: start; }
+.ev-feature .ev-stat-icon { margin-bottom: 4px; }
+.ev-feature p { color: var(--c-text-muted); }
+
+@media (max-width: 899.98px) {
+    .ev-hero { grid-template-columns: minmax(0, 1fr); }
+    .ev-hero-art { aspect-ratio: 16 / 9; }
+    .ev-hero-art img { width: 26%; }
+}
+
+/* ---------- Login ---------- */
+.ev-password { position: relative; }
+.ev-password .ev-input { padding-right: 48px; }
+.ev-password .ev-icon-btn { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); }
+
+/* ---------- Simple message pages (error, access denied, 404) ---------- */
+.ev-message { max-width: 560px; margin: var(--sp-10) auto; text-align: center; display: grid; gap: var(--sp-4); justify-items: center; }
+.ev-message .ev-dialog-icon { width: 56px; height: 56px; }
+
+/* ---------- Stock Identity account pages (Bootstrap markup) ----------
+   Bootstrap is only loaded on these pages; align its components with the
+   Evalora tokens so they match both themes. */
+.ev-app .btn { --bs-btn-border-radius: var(--r-sm); --bs-btn-font-weight: 600; min-height: var(--control-md); font-size: var(--fs-md); }
+.ev-app .btn-primary {
+    --bs-btn-bg: var(--c-primary);
+    --bs-btn-border-color: var(--c-primary);
+    --bs-btn-color: var(--c-on-primary);
+    --bs-btn-hover-bg: var(--c-primary-hover);
+    --bs-btn-hover-border-color: var(--c-primary-hover);
+    --bs-btn-hover-color: var(--c-on-primary);
+    --bs-btn-active-bg: var(--c-primary-active);
+    --bs-btn-active-border-color: var(--c-primary-active);
+    --bs-btn-active-color: var(--c-on-primary);
+}
+.ev-app .btn-lg { font-size: var(--fs-md); }
+.ev-app .w-100.btn-lg { max-width: 240px; }
+.ev-app .nav-pills { --bs-nav-pills-link-active-bg: var(--c-primary-subtle); --bs-nav-pills-link-active-color: var(--c-primary-text); --bs-nav-link-color: var(--c-text-2); --bs-nav-link-hover-color: var(--c-text); gap: 2px; }
+.ev-app .nav-pills .nav-link { font-weight: 600; border-radius: var(--r-sm); }
+.ev-app .form-control, .ev-app .form-select { border-color: var(--c-border-strong); background-color: var(--c-surface); color: var(--c-text); border-radius: var(--r-sm); }
+.ev-app .form-control:disabled { background-color: var(--c-disabled-bg); }
+.ev-app .form-floating > label { color: var(--c-text-muted); }
+.ev-app .text-danger { color: var(--c-error) !important; } /* overrides Bootstrap's own !important utility */
+.ev-app .alert-success { --bs-alert-bg: var(--c-success-bg); --bs-alert-color: var(--c-success); --bs-alert-border-color: var(--c-success-border); }
+.ev-app .alert-danger { --bs-alert-bg: var(--c-error-bg); --bs-alert-color: var(--c-error); --bs-alert-border-color: var(--c-error-border); }
+
+/* ---------- Dashboards ---------- */
+.ev-li-link { position: relative; }
+.ev-li-link:hover { background: var(--c-hover); }
+.ev-li-link .ev-li-title { text-decoration: none; }
+.ev-stretched::after { content: ""; position: absolute; inset: 0; }
+.ev-li-title a, a.ev-li-title { color: var(--c-text); text-decoration: none; display: block; overflow: hidden; text-overflow: ellipsis; }
+a.ev-li-title:hover { color: var(--c-primary-text); text-decoration: underline; }
+.ev-bar-row-wide { grid-template-columns: minmax(0, 1.3fr) minmax(80px, 1fr) 56px; }
+.ev-bar-row .label a { color: var(--c-text); font-weight: 600; text-decoration: none; display: block; overflow: hidden; text-overflow: ellipsis; }
+.ev-bar-row .label a:hover { color: var(--c-primary-text); text-decoration: underline; }
+.ev-bar-row .label small { display: block; color: var(--c-text-muted); font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; }
+.ev-columns-14 { gap: 6px; }
+@media (max-width: 599.98px) {
+    .ev-col-labels.ev-columns-14 span:nth-child(odd) { visibility: hidden; }
+    .ev-columns-14 .ev-col .v { font-size: 11px; }
+    .ev-bar-row-wide { grid-template-columns: minmax(0, 1fr) 56px; }
+    .ev-bar-row-wide .ev-bar-track { grid-column: 1 / -1; grid-row: 2; }
+}
+a.ev-stat, a.ev-stat:hover { text-decoration: none; color: inherit; }
+.ev-table td a { text-decoration: none; font-weight: 500; }
+.ev-table td a:hover { text-decoration: underline; }

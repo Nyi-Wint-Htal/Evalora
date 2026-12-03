@@ -1,0 +1,88 @@
+@using Microsoft.AspNetCore.Identity
+@using Evalora.Models
+@using Evalora.Ui
+@inject UserManager<ApplicationUser> UserManager
+@{
+    var currentUser = await UserManager.GetUserAsync(User);
+    var displayName = currentUser?.FullName?.Trim();
+    if (string.IsNullOrWhiteSpace(displayName)) displayName = currentUser?.UserName?.Split('@')[0];
+    if (string.IsNullOrWhiteSpace(displayName)) displayName = "My account";
+    var email = currentUser?.Email ?? "";
+    var role = User.IsInRole("Admin") ? "Administrator" : User.IsInRole("Teacher") ? "Teacher" : "Member";
+    var crumbs = ViewData["Crumbs"] as IReadOnlyList<Crumb>;
+}
+<header class="ev-topbar">
+    <button type="button" class="ev-icon-btn ev-drawer-toggle" data-drawer-open aria-controls="ev-sidebar" aria-expanded="false" aria-label="Open navigation">
+        <icon name="menu" />
+    </button>
+    <a class="ev-topbar-mobile-brand" href="~/" aria-label="Evalora home">
+        <img class="ev-logo-light" src="~/brand/evalora-logo-light.svg" height="28" width="118" alt="" />
+        <img class="ev-logo-dark" src="~/brand/evalora-logo-dark.svg" height="28" width="118" alt="" />
+    </a>
+    @if (crumbs is { Count: > 0 })
+    {
+        <nav class="ev-crumbs" aria-label="Breadcrumb">
+            <ol>
+                @for (var i = 0; i < crumbs.Count; i++)
+                {
+                    var c = crumbs[i];
+                    var last = i == crumbs.Count - 1;
+                    <li>
+                        @if (!last && c.Href is not null)
+                        {
+                            <a href="@c.Href">@c.Label</a>
+                        }
+                        else
+                        {
+                            <span aria-current="@(last ? "page" : null)">@c.Label</span>
+                        }
+                    </li>
+                }
+            </ol>
+        </nav>
+    }
+    else
+    {
+        <span class="ev-crumbs" aria-hidden="true"></span>
+    }
+
+    <div class="ev-top-actions">
+        <button type="button" class="ev-icon-btn" data-theme-toggle aria-label="Switch theme" data-tooltip="Switch theme">
+            <icon name="moon" class="ev-theme-icon-moon" /><icon name="sun" class="ev-theme-icon-sun" />
+        </button>
+        <div class="ev-menu-wrap">
+            <button type="button" class="ev-profile-btn" id="ev-profile-button" data-menu-button aria-controls="ev-profile-menu" aria-expanded="false" aria-haspopup="menu">
+                <span class="ev-avatar" aria-hidden="true">@UiFormat.Initials(displayName)</span>
+                <span class="who"><b>@displayName</b><span>@role</span></span>
+                <icon name="chevron-down" />
+                <span class="sr-only">Account menu</span>
+            </button>
+            <div class="ev-menu" id="ev-profile-menu" role="menu" aria-labelledby="ev-profile-button" hidden>
+                <div class="ev-menu-profile-head">
+                    <span class="ev-avatar" aria-hidden="true">@UiFormat.Initials(displayName)</span>
+                    <div><b>@displayName</b><span>@email</span></div>
+                </div>
+                <div class="ev-menu-sep" role="separator"></div>
+                <a id="manage" class="ev-menu-item" role="menuitem" asp-area="Identity" asp-page="/Account/Manage/Index">
+                    <icon name="user-round" /> Account settings
+                </a>
+                <a class="ev-menu-item" role="menuitem" asp-area="Identity" asp-page="/Account/Manage/ChangePassword">
+                    <icon name="key-round" /> Change password
+                </a>
+                <div class="ev-menu-sep" role="separator"></div>
+                <p class="ev-menu-label">Theme</p>
+                <div class="ev-seg ev-theme-seg" role="group" aria-label="Theme">
+                    <button type="button" data-theme-choice="light" aria-pressed="false"><icon name="sun" class="sm" /> Light</button>
+                    <button type="button" data-theme-choice="dark" aria-pressed="false"><icon name="moon" class="sm" /> Dark</button>
+                    <button type="button" data-theme-choice="system" aria-pressed="false"><icon name="monitor" class="sm" /> Auto</button>
+                </div>
+                <div class="ev-menu-sep" role="separator"></div>
+                <form id="logoutForm" method="post" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Page("/Index", new { area = "" })" data-no-busy>
+                    <button id="logout" type="submit" class="ev-menu-item is-danger" role="menuitem">
+                        <icon name="log-out" /> Sign out
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</header>

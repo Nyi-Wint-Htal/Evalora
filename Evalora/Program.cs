@@ -189,6 +189,7 @@ builder.Services.AddHealthChecks()
 
 // Razor Pages
 builder.Services.AddRazorPages();
+builder.Services.AddHttpContextAccessor();
 
 var app = builder.Build();
 
