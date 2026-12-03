@@ -17,7 +17,18 @@ public class IndexModel : PageModel
         _context = context;
     }
 
-    public IList<Question> Questions { get; private set; } = new List<Question>();
+    public IList<QuestionRow> Questions { get; private set; } = new List<QuestionRow>();
+
+    public const int PageSize = 25;
+
+    [BindProperty(SupportsGet = true, Name = "page")]
+    public int PageNumber { get; set; } = 1;
+
+    public int TotalCount { get; private set; }
+    public int TotalPages => Math.Max(1, (int)Math.Ceiling(TotalCount / (double)PageSize));
+    public int AllCount { get; private set; }
+
+    public sealed record QuestionRow(int Id, string Text, string QuestionType, string Subject, string Level, bool IsActive, DateTime UpdatedAt);
 
     [BindProperty(SupportsGet = true)]
     public string? Search { get; set; }
@@ -59,9 +70,19 @@ public class IndexModel : PageModel
             query = query.Where(q => !q.IsActive);
         }
 
+        AllCount = await _context.Questions.CountAsync();
+        TotalCount = await query.CountAsync();
+        PageNumber = Math.Clamp(PageNumber, 1, TotalPages);
+
+        // Projected page of rows: names come from joins, no per-row lookups.
         Questions = await query
             .OrderByDescending(q => q.UpdatedAt)
             .ThenByDescending(q => q.Id)
+            .Skip((PageNumber - 1) * PageSize)
+            .Take(PageSize)
+            .Select(q => new QuestionRow(
+                q.Id, q.Text, q.QuestionType, q.Subject.Name, q.Level.Name,
+                q.IsActive, q.UpdatedAt))
             .ToListAsync();
     }
 }

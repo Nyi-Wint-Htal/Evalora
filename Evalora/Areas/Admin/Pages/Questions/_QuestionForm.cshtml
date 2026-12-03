@@ -1,0 +1,135 @@
+@model Evalora.Ui.IQuestionForm
+@* Shared body of the question Create and Edit forms. Field names are the
+   ones the page models bind (Input.*). question-editor.js shows the section
+   for the selected type and disables correct-answer controls of other types
+   so only one is submitted. *@
+@{
+    var input = Model.Input;
+    var noLookups = Model.Subjects.Count == 0 || Model.Levels.Count == 0;
+}
+
+<div asp-validation-summary="All" class="ev-validation-summary" role="alert"></div>
+
+@if (noLookups)
+{
+    <div class="ev-alert ev-alert-warning"><icon name="triangle-alert" />
+        <div class="ev-alert-body"><span class="ev-alert-title">Subjects and levels needed</span>
+            <span>Create at least one active <a asp-page="/Subjects/Index">subject</a> and <a asp-page="/Levels/Index">level</a> before adding questions.</span></div></div>
+}
+
+<section class="ev-card" aria-labelledby="q-basics">
+    <div class="ev-card-head"><h2 id="q-basics">Question</h2></div>
+    <div class="ev-card-body ev-stack-lg">
+        <div class="ev-field">
+            <label asp-for="Input.Text" class="ev-label">Question text</label>
+            <textarea asp-for="Input.Text" class="ev-textarea" rows="3" maxlength="2000" placeholder="e.g. Choose the correct past tense of “run”."></textarea>
+            <span asp-validation-for="Input.Text" class="field-validation-error"></span>
+        </div>
+        <div class="ev-form-grid">
+            <div class="ev-field">
+                <label asp-for="Input.SubjectId" class="ev-label">Subject</label>
+                <select asp-for="Input.SubjectId" asp-items="Model.Subjects" class="ev-select"><option value="">Select a subject</option></select>
+                <span asp-validation-for="Input.SubjectId" class="field-validation-error"></span>
+            </div>
+            <div class="ev-field">
+                <label asp-for="Input.LevelId" class="ev-label">Level</label>
+                <select asp-for="Input.LevelId" asp-items="Model.Levels" class="ev-select"><option value="">Select a level</option></select>
+                <span asp-validation-for="Input.LevelId" class="field-validation-error"></span>
+            </div>
+        </div>
+        <fieldset class="ev-field">
+            <legend class="ev-label">Format</legend>
+            <div class="ev-type-picker">
+                @foreach (var t in UiFormat.QuestionTypes)
+                {
+                    <label class="ev-type-option">
+                        <input type="radio" name="Input.QuestionType" value="@t" checked="@(input.QuestionType == t)" data-question-type-choice />
+                        <icon name="@UiFormat.QuestionTypeIcon(t)" />
+                        <span>@UiFormat.QuestionTypeLabel(t)</span>
+                    </label>
+                }
+            </div>
+            <span asp-validation-for="Input.QuestionType" class="field-validation-error"></span>
+        </fieldset>
+        <label class="ev-switch">
+            <input asp-for="Input.IsActive" type="checkbox" />
+            <span class="track" aria-hidden="true"></span>
+            <span>Active <span class="ev-muted" style="font-weight:500">— inactive questions are never drawn into assessments</span></span>
+        </label>
+    </div>
+</section>
+
+<section class="ev-card" aria-labelledby="q-answers">
+    <div class="ev-card-head"><div><h2 id="q-answers">Answer key</h2><p class="ev-meta">Only visible to staff. Students never receive correct answers.</p></div></div>
+    <div class="ev-card-body">
+
+        <div data-type-section="MultipleChoice MultipleSelect" class="ev-stack">
+            <p class="ev-hint">Enter at least two options, then mark the correct one<span data-type-only="MultipleSelect">s</span>.</p>
+            @for (var i = 0; i < input.OptionTexts.Count; i++)
+            {
+                <div class="ev-option-edit">
+                    <span class="ev-option-letter" aria-hidden="true">@((char)('A' + i))</span>
+                    <label class="sr-only" for="Input_OptionTexts_@(i)_">Option @((char)('A' + i))</label>
+                    <input asp-for="Input.OptionTexts[i]" class="ev-input" placeholder="Option @((char)('A' + i))" maxlength="500" />
+                    <label class="ev-correct" data-type-only="MultipleChoice">
+                        <input type="radio" name="Input.CorrectOptionIndex" value="@i" checked="@(input.QuestionType == "MultipleChoice" && input.CorrectOptionIndex == i)" data-correct-for="MultipleChoice" />
+                        <span>Correct</span>
+                    </label>
+                    <label class="ev-correct" data-type-only="MultipleSelect">
+                        <input type="checkbox" name="Input.CorrectOptionIndices" value="@i" checked="@input.CorrectOptionIndices.Contains(i)" data-correct-for="MultipleSelect" />
+                        <span>Correct</span>
+                    </label>
+                </div>
+            }
+        </div>
+
+        <fieldset data-type-section="TrueFalse" class="ev-stack">
+            <legend class="ev-label">Correct answer</legend>
+            <div class="ev-options ev-options-2">
+                <label class="ev-option"><input type="radio" name="Input.CorrectOptionIndex" value="0" checked="@(input.QuestionType == "TrueFalse" && input.CorrectOptionIndex == 0)" data-correct-for="TrueFalse" /><span>True</span></label>
+                <label class="ev-option"><input type="radio" name="Input.CorrectOptionIndex" value="1" checked="@(input.QuestionType == "TrueFalse" && input.CorrectOptionIndex == 1)" data-correct-for="TrueFalse" /><span>False</span></label>
+            </div>
+        </fieldset>
+
+        <div data-type-section="FillInTheBlank" class="ev-stack">
+            <p class="ev-hint">Every answer listed here is marked correct. Use ___ in the question text to show the blank.</p>
+            @for (var i = 0; i < input.AcceptedAnswers.Count; i++)
+            {
+                <div class="ev-field">
+                    <label class="ev-label" for="Input_AcceptedAnswers_@(i)_">Accepted answer @(i + 1)@(i > 0 ? "" : "")</label>
+                    <input asp-for="Input.AcceptedAnswers[i]" class="ev-input" maxlength="500" placeholder="@(i == 0 ? "Main answer" : "Alternative (optional)")" />
+                </div>
+            }
+        </div>
+
+        <div data-type-section="Matching" class="ev-stack">
+            <p class="ev-hint">Each row is one correct pair. Students match every left item to an answer.</p>
+            <div class="ev-pair-head" aria-hidden="true"><span>Item</span><span>Matching answer</span><span></span></div>
+            <div id="matchingRows" class="ev-stack-sm" data-min-rows="2" data-min-message="A matching question needs at least two pairs.">
+                @for (var i = 0; i < input.MatchingLeftItems.Count; i++)
+                {
+                    <div class="ev-pair-row matching-row">
+                        <input name="Input.MatchingLeftItems[@i]" value="@input.MatchingLeftItems[i]" class="ev-input matching-left" maxlength="500" placeholder="Item" aria-label="Item @(i + 1)" />
+                        <input name="Input.MatchingRightItems[@i]" value="@(i < input.MatchingRightItems.Count ? input.MatchingRightItems[i] : "")" class="ev-input matching-right" maxlength="500" placeholder="Matching answer" aria-label="Matching answer @(i + 1)" />
+                        <button type="button" class="ev-icon-btn ev-remove-row" aria-label="Remove pair @(i + 1)"><icon name="trash-2" /></button>
+                    </div>
+                }
+            </div>
+            <div><button type="button" class="ev-btn ev-btn-ghost ev-btn-sm" data-add-row="#matchingRows"><icon name="plus" class="sm" /> Add pair</button></div>
+        </div>
+
+        <div data-type-section="SentenceOrdering" class="ev-stack">
+            <p class="ev-hint">Enter the items in the correct order. Students receive them shuffled.</p>
+            <ol id="orderingRows" class="ev-stack-sm ev-order-edit" data-min-rows="2" data-min-message="A sentence-ordering question needs at least two items.">
+                @for (var i = 0; i < input.OrderingItems.Count; i++)
+                {
+                    <li class="ev-pair-row ev-pair-row-1 ordering-row">
+                        <input name="Input.OrderingItems[@i]" value="@input.OrderingItems[i]" class="ev-input ordering-item" maxlength="500" placeholder="Item" aria-label="Item in position @(i + 1)" />
+                        <button type="button" class="ev-icon-btn ev-remove-row" aria-label="Remove item @(i + 1)"><icon name="trash-2" /></button>
+                    </li>
+                }
+            </ol>
+            <div><button type="button" class="ev-btn ev-btn-ghost ev-btn-sm" data-add-row="#orderingRows"><icon name="plus" class="sm" /> Add item</button></div>
+        </div>
+    </div>
+</section>

@@ -350,9 +350,11 @@
         if (!target) return;
         const text = $("[data-filter-text]", scope);
         const statusButtons = $$("[data-filter-status]", scope);
-        const empty = $(scope.dataset.filterEmpty || "#__none");
+        const emptySel = scope.dataset.filterEmpty || target.dataset.filterEmpty;
+        const empty = emptySel ? $(emptySel) : null;
         const counter = $("[data-filter-count]", scope);
-        let status = "all";
+        const noun = counter?.dataset.filterNoun || "";
+        let status = scope.dataset.filterInitial || "all";
         const apply = () => {
             const q = (text?.value || "").trim().toLowerCase();
             let shown = 0;
@@ -363,7 +365,9 @@
                 if (!row.hidden) shown++;
             });
             if (empty) empty.hidden = shown !== 0;
-            if (counter) counter.textContent = String(shown);
+            if (counter) counter.textContent = noun ? `${shown} ${noun}` : String(shown);
+            const wrap = target.closest(".ev-table-wrap");
+            if (wrap) wrap.hidden = shown === 0;
         };
         text?.addEventListener("input", apply);
         statusButtons.forEach(b => b.addEventListener("click", () => {

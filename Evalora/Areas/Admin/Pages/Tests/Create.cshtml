@@ -1,108 +1,70 @@
 @page
 @model Evalora.Areas.Admin.Pages.Tests.CreateModel
-
 @{
-    ViewData["Title"] = "Create Test";
-    Layout = "/Pages/Shared/_Layout.cshtml";
+    ViewData["Title"] = "New assessment";
+    ViewData["Crumbs"] = new List<Crumb> { new("Assessments", Url.Page("/Tests/Index")), new("New assessment") };
 }
 
-<div class="container py-4">
-    <div class="mb-4">
-        <h1 class="h3 mb-1">Create Test</h1>
-        <p class="text-muted mb-0">
-            Set up your assessment before selecting questions.
-        </p>
+<header class="ev-page-head">
+    <div>
+        <ol class="ev-steps" aria-label="Assessment setup steps">
+            <li aria-current="step">Details</li><li class="sep" aria-hidden="true"></li>
+            <li>Questions &amp; time</li><li class="sep" aria-hidden="true"></li>
+            <li>Review &amp; publish</li>
+        </ol>
+        <h1 style="margin-top:16px">New assessment</h1>
+        <p class="ev-page-sub">The assessment is saved as a draft. You can choose its questions and time limit next.</p>
     </div>
+</header>
 
-    <form method="post">
-        <div asp-validation-summary="All"
-             class="text-danger mb-3"
-             role="alert"></div>
-        <div class="card shadow-sm mb-4">
-            <div class="card-header bg-white">
-                <strong>Test Details</strong>
+<form method="post" class="ev-card ev-form-card" novalidate>
+    <div class="ev-card-body ev-stack-lg">
+        <div asp-validation-summary="ModelOnly" class="ev-validation-summary" role="alert"></div>
+
+        <div class="ev-field">
+            <label asp-for="Input.Title" class="ev-label">Title</label>
+            <input asp-for="Input.Title" class="ev-input" maxlength="200" placeholder="e.g. Grade 8 English — Unit 3 Grammar Check" aria-describedby="title-hint" />
+            <span class="ev-hint" id="title-hint">Students see this title before they start.</span>
+            <span asp-validation-for="Input.Title" class="field-validation-error"></span>
+        </div>
+
+        <div class="ev-field">
+            <label asp-for="Input.Description" class="ev-label">Description <span class="ev-optional">(optional)</span></label>
+            <textarea asp-for="Input.Description" class="ev-textarea" rows="4" maxlength="2000" placeholder="Instructions or topics covered"></textarea>
+            <span asp-validation-for="Input.Description" class="field-validation-error"></span>
+        </div>
+
+        <div class="ev-form-grid">
+            <div class="ev-field">
+                <label asp-for="Input.SubjectId" class="ev-label">Subject</label>
+                <select asp-for="Input.SubjectId" asp-items="Model.Subjects" class="ev-select">
+                    <option value="0">Select a subject</option>
+                </select>
+                <span asp-validation-for="Input.SubjectId" class="field-validation-error"></span>
+                @if (Model.Subjects.Count == 0)
+                {
+                    <span class="ev-hint">No active subjects. <a asp-page="/Subjects/Index">Add a subject</a> first.</span>
+                }
             </div>
-
-            <div class="card-body p-4">
-                <div class="mb-3">
-                    <label asp-for="Input.Title" class="form-label">
-                        Test title
-                    </label>
-                    <input asp-for="Input.Title"
-                           class="form-control"
-                           placeholder="e.g. Beginner English Assessment"
-                           maxlength="200" />
-                    <span asp-validation-for="Input.Title"
-                          class="text-danger"></span>
-                </div>
-
-                <div class="mb-3">
-                    <label asp-for="Input.Description" class="form-label">
-                        Description <span class="text-muted">(Optional)</span>
-                    </label>
-                    <textarea asp-for="Input.Description"
-                              class="form-control"
-                              rows="3"
-                              maxlength="2000"
-                              placeholder="Describe the purpose of this test..."></textarea>
-                    <span asp-validation-for="Input.Description"
-                          class="text-danger"></span>
-                </div>
-
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <label asp-for="Input.SubjectId"
-                               class="form-label">
-                            Subject
-                        </label>
-                        <select asp-for="Input.SubjectId"
-                                asp-items="Model.Subjects"
-                                class="form-select">
-                            <option value="0">Select a subject</option>
-                        </select>
-                        <span asp-validation-for="Input.SubjectId"
-                              class="text-danger"></span>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label asp-for="Input.LevelId"
-                               class="form-label">
-                            Level
-                        </label>
-                        <select asp-for="Input.LevelId"
-                                asp-items="Model.Levels"
-                                class="form-select">
-                            <option value="0">Select a level</option>
-                        </select>
-                        <span asp-validation-for="Input.LevelId"
-                              class="text-danger"></span>
-                    </div>
-                </div>
+            <div class="ev-field">
+                <label asp-for="Input.LevelId" class="ev-label">Level</label>
+                <select asp-for="Input.LevelId" asp-items="Model.Levels" class="ev-select">
+                    <option value="0">Select a level</option>
+                </select>
+                <span asp-validation-for="Input.LevelId" class="field-validation-error"></span>
+                @if (Model.Levels.Count == 0)
+                {
+                    <span class="ev-hint">No active levels. <a asp-page="/Levels/Index">Add a level</a> first.</span>
+                }
             </div>
         </div>
-
-        <div class="alert alert-info">
-            <strong>Next step:</strong>
-            After creating the test, we'll configure its question types,
-            generate a draft, and review the questions before publishing.
-            This test will not be published yet.
-        </div>
-
-        <div class="d-flex gap-2">
-            <button type="submit" class="btn btn-primary">
-                Create Draft
-            </button>
-
-            <a asp-page="/Tests/Index"
-               asp-area="Admin"
-               class="btn btn-outline-secondary">
-                Cancel
-            </a>
-        </div>
-    </form>
-</div>
+    </div>
+    <div class="ev-card-foot">
+        <a class="ev-btn ev-btn-ghost" asp-page="/Tests/Index">Cancel</a>
+        <button type="submit" class="ev-btn ev-btn-primary">Create draft <icon name="arrow-right" class="sm" /></button>
+    </div>
+</form>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
-}
 }

@@ -29,7 +29,13 @@ public class ResultsModel : PageModel
 
     public int ConsentedSubmissions { get; private set; }
 
-    public decimal AveragePercentage { get; private set; }
+    public decimal? AveragePercentage { get; private set; }
+
+    // Statistics over every submission (Admin-only page), null when there are none.
+    public decimal? OverallAverage { get; private set; }
+    public decimal? Highest { get; private set; }
+    public decimal? Lowest { get; private set; }
+    public decimal? Median { get; private set; }
 
     public async Task<IActionResult> OnGetAsync(int id)
     {
@@ -90,10 +96,19 @@ public class ResultsModel : PageModel
         ConsentedSubmissions = StudentResults.Count;
 
         AveragePercentage = StudentResults.Count > 0
-            ? Math.Round(
-                StudentResults.Average(a => a.Percentage),
-                2)
-            : 0m;
+            ? Math.Round(StudentResults.Average(a => a.Percentage), 2)
+            : null;
+
+        if (AllStudentResults.Count > 0)
+        {
+            var sorted = AllStudentResults.Select(r => r.Percentage).Order().ToList();
+            OverallAverage = Math.Round(sorted.Average(), 2);
+            Highest = sorted[^1];
+            Lowest = sorted[0];
+            Median = sorted.Count % 2 == 1
+                ? sorted[sorted.Count / 2]
+                : Math.Round((sorted[sorted.Count / 2 - 1] + sorted[sorted.Count / 2]) / 2m, 2);
+        }
         return Page();
     }
 

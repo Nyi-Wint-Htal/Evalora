@@ -1,395 +1,135 @@
 @page
 @model Evalora.Areas.Admin.Pages.Questions.IndexModel
-
 @{
-    ViewData["Title"] = "Question Bank";
-    Layout = "/Pages/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Question bank";
+    ViewData["Crumbs"] = new List<Crumb> { new("Command center", Url.Page("/Index")), new("Question bank") };
+    var filtered = !string.IsNullOrWhiteSpace(Model.Search) || !string.IsNullOrWhiteSpace(Model.TypeFilter) || !string.IsNullOrWhiteSpace(Model.StatusFilter);
+    Dictionary<string, string?> Route(int page) => new()
+    {
+        ["Search"] = Model.Search, ["TypeFilter"] = Model.TypeFilter, ["StatusFilter"] = Model.StatusFilter, ["page"] = page.ToString()
+    };
 }
 
-<div class="ev-page question-bank-page">
+<header class="ev-page-head">
+    <div>
+        <h1>Question bank</h1>
+        <p class="ev-page-sub">Reusable questions. Assessments draw from active questions that match their subject and level.</p>
+    </div>
+    <div class="ev-page-actions">
+        <a class="ev-btn ev-btn-primary" asp-page="/Questions/Create"><icon name="plus" class="sm" /> New question</a>
+    </div>
+</header>
 
-    <!-- Page heading -->
-    <header class="ev-page-header question-bank-header">
-        <div>
-            <span class="ev-eyebrow">Workspace / Content management</span>
-            <h1 class="ev-page-title">Question Bank</h1>
-            <p class="ev-page-description">
-                Create, organize, and maintain reusable questions for your assessments.
-            </p>
+<section class="ev-card" aria-labelledby="qb-title">
+    <h2 id="qb-title" class="sr-only">Questions</h2>
+    <form method="get" class="ev-card-head ev-toolbar ev-filter-bar" role="search" aria-label="Filter questions">
+        <div class="ev-search">
+            <icon name="search" />
+            <label for="Search" class="sr-only">Search question text</label>
+            <input asp-for="Search" type="search" class="ev-input" placeholder="Search question text" data-global-search autocomplete="off" />
         </div>
+        <div class="ev-field ev-field-inline">
+            <label asp-for="TypeFilter" class="sr-only">Question type</label>
+            <select asp-for="TypeFilter" class="ev-select">
+                <option value="">All types</option>
+                @foreach (var t in UiFormat.QuestionTypes)
+                {
+                    <option value="@t">@UiFormat.QuestionTypeLabel(t)</option>
+                }
+            </select>
+        </div>
+        <div class="ev-field ev-field-inline">
+            <label asp-for="StatusFilter" class="sr-only">Status</label>
+            <select asp-for="StatusFilter" class="ev-select">
+                <option value="">Any status</option>
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+            </select>
+        </div>
+        <div class="ev-cluster">
+            <button type="submit" class="ev-btn ev-btn-secondary" data-no-busy><icon name="filter" class="sm" /> Apply</button>
+            @if (filtered)
+            {
+                <a class="ev-btn ev-btn-quiet" asp-page="/Questions/Index"><icon name="x" class="sm" /> Clear</a>
+            }
+        </div>
+    </form>
 
-        <a asp-area="Admin"
-           asp-page="/Questions/Create"
-           class="btn btn-primary question-create-button">
-            <svg width="18" height="18"
-                 viewBox="0 0 24 24"
-                 fill="none"
-                 stroke="currentColor"
-                 stroke-width="2"
-                 stroke-linecap="round"
-                 aria-hidden="true">
-                <path d="M12 5v14M5 12h14" />
-            </svg>
-            Create question
-        </a>
-    </header>
-
-    <!-- Feedback messages -->
-    @if (TempData["SuccessMessage"] is string successMessage)
+    @if (Model.Questions.Count == 0)
     {
-        <div class="alert alert-success alert-dismissible fade show question-feedback"
-             role="status"
-             aria-live="polite">
-            <span>@successMessage</span>
-            <button type="button"
-                    class="btn-close"
-                    data-bs-dismiss="alert"
-                    aria-label="Dismiss notification"></button>
+        <div class="ev-empty">
+            <span class="ev-empty-art"><icon name="@(filtered ? "search" : "library-big")" /></span>
+            @if (filtered)
+            {
+                <h3>No questions match these filters</h3>
+                <p>Try a different search term, type or status.</p>
+                <div class="ev-cluster"><a class="ev-btn ev-btn-secondary" asp-page="/Questions/Index">Clear filters</a></div>
+            }
+            else
+            {
+                <h3>The question bank is empty</h3>
+                <p>Add your first question. Six formats are supported, from multiple choice to sentence ordering.</p>
+                <div class="ev-cluster"><a class="ev-btn ev-btn-primary" asp-page="/Questions/Create"><icon name="plus" class="sm" /> Add a question</a></div>
+            }
         </div>
     }
-
-    @if (TempData["ErrorMessage"] is string errorMessage)
+    else
     {
-        <div class="alert alert-danger alert-dismissible fade show question-feedback"
-             role="alert">
-            <span>@errorMessage</span>
-            <button type="button"
-                    class="btn-close"
-                    data-bs-dismiss="alert"
-                    aria-label="Dismiss notification"></button>
-        </div>
-    }
-
-    <!-- Question overview -->
-    <section class="question-bank-overview"
-             aria-label="Question bank overview">
-
-        <div class="question-overview-item">
-            <div class="question-overview-icon" aria-hidden="true">
-                <svg width="22" height="22"
-                     viewBox="0 0 24 24"
-                     fill="none"
-                     stroke="currentColor"
-                     stroke-width="1.8">
-                    <path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
-                    <path d="M14 3v5h5M9 13h6M9 17h6" />
-                </svg>
-            </div>
-
-            <div>
-                <p class="question-overview-label">Questions displayed</p>
-                <p class="question-overview-value">@Model.Questions.Count</p>
-                <p class="question-overview-description">
-                    Matching your current filters
-                </p>
-            </div>
-        </div>
-
-        <div class="question-overview-note">
-            <div class="question-overview-note-icon" aria-hidden="true">
-                <svg width="20" height="20"
-                     viewBox="0 0 24 24"
-                     fill="none"
-                     stroke="currentColor"
-                     stroke-width="1.8">
-                    <circle cx="12" cy="12" r="9" />
-                    <path d="M12 11v5M12 7h.01" />
-                </svg>
-            </div>
-
-            <div>
-                <h2>Reusable question library</h2>
-                <p>
-                    Maintain your questions here and reuse them across assessments.
-                </p>
-            </div>
-        </div>
-
-    </section>
-
-    <!-- Search and filters -->
-    <section class="question-filter-panel"
-             aria-labelledby="question-filter-heading">
-
-        <div class="question-filter-heading">
-            <div>
-                <h2 id="question-filter-heading">Find questions</h2>
-                <p>Search by question text or narrow the list using filters.</p>
-            </div>
-        </div>
-
-        <form method="get" class="question-filter-form">
-
-            <div class="question-search-field">
-                <label asp-for="Search" class="form-label">
-                    Search questions
-                </label>
-
-                <div class="question-search-input">
-                    <svg width="19" height="19"
-                         viewBox="0 0 24 24"
-                         fill="none"
-                         stroke="currentColor"
-                         stroke-width="1.8"
-                         aria-hidden="true">
-                        <circle cx="11" cy="11" r="7" />
-                        <path d="m16 16 4 4" />
-                    </svg>
-
-                    <input asp-for="Search"
-                           class="form-control"
-                           placeholder="Enter question text..."
-                           autocomplete="off" />
-                </div>
-            </div>
-
-            <div class="question-filter-field">
-                <label asp-for="TypeFilter" class="form-label">
-                    Question type
-                </label>
-
-                <select asp-for="TypeFilter" class="form-select">
-                    <option value="">All types</option>
-                    <option value="MultipleChoice">Multiple Choice</option>
-                    <option value="MultipleSelect">Multiple Select</option>
-                    <option value="TrueFalse">True / False</option>
-                    <option value="Matching">Matching</option>
-                    <option value="SentenceOrdering">Sentence Ordering</option>
-                    <option value="FillInTheBlank">Fill in the Blank</option>
-                </select>
-            </div>
-
-            <div class="question-filter-field">
-                <label asp-for="StatusFilter" class="form-label">
-                    Status
-                </label>
-
-                <select asp-for="StatusFilter" class="form-select">
-                    <option value="">All statuses</option>
-                    <option value="Active">Active</option>
-                    <option value="Inactive">Inactive</option>
-                </select>
-            </div>
-
-            <div class="question-filter-actions">
-                <button type="submit" class="btn btn-primary">
-                    <svg width="17" height="17"
-                         viewBox="0 0 24 24"
-                         fill="none"
-                         stroke="currentColor"
-                         stroke-width="2"
-                         aria-hidden="true">
-                        <path d="M4 5h16l-6.5 7.5V19l-3 1v-7.5z" />
-                    </svg>
-                    Apply filters
-                </button>
-
-                <a asp-area="Admin"
-                   asp-page="/Questions/Index"
-                   class="btn btn-outline-secondary">
-                    Reset
-                </a>
-            </div>
-
-        </form>
-    </section>
-
-    <!-- Question list -->
-    <section class="question-list-section"
-             aria-labelledby="question-list-heading">
-
-        <div class="question-list-header">
-            <div>
-                <h2 id="question-list-heading">All questions</h2>
-                <p>
-                    Review question details and update existing entries.
-                </p>
-            </div>
-
-            <span class="question-results-count">
-                @Model.Questions.Count
-                @(Model.Questions.Count == 1 ? "question" : "questions")
-            </span>
-        </div>
-
-        <div class="question-table-container">
-
-            <div class="table-responsive">
-                <table class="table question-bank-table align-middle mb-0">
-
-                    <thead>
+        <div class="ev-table-wrap" role="region" aria-label="Questions" tabindex="0">
+            <table class="ev-table ev-table-stack ev-qb-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Question</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">Subject · Level</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Updated</th>
+                        <th scope="col"><span class="sr-only">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var q in Model.Questions)
+                    {
                         <tr>
-                            <th scope="col" class="question-id-column">ID</th>
-                            <th scope="col">Question</th>
-                            <th scope="col" class="question-type-column">Type</th>
-                            <th scope="col" class="question-status-column">Status</th>
-                            <th scope="col" class="question-updated-column">Last updated</th>
-                            <th scope="col" class="question-action-column">
-                                <span class="visually-hidden">Actions</span>
-                            </th>
+                            <td class="ev-qb-text"><a class="ev-cell-title" asp-page="/Questions/Edit" asp-route-id="@q.Id">@q.Text</a></td>
+                            <td data-label="Type"><span class="ev-chip ev-nowrap"><icon name="@UiFormat.QuestionTypeIcon(q.QuestionType)" /> @UiFormat.QuestionTypeLabel(q.QuestionType)</span></td>
+                            <td data-label="Subject · Level">@q.Subject · @q.Level</td>
+                            <td data-label="Status">
+                                @if (q.IsActive) { <span class="ev-badge ev-badge-success"><span class="dot"></span>Active</span> }
+                                else { <span class="ev-badge ev-badge-neutral"><span class="dot"></span>Inactive</span> }
+                            </td>
+                            <td data-label="Updated" class="ev-nowrap">@UiFormat.DateTime(q.UpdatedAt)</td>
+                            <td class="ev-actions-cell"><a class="ev-btn ev-btn-secondary ev-btn-sm" asp-page="/Questions/Edit" asp-route-id="@q.Id" aria-label="Edit question: @q.Text"><icon name="pencil" class="sm" /> Edit</a></td>
                         </tr>
-                    </thead>
-
-                    <tbody>
-
-                        @if (Model.Questions.Count == 0)
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="ev-card-foot">
+            <span class="ev-small ev-muted">Showing @((Model.PageNumber - 1) * Models_PageSize() + 1)–@((Model.PageNumber - 1) * Models_PageSize() + Model.Questions.Count) of @Model.TotalCount@(filtered ? $" (filtered from {Model.AllCount})" : "")</span>
+            @if (Model.TotalPages > 1)
+            {
+                <nav class="ev-pagination" aria-label="Question pages">
+                    <ol>
+                        <li><a class="ev-page-link" asp-all-route-data="Route(Model.PageNumber - 1)" aria-disabled="@(Model.PageNumber == 1 ? "true" : null)" aria-label="Previous page"><icon name="chevron-left" class="sm" /></a></li>
+                        @for (var p = 1; p <= Model.TotalPages; p++)
                         {
-                            <tr>
-                                <td colspan="6">
-                                    <div class="question-empty-state">
-
-                                        <div class="question-empty-icon"
-                                             aria-hidden="true">
-                                            <svg width="28" height="28"
-                                                 viewBox="0 0 24 24"
-                                                 fill="none"
-                                                 stroke="currentColor"
-                                                 stroke-width="1.7">
-                                                <path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
-                                                <path d="M14 3v5h5M9 13h6M9 17h4" />
-                                            </svg>
-                                        </div>
-
-                                        <h3>No questions found</h3>
-
-                                        <p>
-                                            No questions match your current search and filters.
-                                            Try changing your criteria or create a new question.
-                                        </p>
-
-                                        <div class="question-empty-actions">
-                                            <a asp-area="Admin"
-                                               asp-page="/Questions/Index"
-                                               class="btn btn-outline-secondary">
-                                                Clear filters
-                                            </a>
-
-                                            <a asp-area="Admin"
-                                               asp-page="/Questions/Create"
-                                               class="btn btn-primary">
-                                                Create question
-                                            </a>
-                                        </div>
-
-                                    </div>
-                                </td>
-                            </tr>
-                        }
-                        else
-                        {
-                            @foreach (var question in Model.Questions)
+                            if (p == 1 || p == Model.TotalPages || Math.Abs(p - Model.PageNumber) <= 1)
                             {
-                                <tr>
-
-                                    <td class="question-id-cell">
-                                        <span>#@question.Id</span>
-                                    </td>
-
-                                    <td class="question-content-cell">
-                                        <div class="question-content-title">
-                                            @question.Text
-                                        </div>
-
-                                        <div class="question-content-meta">
-                                            Created
-                                            @question.CreatedAt.ToLocalTime().ToString(
-                                                "dd MMM yyyy",
-                                                System.Globalization.CultureInfo.GetCultureInfo("en-GB"))
-                                        </div>
-                                    </td>
-
-                                    <td>
-                                        @{
-                                            var questionTypeLabel = question.QuestionType switch
-                                            {
-                                                "MultipleChoice" => "Multiple Choice",
-                                                "MultipleSelect" => "Multiple Select",
-                                                "TrueFalse" => "True / False",
-                                                "Matching" => "Matching",
-                                                "SentenceOrdering" => "Sentence Ordering",
-                                                "FillInTheBlank" => "Fill in the Blank",
-                                                _ => question.QuestionType
-                                            };
-                                        }
-
-                                        <span class="question-type-badge">
-                                            @questionTypeLabel
-                                        </span>
-                                    </td>
-
-                                    <td>
-                                        @if (question.IsActive)
-                                        {
-                                            <span class="question-status-badge question-status-active">
-                                                <span class="question-status-dot"
-                                                      aria-hidden="true"></span>
-                                                Active
-                                            </span>
-                                        }
-                                        else
-                                        {
-                                            <span class="question-status-badge question-status-inactive">
-                                                <span class="question-status-dot"
-                                                      aria-hidden="true"></span>
-                                                Inactive
-                                            </span>
-                                        }
-                                    </td>
-
-                                    <td class="question-updated-cell">
-                                        @question.UpdatedAt.ToLocalTime().ToString(
-                                            "dd MMM yyyy",
-                                            System.Globalization.CultureInfo.GetCultureInfo("en-GB"))
-
-                                        <div class="question-updated-time">
-                                            @question.UpdatedAt.ToLocalTime().ToString("HH:mm")
-                                        </div>
-                                    </td>
-
-                                    <td class="question-action-cell">
-                                        <a asp-page="/Questions/Edit"
-                                           asp-area="Admin"
-                                           asp-route-id="@question.Id"
-                                           class="btn btn-sm btn-outline-primary question-edit-button">
-                                            <svg width="15" height="15"
-                                                 viewBox="0 0 24 24"
-                                                 fill="none"
-                                                 stroke="currentColor"
-                                                 stroke-width="1.8"
-                                                 aria-hidden="true">
-                                                <path d="M12 20h9" />
-                                                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z" />
-                                            </svg>
-                                            Edit
-                                        </a>
-                                    </td>
-
-                                </tr>
+                                <li><a class="ev-page-link" asp-all-route-data="Route(p)" aria-current="@(p == Model.PageNumber ? "page" : null)">@p</a></li>
+                            }
+                            else if (Math.Abs(p - Model.PageNumber) == 2)
+                            {
+                                <li aria-hidden="true"><span class="ev-page-link" aria-disabled="true">…</span></li>
                             }
                         }
-
-                    </tbody>
-                </table>
-            </div>
+                        <li><a class="ev-page-link" asp-all-route-data="Route(Model.PageNumber + 1)" aria-disabled="@(Model.PageNumber == Model.TotalPages ? "true" : null)" aria-label="Next page"><icon name="chevron-right" class="sm" /></a></li>
+                    </ol>
+                </nav>
+            }
         </div>
-
-        <div class="question-bank-footer">
-            <a asp-area="Admin"
-               asp-page="/Index"
-               class="question-back-link">
-                <svg width="17" height="17"
-                     viewBox="0 0 24 24"
-                     fill="none"
-                     stroke="currentColor"
-                     stroke-width="1.8"
-                     aria-hidden="true">
-                    <path d="m15 18-6-6 6-6" />
-                    <path d="M9 12h12" />
-                </svg>
-                Back to Admin Dashboard
-            </a>
-        </div>
-
-    </section>
-
-</div>
+    }
+</section>
+@functions {
+    private static int Models_PageSize() => Evalora.Areas.Admin.Pages.Questions.IndexModel.PageSize;
+}

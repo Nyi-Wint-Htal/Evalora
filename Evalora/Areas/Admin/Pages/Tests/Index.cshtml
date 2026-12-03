@@ -1,634 +1,123 @@
 @page
 @model Evalora.Areas.Admin.Pages.Tests.IndexModel
-
 @{
-    ViewData["Title"] = "Test Management";
-    Layout = "/Pages/Shared/_Layout.cshtml";
-
-    var totalTests = Model.Tests.Count;
-    var publishedTests = Model.Tests.Count(t => t.IsPublished);
-    var draftTests = totalTests - publishedTests;
+    ViewData["Title"] = "Assessments";
+    ViewData["Crumbs"] = new List<Crumb> { new("Command center", Url.Page("/Index")), new("Assessments") };
+    var initial = Request.Query["status"].ToString() is "published" or "draft" ? Request.Query["status"].ToString() : "all";
+    var published = Model.Tests.Count(t => t.IsPublished);
 }
 
-<div class="ev-page">
-
-    <!-- Page header -->
-    <header class="ev-page-header">
-        <div>
-            <span class="ev-eyebrow">Workspace / Assessment Management</span>
-
-            <h1 class="ev-page-title">Test Management</h1>
-
-            <p class="ev-page-description">
-                Create assessments, manage publication status, and help teachers
-                access the assessments available to their students.
-            </p>
-        </div>
-
-        <a asp-area="Admin"
-           asp-page="/Tests/Create"
-           class="btn btn-primary d-inline-flex align-items-center gap-2">
-
-            <svg width="18"
-                 height="18"
-                 viewBox="0 0 24 24"
-                 fill="none"
-                 stroke="currentColor"
-                 stroke-width="2"
-                 aria-hidden="true">
-                <path d="M12 5v14M5 12h14"
-                      stroke-linecap="round" />
-            </svg>
-
-            Create assessment
-        </a>
-    </header>
-
-    <!-- Success notification -->
-    @if (TempData["SuccessMessage"] is string successMessage)
-    {
-        <div class="alert alert-success alert-dismissible fade show mb-4"
-             role="alert">
-            @successMessage
-
-            <button type="button"
-                    class="btn-close"
-                    data-bs-dismiss="alert"
-                    aria-label="Dismiss notification"></button>
-        </div>
-    }
-    
-    @if (TempData["ErrorMessage"] is string errorMessage)
-    {
-        <div class="alert alert-danger alert-dismissible fade show mb-4"
-             role="alert">
-            @errorMessage
-
-            <button type="button"
-                    class="btn-close"
-                    data-bs-dismiss="alert"
-                    aria-label="Dismiss notification"></button>
-        </div>
-    }
-
-    <!-- Overview -->
-    <section class="ev-section mb-4"
-             aria-labelledby="assessment-overview-heading">
-
-        <div class="ev-section-header">
-            <div>
-                <h2 id="assessment-overview-heading"
-                    class="ev-section-title">
-                    Assessment overview
-                </h2>
-
-                <p class="ev-section-description">
-                    Track the assessments currently available on your platform.
-                </p>
-            </div>
-        </div>
-
-        <div class="row g-3">
-
-            <div class="col-12 col-sm-6 col-xl-4">
-                <div class="dashboard-stat h-100">
-                    <div class="d-flex align-items-center gap-3">
-
-                        <div class="ev-management-icon"
-                             aria-hidden="true">
-                            <svg width="24"
-                                 height="24"
-                                 viewBox="0 0 24 24"
-                                 fill="none"
-                                 stroke="currentColor"
-                                 stroke-width="1.8">
-                                <rect x="5" y="3" width="14" height="18" rx="2" />
-                                <path d="M9 8h6M9 12h6M9 16h4"
-                                      stroke-linecap="round" />
-                            </svg>
-                        </div>
-
-                        <div>
-                            <p class="text-muted small mb-1">
-                                Total assessments
-                            </p>
-
-                            <div class="stat-value fw-bold fs-3">
-                                @totalTests
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-12 col-sm-6 col-xl-4">
-                <div class="dashboard-stat h-100">
-                    <div class="d-flex align-items-center gap-3">
-
-                        <div class="ev-management-icon"
-                             aria-hidden="true">
-                            <svg width="24"
-                                 height="24"
-                                 viewBox="0 0 24 24"
-                                 fill="none"
-                                 stroke="currentColor"
-                                 stroke-width="1.8">
-                                <circle cx="12" cy="12" r="9" />
-                                <path d="m8 12 2.5 2.5L16 9"
-                                      stroke-linecap="round"
-                                      stroke-linejoin="round" />
-                            </svg>
-                        </div>
-
-                        <div>
-                            <p class="text-muted small mb-1">
-                                Published
-                            </p>
-
-                            <div class="stat-value fw-bold fs-3">
-                                @publishedTests
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-12 col-sm-6 col-xl-4">
-                <div class="dashboard-stat h-100">
-                    <div class="d-flex align-items-center gap-3">
-
-                        <div class="ev-management-icon"
-                             aria-hidden="true">
-                            <svg width="24"
-                                 height="24"
-                                 viewBox="0 0 24 24"
-                                 fill="none"
-                                 stroke="currentColor"
-                                 stroke-width="1.8">
-                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                                <path d="M14 2v6h6M8 13h8M8 17h5"
-                                      stroke-linecap="round" />
-                            </svg>
-                        </div>
-
-                        <div>
-                            <p class="text-muted small mb-1">
-                                Drafts
-                            </p>
-
-                            <div class="stat-value fw-bold fs-3">
-                                @draftTests
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-            </div>
-
-        </div>
-    </section>
-
-    <!-- Assessment directory -->
-    <section class="dashboard-card"
-             aria-labelledby="assessment-directory-heading">
-
-        <div class="card-body p-0">
-
-            <div class="p-4 border-bottom w-100">
-                <div class="d-flex flex-column flex-lg-row
-                            justify-content-between
-                            align-items-lg-center gap-3">
-
-                    <div>
-                        <h2 id="assessment-directory-heading"
-                            class="ev-section-title mb-1">
-                            All assessments
-                        </h2>
-
-                        <p class="ev-section-description mb-0">
-                            Configure assessments, preview tests, and review results.
-                        </p>
-                    </div>
-
-                    @if (totalTests > 0)
-                    {
-                        <div class="d-flex flex-column flex-sm-row gap-2">
-
-                            <div class="assessment-search">
-                                <svg class="assessment-search-icon"
-                                     width="18"
-                                     height="18"
-                                     viewBox="0 0 24 24"
-                                     fill="none"
-                                     stroke="currentColor"
-                                     stroke-width="1.8"
-                                     aria-hidden="true">
-                                    <circle cx="10.8" cy="10.8" r="6.8" />
-                                    <path d="m16 16 4.5 4.5"
-                                          stroke-linecap="round" />
-                                </svg>
-
-                                <input id="assessmentSearch"
-                                       type="search"
-                                       class="form-control"
-                                       placeholder="Search assessments..."
-                                       aria-label="Search assessments by title, subject, or level"
-                                       autocomplete="off" />
-                            </div>
-                            <select id="assessmentStatusFilter"
-                                    class="form-select"
-                                    aria-label="Filter assessments by publication status">
-                                <option value="all">All statuses</option>
-                                <option value="published">Published</option>
-                                <option value="draft">Draft</option>
-                            </select>
-
-                        </div>
-                    }
-                </div>
-            </div>
-
-            @if (totalTests == 0)
-            {
-                <div class="text-center px-4 py-5">
-
-                    <div class="ev-management-icon mx-auto mb-3"
-                         aria-hidden="true">
-                        <svg width="28"
-                             height="28"
-                             viewBox="0 0 24 24"
-                             fill="none"
-                             stroke="currentColor"
-                             stroke-width="1.8">
-                            <rect x="5" y="3" width="14" height="18" rx="2" />
-                            <path d="M9 8h6M9 12h6M9 16h4"
-                                  stroke-linecap="round" />
-                        </svg>
-                    </div>
-
-                    <h3 class="h5 fw-bold">
-                        No assessments yet
-                    </h3>
-
-                    <p class="text-muted mb-3">
-                        Create your first assessment to start building
-                        your assessment library.
-                    </p>
-
-                    <a asp-area="Admin"
-                       asp-page="/Tests/Create"
-                       class="btn btn-primary">
-                        Create your first assessment
-                    </a>
-
-                </div>
-            }
-            else
-            {
-                <div class="table-responsive">
-                    <table class="table align-middle mb-0"
-                           id="assessmentTable">
-                        <colgroup>
-                            <col style="width: 27%;" />
-                            <col style="width: 10%;" />
-                            <col style="width: 9%;" />
-                            <col style="width: 10%;" />
-                            <col style="width: 17%;" />
-                            <col style="width: 27%;" />
-                        </colgroup>
-
-                        <thead>
-                            <tr>
-                                <th scope="col" class="px-4 py-3">
-                                    Assessment
-                                </th>
-
-                                <th scope="col" class="py-3">
-                                    Subject
-                                </th>
-
-                                <th scope="col" class="py-3">
-                                    Level
-                                </th>
-
-                                <th scope="col" class="py-3">
-                                    Status
-                                </th>
-
-                                <th scope="col" class="py-3">
-                                    Last updated
-                                </th>
-
-                                <th scope="col"
-                                    class="text-end px-4 py-3">
-                                    Actions
-                                </th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            @foreach (var test in Model.Tests)
-                            {
-                                <tr data-assessment-row
-                                    data-title="@test.Title"
-                                    data-subject="@test.Subject.Name"
-                                    data-level="@test.Level.Name"
-                                    data-status="@(test.IsPublished ? "published" : "draft")">
-
-                                    <td class="px-4 py-3">
-                                        <div class="d-flex align-items-start gap-3">
-
-                                            <div class="ev-management-icon flex-shrink-0"
-                                                 aria-hidden="true">
-                                                <svg width="21"
-                                                     height="21"
-                                                     viewBox="0 0 24 24"
-                                                     fill="none"
-                                                     stroke="currentColor"
-                                                     stroke-width="1.8">
-                                                    <rect x="5" y="3" width="14" height="18" rx="2" />
-                                                    <path d="M9 8h6M9 12h6M9 16h4"
-                                                          stroke-linecap="round" />
-                                                </svg>
-                                            </div>
-
-                                            <div class="assessment-title-cell">
-
-                                                <div class="fw-semibold mb-1">
-                                                    @test.Title
-                                                </div>
-
-                                                @if (!string.IsNullOrWhiteSpace(test.Description))
-                                                {
-                                                    <div class="small text-muted assessment-description">
-                                                        @test.Description
-                                                    </div>
-                                                }
-
-                                                <div class="small text-muted mt-1">
-                                                    Assessment #@test.Id
-                                                </div>
-
-                                            </div>
-
-                                        </div>
-                                    </td>
-
-                                    <td class="py-3">
-                                        <span class="small">
-                                            @test.Subject.Name
-                                        </span>
-                                    </td>
-
-                                    <td class="py-3">
-                                        <span class="small">
-                                            @test.Level.Name
-                                        </span>
-                                    </td>
-
-                                    <td class="py-3">
-                                        @if (test.IsPublished)
-                                        {
-                                            <span class="badge rounded-pill text-bg-success">
-                                                Published
-                                            </span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge rounded-pill text-bg-secondary">
-                                                Draft
-                                            </span>
-                                        }
-                                    </td>
-
-                                    <td class="py-3">
-                                        <span class="small text-muted">
-                                            @test.UpdatedAt.ToLocalTime().ToString(
-                                                "dd MMM yyyy, HH:mm",
-                                                System.Globalization.CultureInfo.GetCultureInfo("en-GB"))
-                                        </span>
-                                    </td>
-
-                                    <td class="text-end px-4 py-3">
-                                        <div class="d-flex flex-nowrap justify-content-end align-items-center gap-2 assessment-actions">
-
-                                            <a asp-area="Admin"
-                                               asp-page="/Tests/Configure"
-                                               asp-route-id="@test.Id"
-                                               class="btn btn-sm btn-primary">
-                                                Configure
-                                            </a>
-
-                                            <a asp-area="Admin"
-                                               asp-page="/Tests/Results"
-                                               asp-route-id="@test.Id"
-                                               class="btn btn-sm btn-outline-secondary">
-                                                Results
-                                            </a>
-
-                                            @if (test.IsPublished)
-                                            {
-                                                <a asp-area="Admin"
-                                                   asp-page="/Tests/Preview"
-                                                   asp-route-id="@test.Id"
-                                                   class="btn btn-sm btn-outline-primary">
-                                                    Preview
-                                                </a>
-                                            }
-                                            
-
-                                            <form method="post"
-                                                  asp-page-handler="Delete"
-                                                  asp-route-id="@test.Id"
-                                                  class="d-inline-flex m-0"
-                                                  onsubmit="return confirm('Delete this assessment? This action cannot be undone.');">
-
-                                                <button type="submit"
-                                                        class="btn btn-sm btn-outline-danger">
-                                                    Delete
-                                                </button>
-                                            </form>
-                                        </div>
-                                    </td>
-                                </tr>
-                            }
-
-                            <tr id="assessmentNoResults" hidden>
-                                <td colspan="6"
-                                    class="text-center px-4 py-5">
-
-                                    <h3 class="h6 fw-bold">
-                                        No matching assessments
-                                    </h3>
-
-                                    <p class="text-muted mb-0">
-                                        Try a different search term or status filter.
-                                    </p>
-
-                                </td>
-                            </tr>
-                        </tbody>
-
-                    </table>
-                </div>
-
-                <div class="px-4 py-3 border-top
-                            d-flex flex-column flex-sm-row
-                            justify-content-between
-                            align-items-sm-center gap-3">
-
-                    <span id="assessmentResultCount"
-                          class="small text-muted"
-                          aria-live="polite">
-                        Showing @totalTests
-                        @(totalTests == 1 ? "assessment" : "assessments")
-                    </span>
-
-                    <div class="d-flex align-items-center gap-3">
-                        <button id="clearAssessmentFilters"
-                                type="button"
-                                class="btn btn-sm btn-outline-secondary">
-                            Clear filters
-                        </button>
-
-                    </div>
-                </div>
-            }
-
-        </div>
-    </section>
-
-    <!-- Back navigation -->
-    <div class="mt-4">
-        <a asp-area="Admin"
-           asp-page="/Index"
-           class="btn btn-outline-secondary d-inline-flex
-                  align-items-center gap-2">
-
-            <svg width="18"
-                 height="18"
-                 viewBox="0 0 24 24"
-                 fill="none"
-                 stroke="currentColor"
-                 stroke-width="1.8"
-                 aria-hidden="true">
-                <path d="M19 12H5M12 19l-7-7 7-7"
-                      stroke-linecap="round"
-                      stroke-linejoin="round" />
-            </svg>
-
-            Back to dashboard
-        </a>
+<header class="ev-page-head">
+    <div>
+        <h1>Assessments</h1>
+        <p class="ev-page-sub">Create, configure and publish assessments. Teachers can only use published assessments.</p>
     </div>
+    <div class="ev-page-actions">
+        <a class="ev-btn ev-btn-primary" asp-page="/Tests/Create"><icon name="file-plus" class="sm" /> New assessment</a>
+    </div>
+</header>
 
-</div>
-
-@section Scripts {
-    <script>
-        (() => {
-            const searchInput =
-                document.getElementById("assessmentSearch");
-
-            const statusFilter =
-                document.getElementById("assessmentStatusFilter");
-
-            const clearButton =
-                document.getElementById("clearAssessmentFilters");
-
-            const resultCount =
-                document.getElementById("assessmentResultCount");
-
-            const noResultsRow =
-                document.getElementById("assessmentNoResults");
-
-            const rows = Array.from(
-                document.querySelectorAll("[data-assessment-row]")
-            );
-
-            function filterAssessments() {
-                if (!searchInput || !statusFilter || !resultCount) {
-                    return;
-                }
-
-                const query =
-                    searchInput.value.trim().toLocaleLowerCase();
-
-                const selectedStatus = statusFilter.value;
-
-                let visibleCount = 0;
-
-                rows.forEach(row => {
-                    const title =
-                        (row.dataset.title || "").toLocaleLowerCase();
-
-                    const subject =
-                        (row.dataset.subject || "").toLocaleLowerCase();
-
-                    const level =
-                        (row.dataset.level || "").toLocaleLowerCase();
-
-                    const status = row.dataset.status || "";
-
-                    const matchesSearch =
-                        title.includes(query) ||
-                        subject.includes(query) ||
-                        level.includes(query);
-
-                    const matchesStatus =
-                        selectedStatus === "all" ||
-                        status === selectedStatus;
-
-                    const visible =
-                        matchesSearch && matchesStatus;
-
-                    row.hidden = !visible;
-
-                    if (visible) {
-                        visibleCount++;
+@if (Model.Tests.Count == 0)
+{
+    <section class="ev-card">
+        <div class="ev-empty">
+            <span class="ev-empty-art"><icon name="clipboard-list" /></span>
+            <h2 class="h3">No assessments yet</h2>
+            <p>Start with a title, subject and level, then choose how many questions of each format to draw from the question bank.</p>
+            <div class="ev-cluster"><a class="ev-btn ev-btn-primary" asp-page="/Tests/Create"><icon name="file-plus" class="sm" /> Create the first assessment</a></div>
+        </div>
+    </section>
+}
+else
+{
+    <section class="ev-card" data-filter-scope="#tests-table" data-filter-initial="@initial">
+        <div class="ev-card-head ev-toolbar">
+            <div class="ev-seg" role="group" aria-label="Filter by status">
+                <button type="button" data-filter-status="all" aria-pressed="@(initial == "all" ? "true" : "false")">All <span class="ev-count">@Model.Tests.Count</span></button>
+                <button type="button" data-filter-status="published" aria-pressed="@(initial == "published" ? "true" : "false")">Published <span class="ev-count">@published</span></button>
+                <button type="button" data-filter-status="draft" aria-pressed="@(initial == "draft" ? "true" : "false")">Drafts <span class="ev-count">@(Model.Tests.Count - published)</span></button>
+            </div>
+            <div class="ev-search">
+                <icon name="search" />
+                <label for="tests-search" class="sr-only">Search assessments</label>
+                <input id="tests-search" type="search" class="ev-input" placeholder="Search title, subject or level" data-filter-text data-global-search autocomplete="off" />
+            </div>
+        </div>
+        <div class="ev-table-wrap" role="region" aria-label="Assessments" tabindex="0">
+            <table class="ev-table ev-table-stack" id="tests-table" data-filter-empty="#tests-empty">
+                <thead>
+                    <tr>
+                        <th scope="col">Assessment</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="num">Questions <span class="sr-only">per student</span></th>
+                        <th scope="col">Time limit</th>
+                        <th scope="col" class="num">Submissions</th>
+                        <th scope="col">Updated</th>
+                        <th scope="col"><span class="sr-only">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in Model.Tests)
+                    {
+                        <tr data-search="@($"{t.Title} {t.Subject} {t.Level}".ToLowerInvariant())" data-status="@(t.IsPublished ? "published" : "draft")">
+                            <td>
+                                <a class="ev-cell-title" asp-page="/Tests/Configure" asp-route-id="@t.Id">@t.Title</a>
+                                <div class="ev-cell-sub">@t.Subject · @t.Level</div>
+                            </td>
+                            <td data-label="Status">
+                                @if (t.IsPublished)
+                                {
+                                    <span class="ev-badge ev-badge-success"><span class="dot"></span>Published@(t.VersionCount > 1 ? $" · v{t.VersionCount}" : "")</span>
+                                }
+                                else
+                                {
+                                    <span class="ev-badge ev-badge-neutral"><span class="dot"></span>Draft</span>
+                                }
+                            </td>
+                            <td data-label="Questions" class="num">@t.QuestionCount</td>
+                            <td data-label="Time limit" class="ev-nowrap">@(t.TimeLimitMinutes is int m ? $"{m} min" : "No limit")</td>
+                            <td data-label="Submissions" class="num">@t.SubmissionCount</td>
+                            <td data-label="Updated" class="ev-nowrap"><time datetime="@t.UpdatedAt.ToString("o")">@UiFormat.DateTime(t.UpdatedAt)</time></td>
+                            <td class="ev-actions-cell">
+                                <div class="ev-row-actions">
+                                    <a class="ev-btn ev-btn-secondary ev-btn-sm" asp-page="/Tests/Configure" asp-route-id="@t.Id"><icon name="sliders-horizontal" class="sm" /> Configure</a>
+                                    <div class="ev-menu-wrap">
+                                        <button type="button" class="ev-icon-btn" data-menu-button aria-controls="test-menu-@t.Id" aria-expanded="false" aria-haspopup="menu" aria-label="More actions for @t.Title">
+                                            <icon name="ellipsis" />
+                                        </button>
+                                        <div class="ev-menu" id="test-menu-@t.Id" role="menu" hidden>
+                                            <a class="ev-menu-item" role="menuitem" asp-page="/Tests/Review" asp-route-id="@t.Id"><icon name="list-checks" /> Review &amp; publish</a>
+                                            <a class="ev-menu-item" role="menuitem" asp-page="/Tests/Preview" asp-route-id="@t.Id"><icon name="eye" /> Preview as student</a>
+                                            <a class="ev-menu-item" role="menuitem" asp-page="/Tests/Results" asp-route-id="@t.Id"><icon name="chart-column" /> Results</a>
+                                            <div class="ev-menu-sep" role="separator"></div>
+                                            @if (t.CanDelete)
+                                            {
+                                                <form method="post" asp-page-handler="Delete" asp-route-id="@t.Id"
+                                                      data-confirm="“@t.Title” will be permanently deleted. This cannot be undone."
+                                                      data-confirm-title="Delete assessment?" data-confirm-action="Delete" data-confirm-tone="danger" data-confirm-icon="trash-2">
+                                                    <button type="submit" class="ev-menu-item is-danger" role="menuitem"><icon name="trash-2" /> Delete</button>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <span class="ev-menu-item" aria-disabled="true" role="menuitem" title="Assessments with questions, versions, links or results are kept to preserve history.">
+                                                    <icon name="lock" /> Delete unavailable
+                                                </span>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
                     }
-                });
-
-                if (noResultsRow) {
-                    noResultsRow.hidden = visibleCount !== 0;
-                }
-
-                const noun =
-                    visibleCount === 1 ? "assessment" : "assessments";
-
-                resultCount.textContent =
-                    `Showing ${visibleCount} of ${rows.length} ${noun}`;
-            }
-
-            if (searchInput) {
-                searchInput.addEventListener(
-                    "input",
-                    filterAssessments
-                );
-            }
-
-            if (statusFilter) {
-                statusFilter.addEventListener(
-                    "change",
-                    filterAssessments
-                );
-            }
-
-            if (clearButton) {
-                clearButton.addEventListener("click", () => {
-                    if (searchInput) {
-                        searchInput.value = "";
-                    }
-
-                    if (statusFilter) {
-                        statusFilter.value = "all";
-                    }
-
-                    filterAssessments();
-                    searchInput?.focus();
-                });
-            }
-        })();
-    </script>
+                </tbody>
+            </table>
+        </div>
+        <div class="ev-empty ev-empty-sm" id="tests-empty" hidden>
+            <span class="ev-empty-art"><icon name="search" /></span>
+            <h3>No assessments match</h3>
+            <p>Try a different search or status.</p>
+        </div>
+        <div class="ev-card-foot ev-small ev-muted"><span data-filter-count data-filter-noun="shown" aria-live="polite">@Model.Tests.Count shown</span></div>
+    </section>
 }

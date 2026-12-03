@@ -1,21 +1,23 @@
-﻿@page
+@page
 @model LogoutModel
 @{
-    ViewData["Title"] = "Log out";
+    ViewData["Title"] = "Sign out";
+    Layout = "/Pages/Shared/_AuthLayout.cshtml";
 }
-
-<header>
-    <h1>@ViewData["Title"]</h1>
-    @{
-        if (User.Identity?.IsAuthenticated ?? false)
-        {
-            <form class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Page("/", new { area = "" })" method="post">
-                <button type="submit" class="nav-link btn btn-link text-dark">Click here to Logout</button>
-            </form>
-        }
-        else
-        {
-            <p>You have successfully logged out of the application.</p>
-        }
+<div class="ev-stack">
+    @if (User.Identity?.IsAuthenticated ?? false)
+    {
+        <h1>Sign out?</h1>
+        <p class="ev-text-2">You will need to sign in again to manage assessments.</p>
+        <form method="post" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Page("/", new { area = "" })">
+            <button type="submit" class="ev-btn ev-btn-primary ev-btn-block"><icon name="log-out" class="sm" /> Sign out</button>
+        </form>
     }
-</header>
+    else
+    {
+        <span class="ev-dialog-icon"><icon name="circle-check" /></span>
+        <h1>You have signed out</h1>
+        <p class="ev-text-2">Thanks for using Evalora.</p>
+        <a class="ev-btn ev-btn-primary" asp-area="Identity" asp-page="/Account/Login"><icon name="log-in" class="sm" /> Sign in again</a>
+    }
+</div>

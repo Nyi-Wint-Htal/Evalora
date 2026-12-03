@@ -10,7 +10,7 @@ using System.Text.Json;
 namespace Evalora.Areas.Admin.Pages.Questions;
 
 [Authorize(Roles = "Admin")]
-public class EditModel : PageModel
+public class EditModel : PageModel, Evalora.Ui.IQuestionForm
 {
     private readonly EvaloraDbContext _context;
 
@@ -22,10 +22,12 @@ public class EditModel : PageModel
     [BindProperty]
     public QuestionInput Input { get; set; } = new();
 
+    Evalora.Ui.IQuestionInput Evalora.Ui.IQuestionForm.Input => Input;
+
     public List<SelectListItem> Subjects { get; private set; } = new();
     public List<SelectListItem> Levels { get; private set; } = new();
 
-    public class QuestionInput
+    public class QuestionInput : Evalora.Ui.IQuestionInput
     {
         public int Id { get; set; }
         public int SubjectId { get; set; }
