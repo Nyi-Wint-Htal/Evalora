@@ -64,5 +64,5 @@ jobs:
         env:
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
         run: |
-          curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL&ref=${{ github.event.workflow_run.head_sha || github.sha }}" > /dev/null
+          curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL" > /dev/null
           echo "Render deploy requested."
