@@ -497,7 +497,7 @@ button.ev-switch:focus-visible { outline: 3px solid var(--c-focus); }
 }
 
 /* Start screen */
-.ev-facts { margin: 0; }
+.ev-facts { margin: 0; padding: 0; list-style: none; }
 .ev-facts dd { margin: 0; }
 .ev-prewrap { white-space: pre-line; overflow-wrap: anywhere; }
 .ev-mono-input { font-family: var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
