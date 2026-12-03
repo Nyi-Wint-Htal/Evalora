@@ -430,6 +430,37 @@ public class StartModel : PageModel
         return redirect;
     }
 
+    // Question count and total marks of the current published version,
+    // shown on the start screen. Loaded only when the page is rendered.
+    public int QuestionCount { get; private set; }
+
+    public decimal TotalMarks { get; private set; }
+
+    public override async Task OnPageHandlerExecutionAsync(
+        Microsoft.AspNetCore.Mvc.Filters.PageHandlerExecutingContext context,
+        Microsoft.AspNetCore.Mvc.Filters.PageHandlerExecutionDelegate next)
+    {
+        var executed = await next();
+        if (executed.Result is PageResult && Assessment != null && !IsClosed)
+        {
+            var summary = await _context.TestFormatRules
+                .AsNoTracking()
+                .Where(r => r.TestVersion.TestId == Assessment.Id &&
+                            r.TestVersion.VersionNumber == _context.TestVersions
+                                .Where(v => v.TestId == Assessment.Id)
+                                .Max(v => v.VersionNumber))
+                .GroupBy(_ => 1)
+                .Select(g => new
+                {
+                    Count = g.Sum(r => r.QuestionCount),
+                    Marks = g.Sum(r => r.QuestionCount * r.MarksPerQuestion)
+                })
+                .FirstOrDefaultAsync();
+            QuestionCount = summary?.Count ?? 0;
+            TotalMarks = summary?.Marks ?? 0;
+        }
+    }
+
     private async Task<TeacherAssessment?> LoadTeacherAssessmentAsync(
         Guid publicId)
     {

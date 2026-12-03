@@ -1,158 +1,64 @@
 @page
 @model LoginModel
-
 @{
-    ViewData["Title"] = "Log in";
+    ViewData["Title"] = "Sign in";
+    ViewData["Bootstrap"] = false; // Redesigned page; no Bootstrap markup.
+    Layout = "/Pages/Shared/_AuthLayout.cshtml";
 }
 
-<h1>@ViewData["Title"]</h1>
-<div class="row">
-    <div class="col-md-4">
-        <section>
-            <form id="account" method="post">
-                <h2>Use a local account to log in.</h2>
-                <hr />
-                <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
-                <div class="form-floating mb-3">
-                    <input asp-for="Input.Email" class="form-control" autocomplete="username" aria-required="true" placeholder="name@example.com" />
-                    <label asp-for="Input.Email" class="form-label">Email</label>
-                    <span asp-validation-for="Input.Email" class="text-danger"></span>
-                </div>
-                <div class="form-floating mb-3 password-field-wrapper">
-                    <input asp-for="Input.Password"
-                           id="login-password"
-                           class="form-control password-input"
-                           autocomplete="current-password"
-                           aria-required="true"
-                           placeholder="Password" />
-
-                    <label asp-for="Input.Password" class="form-label">Password</label>
-
-                    <button type="button"
-                            class="password-toggle"
-                            id="toggle-login-password"
-                            aria-label="Show password"
-                            aria-controls="login-password"
-                            aria-pressed="false">
-                        <svg class="password-eye-icon"
-                             id="password-eye-icon"
-                             xmlns="http://www.w3.org/2000/svg"
-                             width="20"
-                             height="20"
-                             viewBox="0 0 24 24"
-                             fill="none"
-                             stroke="currentColor"
-                             stroke-width="1.8"
-                             stroke-linecap="round"
-                             stroke-linejoin="round"
-                             aria-hidden="true">
-                            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
-                            <circle cx="12" cy="12" r="3" />
-                        </svg>
-                    </button>
-
-                    <span asp-validation-for="Input.Password" class="text-danger"></span>
-                </div>
-                <div class="checkbox mb-3">
-                    <label asp-for="Input.RememberMe" class="form-label">
-                        <input class="form-check-input" asp-for="Input.RememberMe" />
-                        @Html.DisplayNameFor(m => m.Input.RememberMe)
-                    </label>
-                </div>
-                <div>
-                    <button id="login-submit" type="submit" class="w-100 btn btn-lg btn-primary">Log in</button>
-                </div>
-            </form>
-        </section>
-    </div>
-    <div class="col-md-6 col-md-offset-2">
-        <section>
-            <h3>Use another service to log in.</h3>
-            <hr />
-            @{
-                if ((Model.ExternalLogins?.Count ?? 0) == 0)
-                {
-                    <div>
-                        <p>
-                            There are no external authentication services configured. See this <a href="https://go.microsoft.com/fwlink/?LinkID=532715">article
-                            about setting up this ASP.NET application to support logging in via external services</a>.
-                        </p>
-                    </div>
-                }
-                else
-                {
-                    <form id="external-account" asp-page="./ExternalLogin" asp-route-returnUrl="@Model.ReturnUrl" method="post" class="form-horizontal">
-                        <div>
-                            <p>
-                                @foreach (var provider in Model.ExternalLogins!)
-                                {
-                                    <button type="submit" class="btn btn-primary" name="provider" value="@provider.Name" title="Log in using your @provider.DisplayName account">@provider.DisplayName</button>
-                                }
-                            </p>
-                        </div>
-                    </form>
-                }
-            }
-        </section>
-    </div>
+<div class="ev-stack-sm">
+    <h1>Welcome back</h1>
+    <p class="ev-muted">Sign in to Evalora with your staff account.</p>
 </div>
+
+<form id="account" method="post" class="ev-form" novalidate>
+    <div asp-validation-summary="ModelOnly" class="ev-validation-summary" role="alert"></div>
+
+    <div class="ev-field">
+        <label asp-for="Input.Email" class="ev-label">Email</label>
+        <input asp-for="Input.Email" class="ev-input ev-input-lg" type="email" autocomplete="username" aria-required="true" placeholder="name@school.ac.th" autofocus />
+        <span asp-validation-for="Input.Email" class="field-validation-error"></span>
+    </div>
+
+    <div class="ev-field">
+        <label asp-for="Input.Password" for="login-password" class="ev-label">Password</label>
+        <div class="ev-password">
+            <input asp-for="Input.Password" id="login-password" class="ev-input ev-input-lg" autocomplete="current-password" aria-required="true" />
+            <button type="button" class="ev-icon-btn" data-password-toggle="#login-password" aria-controls="login-password" aria-pressed="false" aria-label="Show password">
+                <icon name="eye" />
+            </button>
+        </div>
+        <span asp-validation-for="Input.Password" class="field-validation-error"></span>
+    </div>
+
+    <label class="ev-check">
+        <input asp-for="Input.RememberMe" />
+        <span class="ev-check-text">Keep me signed in on this device</span>
+    </label>
+
+    <button id="login-submit" type="submit" class="ev-btn ev-btn-primary ev-btn-lg ev-btn-block">
+        <icon name="log-in" class="sm" /> Sign in
+    </button>
+
+    @if ((Model.ExternalLogins?.Count ?? 0) > 0)
+    {
+        <div class="ev-stack-sm">
+            <p class="ev-hint ev-center">Or continue with</p>
+            @foreach (var provider in Model.ExternalLogins!)
+            {
+                <button type="submit" form="external-account" class="ev-btn ev-btn-secondary ev-btn-block" name="provider" value="@provider.Name">@provider.DisplayName</button>
+            }
+        </div>
+    }
+</form>
+
+@if ((Model.ExternalLogins?.Count ?? 0) > 0)
+{
+    <form id="external-account" asp-page="./ExternalLogin" asp-route-returnUrl="@Model.ReturnUrl" method="post" hidden></form>
+}
+
+<p class="ev-hint">Students do not need an account: open the assessment link your teacher shared with you.</p>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
-
-    <script>
-        (() => {
-            const passwordInput = document.getElementById("login-password");
-            const toggleButton = document.getElementById("toggle-login-password");
-
-            if (!passwordInput || !toggleButton) {
-                return;
-            }
-
-            const eyeIcon = `
-                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
-                <circle cx="12" cy="12" r="3" />
-            `;
-
-            const eyeOffIcon = `
-                <path d="m3 3 18 18" />
-                <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" />
-                <path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a15.5 15.5 0 0 1-3.1 3.9" />
-                <path d="M6.2 6.2C3.5 8.1 2 12 2 12s3.6 7 10 7a10.5 10.5 0 0 0 4-.8" />
-            `;
-
-            toggleButton.addEventListener("click", () => {
-                const shouldShow = passwordInput.type === "password";
-
-                passwordInput.type = shouldShow ? "text" : "password";
-                toggleButton.setAttribute("aria-label",
-                    shouldShow ? "Hide password" : "Show password");
-                toggleButton.setAttribute("aria-pressed", String(shouldShow));
-
-                const icon = document.getElementById("password-eye-icon");
-
-                if (icon) {
-                    icon.innerHTML = shouldShow ? eyeOffIcon : eyeIcon;
-                }
-
-                passwordInput.focus();
-            });
-
-            // Ensure Enter in the password field submits the login form.
-            passwordInput.addEventListener("keydown", (event) => {
-                if (event.key === "Enter" && !event.isComposing) {
-                    event.preventDefault();
-
-                    const loginForm = document.getElementById("account");
-                    if (!loginForm) return;
-
-                    if (typeof loginForm.requestSubmit === "function") {
-                        loginForm.requestSubmit();
-                    } else {
-                        loginForm.submit();
-                    }
-                }
-            });
-        })();
-    </script>
 }

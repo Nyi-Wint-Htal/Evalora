@@ -1,262 +1,68 @@
 @page
 @model Evalora.Areas.Admin.Pages.Tests.ResultsModel
-
 @{
-    ViewData["Title"] = "Assessment Results";
-    Layout = "/Pages/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Results · " + (Model.Assessment?.Title ?? "Assessment");
+    ViewData["Crumbs"] = new List<Crumb> { new("Assessments", Url.Page("/Tests/Index")), new(Model.Assessment?.Title ?? "Assessment", Model.Assessment is null ? null : Url.Page("/Tests/Configure", new { id = Model.Assessment.Id })), new("Results") };
+    IReadOnlyList<decimal> percentages = Model.AllStudentResults.Select(r => r.Percentage).ToList();
 }
 
-<div class="container py-4">
-
-    <!-- Page heading -->
-    <div class="d-flex flex-column flex-md-row justify-content-between
-                align-items-md-center gap-3 mb-4">
-        <div>
-            <h1 class="h3 mb-1">Assessment Results</h1>
-            <p class="text-muted mb-0">
-                @Model.Assessment?.Title
-            </p>
-        </div>
-
-        <a asp-page="/Tests/Index"
-           asp-area="Admin"
-           class="btn btn-outline-secondary">
-            Back to Tests
-        </a>
+<header class="ev-page-head">
+    <div>
+        <p class="ev-eyebrow"><icon name="chart-column" class="sm" /> Results</p>
+        <h1>@Model.Assessment?.Title</h1>
+        <p class="ev-page-sub">All submitted attempts, from every teacher link. Scores are only shown publicly for students who consented.</p>
     </div>
+</header>
 
-    <!-- Information -->
-    <div class="alert alert-info" role="alert">
-        <strong>Results review:</strong>
-        All submitted results are available for authorized staff to review.
-        Only students who consented to score sharing appear in the shareable
-        results table. Evalora does not automatically send scores to LINE.
-    </div>
+<div class="ev-grid ev-grid-4">
+    <div class="ev-card ev-stat"><div class="ev-stat-top"><span class="ev-stat-label">Submissions</span><span class="ev-stat-icon"><icon name="send" /></span></div>
+        <span class="ev-stat-value">@Model.TotalSubmissions</span><span class="ev-stat-foot">@Model.ConsentedSubmissions consented to sharing</span></div>
+    <div class="ev-card ev-stat"><div class="ev-stat-top"><span class="ev-stat-label">Average score</span><span class="ev-stat-icon tone-info"><icon name="percent" /></span></div>
+        <span class="ev-stat-value @(Model.OverallAverage is null ? "is-empty" : "")">@UiFormat.Percent(Model.OverallAverage)</span><span class="ev-stat-foot">Median @UiFormat.Percent(Model.Median)</span></div>
+    <div class="ev-card ev-stat"><div class="ev-stat-top"><span class="ev-stat-label">Highest</span><span class="ev-stat-icon tone-success"><icon name="trending-up" /></span></div>
+        <span class="ev-stat-value @(Model.Highest is null ? "is-empty" : "")">@UiFormat.Percent(Model.Highest)</span><span class="ev-stat-foot">Lowest @UiFormat.Percent(Model.Lowest)</span></div>
+    <div class="ev-card ev-stat"><div class="ev-stat-top"><span class="ev-stat-label">Shared average</span><span class="ev-stat-icon tone-warning"><icon name="users" /></span></div>
+        <span class="ev-stat-value @(Model.AveragePercentage is null ? "is-empty" : "")">@UiFormat.Percent(Model.AveragePercentage)</span><span class="ev-stat-foot">Consented students only</span></div>
+</div>
 
-    <!-- Summary cards: keep all three inside this row -->
-    <div class="row g-3 mb-4">
-
-        <div class="col-md-4">
-            <div class="card shadow-sm h-100">
-                <div class="card-body">
-                    <div class="text-muted small">
-                        Total Submissions
-                    </div>
-                    <div class="fs-3 fw-bold">
-                        @Model.TotalSubmissions
-                    </div>
-                </div>
+<div class="ev-stack-lg">
+    <section class="ev-card" aria-labelledby="all-title">
+        <div class="ev-card-head"><h2 id="all-title">Submissions</h2><span class="ev-meta">@Model.TotalSubmissions total</span></div>
+        @if (Model.AllStudentResults.Count == 0)
+        {
+            <div class="ev-empty">
+                <span class="ev-empty-art"><icon name="inbox" /></span>
+                <h3>No submissions yet</h3>
+                <p>Completed attempts appear here as soon as students submit.</p>
             </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="card shadow-sm h-100">
-                <div class="card-body">
-                    <div class="text-muted small">
-                        Consented to Score Sharing
-                    </div>
-                    <div class="fs-3 fw-bold">
-                        @Model.ConsentedSubmissions
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="card shadow-sm h-100">
-                <div class="card-body">
-                    <div class="text-muted small">
-                        Average Percentage (Consented)
-                    </div>
-                    <div class="fs-3 fw-bold">
-                        @Model.AveragePercentage.ToString("0.##")%
-                    </div>
-                </div>
-            </div>
-        </div>
-
-    </div>
-
-    <!-- Private results: outside the summary row -->
-    <div class="card shadow-sm mb-4">
-
-        <div class="card-header bg-white py-3">
-            <strong>All Student Results — Private Review</strong>
-
-            <span class="badge bg-secondary ms-2">
-                @Model.AllStudentResults.Count
-            </span>
-
-            <p class="text-muted small mb-0 mt-1">
-                Includes every submitted attempt, regardless of consent.
-                This section is for authorized staff and must not be used
-                as the shareable results list.
-            </p>
-        </div>
-
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-
-                <thead class="table-light">
-                    <tr>
-                        <th>Student</th>
-                        <th>Score</th>
-                        <th>Percentage</th>
-                        <th>Sharing Consent</th>
-                        <th>Submitted</th>
-                        <th>Review</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    @if (Model.AllStudentResults.Count == 0)
-                    {
-                        <tr>
-                            <td colspan="6"
-                                class="text-center text-muted py-5">
-                                <h6 class="mb-1">No submissions yet</h6>
-                                <p class="mb-0">
-                                    Student results will appear here after
-                                    assessments have been submitted.
-                                </p>
-                            </td>
-                        </tr>
-                    }
-                    else
-                    {
-                        @foreach (var result in Model.AllStudentResults)
+        }
+        else
+        {
+            <div class="ev-table-wrap" role="region" aria-labelledby="all-title" tabindex="0">
+                <table class="ev-table ev-table-stack">
+                    <thead><tr><th scope="col">Student</th><th scope="col" class="num">Score</th><th scope="col" class="num">Percent</th><th scope="col">Sharing</th><th scope="col">Submitted</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+                    <tbody>
+                        @foreach (var r in Model.AllStudentResults.OrderByDescending(r => r.SubmittedAt))
                         {
                             <tr>
-                                <td>@result.StudentName</td>
-
-                                <td>
-                                    @result.Score.ToString("0.##") /
-                                    @result.MaxScore.ToString("0.##")
+                                <td><div class="ev-cell-title">@r.StudentName</div><div class="ev-cell-sub ev-break">@r.StudentEmail</div></td>
+                                <td data-label="Score" class="num ev-nowrap">@UiFormat.Marks(r.Score) / @UiFormat.Marks(r.MaxScore)</td>
+                                <td data-label="Percent" class="num"><strong>@r.Percentage.ToString("0.#")%</strong></td>
+                                <td data-label="Sharing">
+                                    @if (r.ScoreSharingConsent) { <span class="ev-badge ev-badge-success"><icon name="check" /> Consented</span> }
+                                    else { <span class="ev-badge ev-badge-neutral">Private</span> }
                                 </td>
-
-                                <td>
-                                    @result.Percentage.ToString("0.##")%
-                                </td>
-
-                                <td>
-                                    @if (result.ScoreSharingConsent)
-                                    {
-                                        <span class="badge bg-success">
-                                            Consented
-                                        </span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-secondary">
-                                            Not consented
-                                        </span>
-                                    }
-                                </td>
-
-                                <td>
-                                    @result.SubmittedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))
-                                </td>
-
-                                <td>
-                                    <a asp-area="Teacher"
-                                       asp-page="/AttemptReview"
-                                       asp-route-attemptId="@result.AttemptId"
-                                       class="btn btn-sm btn-outline-primary">
-                                        Review answers
-                                    </a>
-                                </td>
+                                <td data-label="Submitted" class="ev-nowrap">@UiFormat.DateTime(r.SubmittedAt)</td>
+                                <td class="ev-actions-cell"><a class="ev-btn ev-btn-secondary ev-btn-sm" asp-area="Teacher" asp-page="/AttemptReview" asp-route-attemptId="@r.AttemptId">Review answers</a></td>
                             </tr>
                         }
-                    }
-                </tbody>
-
-            </table>
-        </div>
-    </div>
-
-    <!-- Shareable results: consented students only -->
-    <div class="card shadow-sm">
-
-        <div class="card-header bg-white py-3">
-            <strong>Shareable Student Results</strong>
-
-            <span class="badge bg-secondary ms-2">
-                @Model.StudentResults.Count
-            </span>
-
-            <p class="text-muted small mb-0 mt-1">
-                Only students who consented to score sharing are included.
-                Review this list before sharing scores with students.
-            </p>
-        </div>
-
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-
-                <thead class="table-light">
-                    <tr>
-                        <th>#</th>
-                        <th>Student</th>
-                        <th>Score</th>
-                        <th>Percentage</th>
-                        <th>Submitted</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    @if (Model.StudentResults.Count == 0)
-                    {
-                        <tr>
-                            <td colspan="5"
-                                class="text-center text-muted py-5">
-                                <h6 class="mb-1">
-                                    No shareable results yet
-                                </h6>
-                                <p class="mb-0">
-                                    No students have consented to score
-                                    sharing for this assessment.
-                                </p>
-                            </td>
-                        </tr>
-                    }
-                    else
-                    {
-                        @for (var i = 0;
-                              i < Model.StudentResults.Count;
-                              i++)
-                        {
-                            var result = Model.StudentResults[i];
-
-                            <tr>
-                                <td>@(i + 1)</td>
-
-                                <td>@result.StudentName</td>
-
-                                <td>
-                                    @result.Score.ToString("0.##") /
-                                    @result.MaxScore.ToString("0.##")
-                                </td>
-
-                                <td>
-                                    @result.Percentage.ToString("0.##")%
-                                </td>
-
-                                <td>
-                                    @result.SubmittedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))
-                                </td>
-                            </tr>
-                        }
-                    }
-                </tbody>
-
-            </table>
-        </div>
-    </div>
-
-    <p class="text-muted small mt-3">
-        Results are stored by Evalora when students submit their assessments.
-        This page does not automatically announce scores or send messages
-        to LINE.
-    </p>
-
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+    <section class="ev-card ev-dist-card" aria-labelledby="dist-title">
+        <div class="ev-card-head"><h2 id="dist-title">Score distribution</h2></div>
+        <div class="ev-card-body"><partial name="_ScoreBands" model="percentages" /></div>
+    </section>
 </div>

@@ -1,0 +1,29 @@
+@* Confirmation dialog used by forms with data-confirm, and toast messages
+   carried over a redirect in TempData. *@
+<dialog class="ev-dialog" id="ev-confirm" aria-labelledby="ev-confirm-title" aria-describedby="ev-confirm-message">
+    <form method="dialog" class="ev-dialog-inner">
+        <span class="ev-dialog-icon" id="ev-confirm-icon"><icon name="circle-help" /></span>
+        <div class="ev-stack-sm">
+            <h2 id="ev-confirm-title">Are you sure?</h2>
+            <p id="ev-confirm-message" class="ev-text-2"></p>
+        </div>
+        <div class="ev-dialog-actions">
+            <button type="submit" value="cancel" class="ev-btn ev-btn-secondary" id="ev-confirm-cancel">Cancel</button>
+            <button type="submit" value="ok" class="ev-btn ev-btn-primary" id="ev-confirm-ok">Confirm</button>
+        </div>
+    </form>
+</dialog>
+<div class="ev-toasts" role="status" aria-live="polite">
+    @if (TempData.Peek("SuccessMessage") is string ok && ok.Length > 0)
+    {
+        TempData.Remove("SuccessMessage");
+        <noscript><div class="ev-alert ev-alert-success"><div class="ev-alert-body">@ok</div></div></noscript>
+        <span hidden data-toast="@ok" data-toast-kind="success"></span>
+    }
+    @if (TempData.Peek("ErrorMessage") is string err && err.Length > 0)
+    {
+        TempData.Remove("ErrorMessage");
+        <noscript><div class="ev-alert ev-alert-error"><div class="ev-alert-body">@err</div></div></noscript>
+        <span hidden data-toast="@err" data-toast-kind="error"></span>
+    }
+</div>

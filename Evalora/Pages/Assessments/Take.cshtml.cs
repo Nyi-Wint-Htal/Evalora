@@ -55,7 +55,8 @@ public class Take : PageModel
 
         Attempt = await _context.TestAttempts
             .AsNoTracking()
-            .Include(a => a.Test)
+            .Include(a => a.Test).ThenInclude(t => t.Subject)
+            .Include(a => a.Test).ThenInclude(t => t.Level)
             .Include(a => a.TeacherAssessment)
             .Include(a => a.Questions)
             .Include(a => a.Answers)

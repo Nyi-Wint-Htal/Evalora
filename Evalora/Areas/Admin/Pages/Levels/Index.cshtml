@@ -1,428 +1,91 @@
 @page
 @model Evalora.Areas.Admin.Pages.Levels.IndexModel
-
 @{
     ViewData["Title"] = "Levels";
-    Layout = "/Pages/Shared/_Layout.cshtml";
+    ViewData["Crumbs"] = new List<Crumb> { new("Command center", Url.Page("/Index")), new("Levels") };
+    var active = Model.Levels.Count(s => s.IsActive);
 }
 
-<div class="ev-page">
+<header class="ev-page-head">
+    <div>
+        <h1>Levels</h1>
+        <p class="ev-page-sub">Levels describe who a question or assessment is for. Inactive levels stay on existing content but cannot be chosen for new content.</p>
+    </div>
+</header>
 
-    <!-- Page heading -->
-    <header class="ev-page-header">
-        <div>
-            <span class="ev-eyebrow">Workspace / Content Management</span>
-            <h1 class="ev-page-title">Learning Levels</h1>
-            <p class="ev-page-description">
-                Organize assessments by learning stage and control
-                which levels are available for use.
-            </p>
-        </div>
-
-        <a asp-area="Admin"
-           asp-page="/Index"
-           class="btn btn-outline-secondary">
-            <svg width="18" height="18"
-                 viewBox="0 0 24 24"
-                 fill="none"
-                 stroke="currentColor"
-                 stroke-width="1.8"
-                 aria-hidden="true">
-                <path d="M19 12H5M12 19l-7-7 7-7"
-                      stroke-linecap="round"
-                      stroke-linejoin="round" />
-            </svg>
-            Dashboard
-        </a>
-    </header>
-
-    <!-- Feedback -->
-    @if (TempData["SuccessMessage"] is string successMessage)
-    {
-        <div class="alert alert-success alert-dismissible fade show mb-4"
-             role="alert">
-            <strong>Success:</strong> @successMessage
-
-            <button type="button"
-                    class="btn-close"
-                    data-bs-dismiss="alert"
-                    aria-label="Dismiss notification"></button>
-        </div>
-    }
-
-    @if (TempData["ErrorMessage"] is string errorMessage)
-    {
-        <div class="alert alert-danger alert-dismissible fade show mb-4"
-             role="alert">
-            <strong>Something went wrong:</strong> @errorMessage
-
-            <button type="button"
-                    class="btn-close"
-                    data-bs-dismiss="alert"
-                    aria-label="Dismiss notification"></button>
-        </div>
-    }
-
-    <!-- Overview -->
-    <section class="ev-section mb-4"
-             aria-labelledby="levels-overview-heading">
-
-        <div class="ev-section-header">
-            <div>
-                <h2 id="levels-overview-heading"
-                    class="ev-section-title">
-                    Level overview
-                </h2>
-
-                <p class="ev-section-description">
-                    Review the learning stages configured in Evalora.
-                </p>
-            </div>
-        </div>
-
-        <div class="row g-3">
-
-            <div class="col-12 col-sm-6 col-xl-4">
-                <div class="dashboard-stat h-100">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="ev-management-icon"
-                             aria-hidden="true">
-                            <svg width="24" height="24"
-                                 viewBox="0 0 24 24"
-                                 fill="none"
-                                 stroke="currentColor"
-                                 stroke-width="1.8">
-                                <circle cx="12" cy="12" r="8.5" />
-                                <circle cx="12" cy="12" r="4.5" />
-                                <circle cx="12" cy="12" r="1" />
-                            </svg>
-                        </div>
-
-                        <div>
-                            <p class="text-muted small mb-1">
-                                Total levels
-                            </p>
-
-                            <div class="stat-value fw-bold fs-3">
-                                @Model.Levels.Count
-                            </div>
-                        </div>
-                    </div>
+<div class="ev-grid ev-grid-main">
+    <section class="ev-card" aria-labelledby="list-title" data-filter-scope="#catalog-list">
+        <div class="ev-card-head ev-toolbar">
+            <h2 id="list-title">All levels <span class="ev-count">@Model.Levels.Count</span></h2>
+            @if (Model.Levels.Count > 6)
+            {
+                <div class="ev-search">
+                    <icon name="search" />
+                    <label for="catalog-search" class="sr-only">Search levels</label>
+                    <input id="catalog-search" type="search" class="ev-input" placeholder="Search" data-filter-text data-global-search autocomplete="off" />
                 </div>
-            </div>
-
-            <div class="col-12 col-sm-6 col-xl-4">
-                <div class="dashboard-stat h-100">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="ev-management-icon"
-                             aria-hidden="true">
-                            <svg width="24" height="24"
-                                 viewBox="0 0 24 24"
-                                 fill="none"
-                                 stroke="currentColor"
-                                 stroke-width="1.8">
-                                <path d="M12 3.5 19.5 6v5.5c0 4.5-3 7.5-7.5 9-4.5-1.5-7.5-4.5-7.5-9V6L12 3.5Z"
-                                      stroke-linejoin="round" />
-                                <path d="m9 12 2 2 4-4"
-                                      stroke-linecap="round"
-                                      stroke-linejoin="round" />
-                            </svg>
-                        </div>
-
-                        <div>
-                            <p class="text-muted small mb-1">
-                                Active levels
-                            </p>
-
-                            <div class="stat-value fw-bold fs-3">
-                                @Model.Levels.Count(l => l.IsActive)
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-12 col-sm-6 col-xl-4">
-                <div class="dashboard-stat h-100">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="ev-management-icon"
-                             aria-hidden="true">
-                            <svg width="24" height="24"
-                                 viewBox="0 0 24 24"
-                                 fill="none"
-                                 stroke="currentColor"
-                                 stroke-width="1.8">
-                                <circle cx="12" cy="12" r="8.5" />
-                                <path d="M8.5 12h7"
-                                      stroke-linecap="round" />
-                            </svg>
-                        </div>
-
-                        <div>
-                            <p class="text-muted small mb-1">
-                                Inactive levels
-                            </p>
-
-                            <div class="stat-value fw-bold fs-3">
-                                @Model.Levels.Count(l => !l.IsActive)
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
+            }
         </div>
+        @if (Model.Levels.Count == 0)
+        {
+            <div class="ev-empty">
+                <span class="ev-empty-art"><icon name="layers" /></span>
+                <h3>No levels yet</h3>
+                <p>Add a level such as “Grade 7” or “Beginner” using the form.</p>
+            </div>
+        }
+        else
+        {
+            <ul class="ev-list" id="catalog-list" data-filter-empty="#catalog-empty">
+                @foreach (var s in Model.Levels)
+                {
+                    <li class="ev-list-item" data-search="@s.Name.ToLowerInvariant() @(s.Description?.ToLowerInvariant())" data-status="@(s.IsActive ? "active" : "inactive")">
+                        <span class="ev-li-icon @(s.IsActive ? "tone-primary" : "")"><icon name="layers" /></span>
+                        <div class="ev-li-main">
+                            <div class="ev-li-title">@s.Name</div>
+                            <div class="ev-li-sub">@(string.IsNullOrWhiteSpace(s.Description) ? "No description" : s.Description)</div>
+                        </div>
+                        <span class="ev-li-end ev-cluster" style="flex-wrap:nowrap">
+                            @if (s.IsActive) { <span class="ev-badge ev-badge-success ev-hide-sm"><span class="dot"></span>Active</span> }
+                            else { <span class="ev-badge ev-badge-neutral ev-hide-sm"><span class="dot"></span>Inactive</span> }
+                            <form method="post" asp-page-handler="ToggleStatus" asp-route-id="@s.Id"
+                                  data-confirm="@(s.IsActive ? $"“{s.Name}” will no longer be available for new questions or assessments. Existing content is not changed." : $"“{s.Name}” will be available for new questions and assessments again.")"
+                                  data-confirm-title="@(s.IsActive ? "Deactivate level?" : "Reactivate level?")"
+                                  data-confirm-action="@(s.IsActive ? "Deactivate" : "Reactivate")"
+                                  data-confirm-tone="@(s.IsActive ? "warning" : "primary")" data-confirm-icon="power">
+                                <button type="submit" class="ev-switch" role="switch" aria-checked="@(s.IsActive ? "true" : "false")" aria-label="@s.Name active">
+                                    <span class="track @(s.IsActive ? "is-on" : "")" aria-hidden="true"></span>
+                                    <span class="ev-only-sm">@(s.IsActive ? "Active" : "Inactive")</span>
+                                </button>
+                            </form>
+                        </span>
+                    </li>
+                }
+            </ul>
+            <div class="ev-empty ev-empty-sm" id="catalog-empty" hidden><h3>No matches</h3></div>
+            <div class="ev-card-foot ev-small ev-muted"><span>@active active · @(Model.Levels.Count - active) inactive</span><span data-filter-count data-filter-noun="shown" hidden></span></div>
+        }
     </section>
 
-    <!-- Main content -->
-    <div class="row g-4 align-items-start">
-
-        <!-- Create level -->
-        <div class="col-12 col-lg-4">
-            <section class="dashboard-card h-100"
-                     aria-labelledby="create-level-heading">
-
-                <div class="card-body p-4">
-
-                    <div class="ev-section-header mb-3">
-                        <div>
-                            <h2 id="create-level-heading"
-                                class="ev-section-title">
-                                Add a learning level
-                            </h2>
-
-                            <p class="ev-section-description">
-                                Create a stage for organizing assessments.
-                            </p>
-                        </div>
-                    </div>
-
-                    <form method="post" asp-page-handler="Create">
-
-                        <div asp-validation-summary="ModelOnly"
-                             class="text-danger small mb-3"
-                             role="alert"></div>
-
-                        <div class="mb-3">
-                            <label asp-for="Input.Name"
-                                   class="form-label fw-semibold">
-                                Level name
-                                <span class="text-danger"
-                                      aria-hidden="true">*</span>
-                            </label>
-
-                            <input asp-for="Input.Name"
-                                   class="form-control"
-                                   placeholder="e.g. Beginner"
-                                   autocomplete="off"
-                                   required />
-
-                            <span asp-validation-for="Input.Name"
-                                  class="text-danger small"></span>
-
-                            <div class="form-text">
-                                Examples: Beginner, Intermediate, Advanced.
-                            </div>
-                        </div>
-
-                        <div class="mb-4">
-                            <label asp-for="Input.Description"
-                                   class="form-label fw-semibold">
-                                Description
-                                <span class="text-muted fw-normal">
-                                    (Optional)
-                                </span>
-                            </label>
-
-                            <textarea asp-for="Input.Description"
-                                      class="form-control"
-                                      rows="4"
-                                      placeholder="Describe the skills or knowledge expected at this level..."></textarea>
-
-                            <span asp-validation-for="Input.Description"
-                                  class="text-danger small"></span>
-
-                            <div class="form-text">
-                                Maximum 500 characters.
-                            </div>
-                        </div>
-
-                        <button type="submit"
-                                class="btn btn-primary w-100">
-                            <svg width="18" height="18"
-                                 viewBox="0 0 24 24"
-                                 fill="none"
-                                 stroke="currentColor"
-                                 stroke-width="2"
-                                 aria-hidden="true">
-                                <path d="M12 5v14M5 12h14"
-                                      stroke-linecap="round" />
-                            </svg>
-                            Create level
-                        </button>
-
-                    </form>
+    <aside>
+        <form method="post" asp-page-handler="Create" class="ev-card ev-sticky-card" novalidate>
+            <div class="ev-card-head"><h2>Add a level</h2></div>
+            <div class="ev-card-body ev-stack">
+                <div asp-validation-summary="ModelOnly" class="ev-validation-summary" role="alert"></div>
+                <div class="ev-field">
+                    <label asp-for="Input.Name" class="ev-label">Name</label>
+                    <input asp-for="Input.Name" class="ev-input" maxlength="100" placeholder="e.g. Grade 7" />
+                    <span asp-validation-for="Input.Name" class="field-validation-error"></span>
                 </div>
-            </section>
-        </div>
-
-        <!-- Level list -->
-        <div class="col-12 col-lg-8">
-            <section class="dashboard-card"
-                     aria-labelledby="level-list-heading">
-
-                <div class="card-body p-0">
-
-                    <div class="p-4 border-bottom">
-                        <div class="d-flex flex-column flex-sm-row
-                                    justify-content-between
-                                    align-items-sm-center gap-2">
-
-                            <div>
-                                <h2 id="level-list-heading"
-                                    class="ev-section-title mb-1">
-                                    All learning levels
-                                </h2>
-
-                                <p class="ev-section-description mb-0">
-                                    Manage the availability of each level.
-                                </p>
-                            </div>
-
-                            <span class="badge rounded-pill text-bg-light border">
-                                @Model.Levels.Count
-                                @(Model.Levels.Count == 1
-                                    ? "level"
-                                    : "levels")
-                            </span>
-                        </div>
-                    </div>
-
-                    @if (Model.Levels.Count == 0)
-                    {
-                        <div class="text-center px-4 py-5">
-                            <div class="ev-management-icon mx-auto mb-3"
-                                 aria-hidden="true">
-                                <svg width="28" height="28"
-                                     viewBox="0 0 24 24"
-                                     fill="none"
-                                     stroke="currentColor"
-                                     stroke-width="1.7">
-                                    <circle cx="12" cy="12" r="8.5" />
-                                    <circle cx="12" cy="12" r="4.5" />
-                                </svg>
-                            </div>
-
-                            <h3 class="h6 fw-bold">
-                                No learning levels yet
-                            </h3>
-
-                            <p class="text-muted mb-0">
-                                Create your first level using the form.
-                                It will appear here once created.
-                            </p>
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="table-responsive">
-                            <table class="table align-middle mb-0">
-                                <thead>
-                                    <tr>
-                                        <th scope="col"
-                                            class="px-4 py-3">
-                                            Learning level
-                                        </th>
-
-                                        <th scope="col"
-                                            class="py-3">
-                                            Status
-                                        </th>
-
-                                        <th scope="col"
-                                            class="text-end px-4 py-3">
-                                            Action
-                                        </th>
-                                    </tr>
-                                </thead>
-
-                                <tbody>
-                                    @foreach (var level in Model.Levels)
-                                    {
-                                        <tr>
-                                            <td class="px-4 py-3">
-                                                <div class="fw-semibold">
-                                                    @level.Name
-                                                </div>
-
-                                                @if (!string.IsNullOrWhiteSpace(level.Description))
-                                                {
-                                                    <div class="small text-muted mt-1">
-                                                        @level.Description
-                                                    </div>
-                                                }
-                                                else
-                                                {
-                                                    <div class="small text-muted mt-1">
-                                                        No description provided
-                                                    </div>
-                                                }
-                                            </td>
-
-                                            <td class="py-3">
-                                                @if (level.IsActive)
-                                                {
-                                                    <span class="badge rounded-pill text-bg-success">
-                                                        Active
-                                                    </span>
-                                                }
-                                                else
-                                                {
-                                                    <span class="badge rounded-pill text-bg-secondary">
-                                                        Inactive
-                                                    </span>
-                                                }
-                                            </td>
-
-                                            <td class="text-end px-4 py-3">
-                                                <form method="post"
-                                                      asp-page-handler="ToggleStatus">
-
-                                                    <input type="hidden"
-                                                           name="id"
-                                                           value="@level.Id" />
-
-                                                    @if (level.IsActive)
-                                                    {
-                                                        <button type="submit"
-                                                                class="btn btn-sm btn-outline-danger"
-                                                                aria-label="Deactivate @level.Name">
-                                                            Deactivate
-                                                        </button>
-                                                    }
-                                                    else
-                                                    {
-                                                        <button type="submit"
-                                                                class="btn btn-sm btn-outline-success"
-                                                                aria-label="Activate @level.Name">
-                                                            Activate
-                                                        </button>
-                                                    }
-
-                                                </form>
-                                            </td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table>
-                        </div>
-                    }
-
+                <div class="ev-field">
+                    <label asp-for="Input.Description" class="ev-label">Description <span class="ev-optional">(optional)</span></label>
+                    <textarea asp-for="Input.Description" class="ev-textarea" rows="3" maxlength="500"></textarea>
+                    <span asp-validation-for="Input.Description" class="field-validation-error"></span>
                 </div>
-            </section>
-        </div>
-
-    </div>
+            </div>
+            <div class="ev-card-foot"><span></span><button type="submit" class="ev-btn ev-btn-primary"><icon name="plus" class="sm" /> Add level</button></div>
+        </form>
+    </aside>
 </div>
 
 @section Scripts {

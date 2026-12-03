@@ -1,84 +1,47 @@
 @page
 @model Evalora.Areas.Admin.Pages.Teachers.CreateModel
-
 @{
-    ViewData["Title"] = "Create Teacher";
-    Layout = "/Pages/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Add teacher";
+    ViewData["Crumbs"] = new List<Crumb> { new("Teachers", Url.Page("/Teachers/Index")), new("Add teacher") };
 }
 
-<div class="container py-5">
-    <div class="mb-4">
-        <h1 class="display-5 fw-bold">Create Teacher</h1>
-        <p class="text-muted">
-            Create a teacher account and give the teacher access to Evalora.
-        </p>
+<header class="ev-page-head">
+    <div>
+        <h1>Add teacher</h1>
+        <p class="ev-page-sub">The teacher signs in with this email and temporary password, then changes it under Account settings.</p>
     </div>
+</header>
 
-    <div class="card shadow-sm">
-        <div class="card-body p-4">
-            <form method="post" asp-area="Admin" asp-page="/Teachers/Create">
-                <div asp-validation-summary="ModelOnly"
-                     class="text-danger mb-3"></div>
-
-                <div class="mb-3">
-                    <label asp-for="Input.FullName"
-                           class="form-label">Full Name</label>
-
-                    <input asp-for="Input.FullName"
-                           class="form-control"
-                           placeholder="Enter teacher's full name" />
-
-                    <span asp-validation-for="Input.FullName"
-                          class="text-danger"></span>
+<form method="post" class="ev-card ev-form-card" novalidate autocomplete="off">
+    <div class="ev-card-body ev-stack-lg">
+        <div asp-validation-summary="ModelOnly" class="ev-validation-summary" role="alert"></div>
+        <div class="ev-form-grid">
+            <div class="ev-field">
+                <label asp-for="Input.FullName" class="ev-label">Full name</label>
+                <input asp-for="Input.FullName" class="ev-input" maxlength="100" autocomplete="off" />
+                <span asp-validation-for="Input.FullName" class="field-validation-error"></span>
+            </div>
+            <div class="ev-field">
+                <label asp-for="Input.Email" class="ev-label">Email</label>
+                <input asp-for="Input.Email" class="ev-input" type="email" autocomplete="off" />
+                <span asp-validation-for="Input.Email" class="field-validation-error"></span>
+            </div>
+            <div class="ev-field span-2">
+                <label asp-for="Input.TemporaryPassword" for="teacher-password" class="ev-label">Temporary password</label>
+                <div class="ev-password" style="max-width:420px">
+                    <input asp-for="Input.TemporaryPassword" id="teacher-password" class="ev-input" autocomplete="new-password" aria-describedby="pw-hint" />
+                    <button type="button" class="ev-icon-btn" data-password-toggle="#teacher-password" aria-controls="teacher-password" aria-pressed="false" aria-label="Show password"><icon name="eye" /></button>
                 </div>
-
-                <div class="mb-3">
-                    <label asp-for="Input.Email"
-                           class="form-label">Email Address</label>
-
-                    <input asp-for="Input.Email"
-                           class="form-control"
-                           placeholder="teacher@example.com"
-                           type="email" />
-
-                    <span asp-validation-for="Input.Email"
-                          class="text-danger"></span>
-                </div>
-
-                <div class="mb-4">
-                    <label asp-for="Input.TemporaryPassword"
-                           class="form-label">Temporary Password</label>
-
-                    <input asp-for="Input.TemporaryPassword"
-                           class="form-control"
-                           type="password"
-                           autocomplete="new-password"
-                           placeholder="Enter a temporary password" />
-
-                    <div class="form-text">
-                        Use at least 8 characters, including uppercase,
-                        lowercase, and a number.
-                    </div>
-
-                    <span asp-validation-for="Input.TemporaryPassword"
-                          class="text-danger"></span>
-                </div>
-
-                <div class="d-flex gap-2">
-                    <button type="submit" class="btn btn-primary">
-                        Create Teacher
-                    </button>
-
-                    <a asp-area="Admin"
-                       asp-page="/Teachers/Index"
-                       class="btn btn-outline-secondary">
-                        Cancel
-                    </a>
-                </div>
-            </form>
+                <span class="ev-hint" id="pw-hint">At least 8 characters with an uppercase letter, a lowercase letter and a number. Share it privately.</span>
+                <span asp-validation-for="Input.TemporaryPassword" class="field-validation-error"></span>
+            </div>
         </div>
     </div>
-</div>
+    <div class="ev-card-foot">
+        <a class="ev-btn ev-btn-ghost" asp-page="/Teachers/Index">Cancel</a>
+        <button type="submit" class="ev-btn ev-btn-primary"><icon name="user-plus" class="sm" /> Create teacher</button>
+    </div>
+</form>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

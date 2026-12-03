@@ -1,33 +1,32 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f6f8fc" />
-
-    <title>@ViewData["Title"] - Evalora</title>
-
-    <link rel="stylesheet"
-          href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-
-    <link rel="stylesheet"
-          href="~/css/site.css"
-          asp-append-version="true" />
-
-    <link rel="stylesheet"
-          href="~/Evalora.styles.css"
-          asp-append-version="true" />
+    <partial name="_Head" />
+    <meta name="robots" content="noindex, nofollow" />
+    @await RenderSectionAsync("Head", required: false)
 </head>
-<body>
-<main id="student-assessment"
-      role="main">
+<body class="ev-student @ViewData["BodyClass"]">
+<a class="ev-skip-link" href="#main">Skip to main content</a>
+<header class="ev-student-head">
+    <div class="in">
+        <span class="ev-student-brand">
+            <img class="ev-logo-light" src="~/brand/evalora-logo-light.svg" height="28" width="118" alt="Evalora" />
+            <img class="ev-logo-dark" src="~/brand/evalora-logo-dark.svg" height="28" width="118" alt="Evalora" />
+            <img class="ev-logo-symbol" src="~/brand/evalora-symbol.svg" height="32" width="32" alt="Evalora" />
+        </span>
+        @await RenderSectionAsync("HeaderCenter", required: false)
+        <div class="ev-push ev-cluster">
+            @await RenderSectionAsync("HeaderActions", required: false)
+            <button type="button" class="ev-icon-btn" data-theme-toggle aria-label="Switch theme">
+                <icon name="moon" class="ev-theme-icon-moon" /><icon name="sun" class="ev-theme-icon-sun" />
+            </button>
+        </div>
+    </div>
+</header>
+<main id="main" class="ev-student-main" tabindex="-1">
     @RenderBody()
 </main>
-
-<script src="~/lib/jquery/dist/jquery.min.js"></script>
-<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-<script src="~/js/site.js" asp-append-version="true"></script>
-
+<partial name="_GlobalUi" />
 @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

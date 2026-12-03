@@ -17,17 +17,40 @@ public class IndexModel : PageModel
         _context = context;
     }
 
-    public IList<Test> Tests { get; private set; } = new List<Test>();
+    public IList<TestRow> Tests { get; private set; } = new List<TestRow>();
 
+    // One projected query: each row carries its related counts as
+    // correlated sub-queries, so there are no per-row lookups.
     public async Task OnGetAsync()
     {
         Tests = await _context.Tests
             .AsNoTracking()
-            .Include(t => t.Subject)
-            .Include(t => t.Level)
             .OrderByDescending(t => t.UpdatedAt)
             .ThenByDescending(t => t.Id)
+            .Select(t => new TestRow(
+                t.Id,
+                t.Title,
+                t.Subject.Name,
+                t.Level.Name,
+                t.IsPublished,
+                t.TimeLimitMinutes,
+                t.UpdatedAt,
+                // Questions each student receives, from the latest version's format rules.
+                t.Versions.OrderByDescending(v => v.VersionNumber)
+                    .Select(v => v.FormatRules.Sum(r => r.QuestionCount))
+                    .FirstOrDefault(),
+                t.TestQuestions.Count(),
+                t.Versions.Count(),
+                t.TestAttempts.Count(a => a.IsCompleted),
+                t.TeacherAssessments.Count()))
             .ToListAsync();
+    }
+
+    public sealed record TestRow(
+        int Id, string Title, string Subject, string Level, bool IsPublished, int? TimeLimitMinutes,
+        DateTime UpdatedAt, int QuestionCount, int LinkedQuestionCount, int VersionCount, int SubmissionCount, int TeacherLinkCount)
+    {
+        public bool CanDelete => VersionCount == 0 && SubmissionCount == 0 && TeacherLinkCount == 0 && LinkedQuestionCount == 0;
     }
 
     public async Task<IActionResult> OnPostDeleteAsync(int id)

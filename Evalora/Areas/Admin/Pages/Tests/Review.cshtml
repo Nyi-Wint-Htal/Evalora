@@ -1,62 +1,115 @@
 @page
 @model Evalora.Areas.Admin.Pages.Tests.Review
-
 @{
-    ViewData["Title"] = "Review Test";
-    Layout = "/Pages/Shared/_Layout.cshtml";
-}
-
-@if (TempData["SuccessMessage"] is string successMessage)
-{
-    <div class="alert alert-success">
-        @successMessage
-    </div>
-}
-
-@if (TempData["ErrorMessage"] is string errorMessage)
-{
-    <div class="alert alert-danger">
-        @errorMessage
-    </div>
+    ViewData["Title"] = "Review & publish";
+    ViewData["Crumbs"] = new List<Crumb> {
+        new("Assessments", Url.Page("/Tests/Index")),
+        new(Model.Test?.Title ?? "Assessment", Model.Test is null ? null : Url.Page("/Tests/Configure", new { id = Model.Test.Id })),
+        new("Review & publish") };
 }
 
 @if (Model.Test != null)
 {
-    @if (Model.Test.IsPublished)
-    {
-        <div class="alert alert-success">
-            This assessment is published.
+    var t = Model.Test;
+    var ready = !t.IsPublished && Model.Version != null && Model.HasRules && Model.HasEnoughQuestions;
+    <header class="ev-page-head">
+        <div>
+            <ol class="ev-steps" aria-label="Assessment setup steps">
+                <li class="is-done">Details</li><li class="sep" aria-hidden="true"></li>
+                <li class="is-done">Questions &amp; time</li><li class="sep" aria-hidden="true"></li>
+                <li aria-current="step">Review &amp; publish</li>
+            </ol>
+            <h1 style="margin-top:16px">@t.Title</h1>
+            <p class="ev-page-sub">@t.Subject.Name · @t.Level.Name@(Model.Version != null ? $" · version {Model.Version.VersionNumber}" : "")</p>
         </div>
+        <div class="ev-page-actions">
+            <a class="ev-btn ev-btn-secondary" asp-page="/Tests/Configure" asp-route-id="@t.Id"><icon name="pencil" class="sm" /> Edit configuration</a>
+            <a class="ev-btn ev-btn-secondary" asp-page="/Tests/Preview" asp-route-id="@t.Id"><icon name="eye" class="sm" /> Preview</a>
+        </div>
+    </header>
+
+    @if (t.IsPublished)
+    {
+        <div class="ev-alert ev-alert-success"><icon name="circle-check" />
+            <div class="ev-alert-body"><span class="ev-alert-title">Published</span><span>Teachers can now add this assessment to their workspace and share it with students.</span></div></div>
     }
     else if (Model.Version == null)
     {
-        <div class="alert alert-warning">
-            Configure this assessment before publishing it.
-        </div>
+        <div class="ev-alert ev-alert-warning"><icon name="triangle-alert" />
+            <div class="ev-alert-body"><span class="ev-alert-title">Not configured yet</span><span>Choose the question formats before publishing. <a asp-page="/Tests/Configure" asp-route-id="@t.Id">Configure now</a></span></div></div>
     }
     else if (!Model.HasRules)
     {
-        <div class="alert alert-warning">
-            Add at least one question format rule before publishing.
-        </div>
+        <div class="ev-alert ev-alert-warning"><icon name="triangle-alert" />
+            <div class="ev-alert-body"><span class="ev-alert-title">No question formats</span><span>Add at least one question format before publishing.</span></div></div>
     }
     else if (!Model.HasEnoughQuestions)
     {
-        <div class="alert alert-warning">
-            There are not enough active questions to satisfy all format rules.
-            Add more questions or reduce the required counts.
-        </div>
+        <div class="ev-alert ev-alert-warning"><icon name="triangle-alert" />
+            <div class="ev-alert-body"><span class="ev-alert-title">Not enough questions</span><span>Some formats ask for more questions than the bank has. Add questions or reduce the counts.</span></div></div>
     }
-    else
-    {
-        <form method="post"
-              asp-page-handler="Publish"
-              asp-route-id="@Model.Test.Id"
-              onsubmit="return confirm('Publish this assessment? Students will receive randomly selected questions from the question bank.');">
 
-            <button type="submit" class="btn btn-success">
-                Publish Assessment
-            </button>
-        </form>
-    }
+    <div class="ev-grid ev-grid-main">
+        <section class="ev-card" aria-labelledby="format-title">
+            <div class="ev-card-head"><h2 id="format-title">Question format</h2></div>
+            @if (!Model.HasRules)
+            {
+                <div class="ev-empty ev-empty-sm">
+                    <span class="ev-empty-art"><icon name="list-checks" /></span>
+                    <h3>No formats configured</h3>
+                    <div class="ev-cluster"><a class="ev-btn ev-btn-primary ev-btn-sm" asp-page="/Tests/Configure" asp-route-id="@t.Id">Configure</a></div>
+                </div>
+            }
+            else
+            {
+                <div class="ev-table-wrap" role="region" aria-labelledby="format-title" tabindex="0">
+                    <table class="ev-table ev-table-stack">
+                        <thead><tr><th scope="col">Format</th><th scope="col" class="num">Questions</th><th scope="col" class="num">Marks each</th><th scope="col" class="num">Available</th><th scope="col">Check</th></tr></thead>
+                        <tbody>
+                            @foreach (var r in Model.FormatRules)
+                            {
+                                var available = Model.AvailableCounts.GetValueOrDefault(r.QuestionType);
+                                var ok = available >= r.QuestionCount;
+                                <tr>
+                                    <td><span class="ev-cluster" style="flex-wrap:nowrap"><icon name="@UiFormat.QuestionTypeIcon(r.QuestionType)" class="sm ev-muted" /><span class="ev-cell-title">@UiFormat.QuestionTypeLabel(r.QuestionType)</span></span></td>
+                                    <td data-label="Questions" class="num">@r.QuestionCount</td>
+                                    <td data-label="Marks each" class="num">@UiFormat.Marks(r.MarksPerQuestion)</td>
+                                    <td data-label="Available" class="num">@available</td>
+                                    <td data-label="Check">
+                                        @if (ok) { <span class="ev-badge ev-badge-success"><icon name="check" /> Enough</span> }
+                                        else { <span class="ev-badge ev-badge-error"><icon name="x" /> Short by @(r.QuestionCount - available)</span> }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <aside class="ev-card" aria-labelledby="summary-title">
+            <div class="ev-card-head"><h2 id="summary-title">Summary</h2></div>
+            <div class="ev-card-body ev-stack">
+                <dl class="ev-dl">
+                    <div><dt>Questions per student</dt><dd>@Model.TotalQuestions</dd></div>
+                    <div><dt>Total marks</dt><dd>@UiFormat.Marks(Model.TotalMarks)</dd></div>
+                    <div><dt>Time limit</dt><dd>@(t.TimeLimitMinutes is int m ? $"{m} minutes" : "No limit")</dd></div>
+                    <div><dt>Status</dt><dd>@(t.IsPublished ? "Published" : "Draft")</dd></div>
+                </dl>
+                @if (ready)
+                {
+                    <form method="post" asp-page-handler="Publish" asp-route-id="@t.Id"
+                          data-confirm="Teachers will be able to share it with students. Each student receives questions drawn at random from the question bank."
+                          data-confirm-title="Publish this assessment?" data-confirm-action="Publish" data-confirm-icon="rocket">
+                        <button type="submit" class="ev-btn ev-btn-primary ev-btn-block"><icon name="rocket" class="sm" /> Publish assessment</button>
+                    </form>
+                }
+                else if (!t.IsPublished)
+                {
+                    <button type="button" class="ev-btn ev-btn-primary ev-btn-block" disabled aria-describedby="publish-why"><icon name="rocket" class="sm" /> Publish assessment</button>
+                    <p class="ev-hint" id="publish-why">Resolve the issues above to publish.</p>
+                }
+            </div>
+        </aside>
+    </div>
 }

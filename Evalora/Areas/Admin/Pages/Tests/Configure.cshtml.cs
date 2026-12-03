@@ -8,7 +8,8 @@ using System.Security.Claims;
 
 namespace Evalora.Areas.Admin.Pages.Tests;
 
-[Authorize(Roles = "Admin,Teacher")]
+// Assessment authoring (create, configure, publish) is Admin-only.
+[Authorize(Roles = "Admin")]
 public class ConfigureModel : PageModel
 {
     private readonly EvaloraDbContext _context;

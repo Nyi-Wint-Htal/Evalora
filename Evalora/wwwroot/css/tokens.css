@@ -1,0 +1,297 @@
+/* =====================================================================
+   Evalora design tokens
+   Primitive palette -> semantic roles (light + dark) -> scales.
+   Components use semantic tokens only (var(--c-...)), never raw hex.
+   Contrast ratios are documented in docs/DESIGN-SYSTEM.md.
+   ===================================================================== */
+
+:root {
+    /* Royal blue */
+    --blue-50: #EEF3FC;
+    --blue-100: #E1E9F9;
+    --blue-200: #C4D4F4;
+    --blue-300: #8EABEA;
+    --blue-400: #6D93E6;
+    --blue-500: #4779D8;
+    --blue-600: #315DAA;
+    --blue-700: #284C8E;
+    --blue-800: #1F3D74;
+    --blue-900: #172C52;
+
+    /* Charcoal / ink */
+    --ink-50: #F7F8FB;
+    --ink-100: #F2F4F8;
+    --ink-150: #E9ECF2;
+    --ink-200: #DCE1EA;
+    --ink-300: #C4CBD8;
+    --ink-400: #A9B0BE;
+    --ink-500: #8E97A8;
+    --ink-600: #5F6779;
+    --ink-700: #4A5263;
+    --ink-800: #343A47;
+    --ink-900: #252A34;
+
+    /* Night (dark theme surfaces) */
+    --night-950: #0E1116;
+    --night-900: #12151B;
+    --night-850: #161A21;
+    --night-800: #1A1E26;
+    --night-750: #222733;
+    --night-700: #2E3441;
+    --night-600: #3B4252;
+
+    /* Chart accents (used with labels; never the only carrier of meaning) */
+    --violet-500: #7A5AF8;
+    --teal-500: #0E9384;
+    --amber-500: #D88A0B;
+    --rose-500: #D6456B;
+}
+
+/* ---------- Light theme (default) ---------- */
+:root,
+[data-theme="light"] {
+    color-scheme: light;
+
+    --c-bg: var(--ink-100);
+    --c-bg-accent: radial-gradient(1200px 520px at 100% -10%, rgba(71, 121, 216, .10), transparent 60%);
+    --c-surface: #FFFFFF;
+    --c-surface-sunken: var(--ink-50);
+    --c-surface-raised: #FFFFFF;
+    --c-elevated: #FFFFFF;
+    --c-overlay: rgba(18, 21, 27, .52);
+
+    --c-text: var(--ink-900);
+    --c-text-2: var(--ink-700);
+    --c-text-muted: var(--ink-600);
+    --c-text-inverse: #FFFFFF;
+
+    --c-border: var(--ink-200);
+    --c-border-strong: var(--ink-300);
+    --c-border-input: #7D8697;           /* form control edges: 3:1 against surfaces (WCAG 1.4.11) */
+
+    --c-primary: var(--blue-600);
+    --c-primary-hover: var(--blue-700);
+    --c-primary-active: var(--blue-800);
+    --c-on-primary: #FFFFFF;
+    --c-primary-subtle: var(--blue-50);
+    --c-primary-subtle-2: var(--blue-100);
+    --c-primary-text: var(--blue-600);
+    --c-accent: var(--blue-500);          /* graphics, large text, focus ring */
+    --c-accent-soft: var(--blue-300);     /* decoration only */
+
+    --c-secondary: var(--ink-900);
+    --c-on-secondary: #FFFFFF;
+
+    --c-hover: rgba(49, 93, 170, .07);
+    --c-selected: var(--blue-50);
+    --c-focus: var(--blue-500);
+
+    --c-disabled-bg: var(--ink-150);
+    --c-disabled-text: var(--ink-500);
+
+    --c-success: #18703F;
+    --c-success-bg: #E7F5EE;
+    --c-success-border: #A9DBBF;
+    --c-warning: #8F5400;
+    --c-warning-bg: #FFF4E0;
+    --c-warning-border: #F2CF8E;
+    --c-error: #B83227;
+    --c-error-bg: #FDECEA;
+    --c-error-border: #F3B7B1;
+    --c-info: #0B6E8A;
+    --c-info-bg: #E5F4F8;
+    --c-info-border: #A6D7E4;
+
+    --chart-1: var(--blue-600);
+    --chart-2: var(--blue-300);
+    --chart-3: var(--teal-500);
+    --chart-4: var(--violet-500);
+    --chart-5: var(--amber-500);
+    --chart-6: var(--rose-500);
+    --chart-track: var(--ink-150);
+
+    --shadow-1: 0 1px 2px rgba(37, 42, 52, .06), 0 1px 1px rgba(37, 42, 52, .04);
+    --shadow-2: 0 4px 12px -2px rgba(37, 42, 52, .08), 0 2px 4px rgba(37, 42, 52, .04);
+    --shadow-3: 0 18px 42px -10px rgba(37, 42, 52, .22), 0 4px 10px rgba(37, 42, 52, .06);
+
+    --sidebar-bg: var(--ink-900);
+    --sidebar-text: #C9CFDA;
+    --sidebar-text-strong: #FFFFFF;
+    --sidebar-muted: #8B94A6;
+    --sidebar-hover: rgba(255, 255, 255, .06);
+    --sidebar-active: rgba(142, 171, 234, .16);
+    --sidebar-border: rgba(255, 255, 255, .08);
+
+    --logo-light-display: inline-block;
+    --logo-dark-display: none;
+}
+
+/* ---------- Dark theme: designed surfaces, not an inversion ---------- */
+[data-theme="dark"] {
+    color-scheme: dark;
+
+    --c-bg: var(--night-900);
+    --c-bg-accent: radial-gradient(1200px 520px at 100% -10%, rgba(142, 171, 234, .08), transparent 60%);
+    --c-surface: var(--night-800);
+    --c-surface-sunken: var(--night-850);
+    --c-surface-raised: var(--night-750);
+    --c-elevated: var(--night-750);
+    --c-overlay: rgba(0, 0, 0, .62);
+
+    --c-text: #E8ECF3;
+    --c-text-2: #B4BCCB;
+    --c-text-muted: #8E97A8;
+    --c-text-inverse: var(--night-900);
+
+    --c-border: var(--night-700);
+    --c-border-strong: var(--night-600);
+    --c-border-input: #717A8C;
+
+    --c-primary: var(--blue-300);         /* light fill + dark text: 8:1 */
+    --c-primary-hover: #A6BEF0;
+    --c-primary-active: #BCCFF5;
+    --c-on-primary: var(--night-900);
+    --c-primary-subtle: rgba(142, 171, 234, .12);
+    --c-primary-subtle-2: rgba(142, 171, 234, .22);
+    --c-primary-text: var(--blue-300);
+    --c-accent: var(--blue-400);
+    --c-accent-soft: rgba(142, 171, 234, .35);
+
+    --c-secondary: #E8ECF3;
+    --c-on-secondary: var(--night-900);
+
+    --c-hover: rgba(142, 171, 234, .08);
+    --c-selected: rgba(142, 171, 234, .14);
+    --c-focus: var(--blue-300);
+
+    --c-disabled-bg: var(--night-750);
+    --c-disabled-text: #6C7486;
+
+    --c-success: #57C98F;
+    --c-success-bg: rgba(87, 201, 143, .12);
+    --c-success-border: rgba(87, 201, 143, .35);
+    --c-warning: #F0B44C;
+    --c-warning-bg: rgba(240, 180, 76, .12);
+    --c-warning-border: rgba(240, 180, 76, .35);
+    --c-error: #F28B80;
+    --c-error-bg: rgba(242, 139, 128, .12);
+    --c-error-border: rgba(242, 139, 128, .35);
+    --c-info: #66C7DB;
+    --c-info-bg: rgba(102, 199, 219, .12);
+    --c-info-border: rgba(102, 199, 219, .35);
+
+    --chart-1: var(--blue-300);
+    --chart-2: var(--blue-500);
+    --chart-3: #3CC7B5;
+    --chart-4: #A592FF;
+    --chart-5: #F0B44C;
+    --chart-6: #F38BA8;
+    --chart-track: var(--night-700);
+
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, .4);
+    --shadow-2: 0 4px 14px -2px rgba(0, 0, 0, .45);
+    --shadow-3: 0 20px 48px -8px rgba(0, 0, 0, .65);
+
+    --sidebar-bg: var(--night-950);
+    --sidebar-text: #A9B1C1;
+    --sidebar-text-strong: #F2F4F8;
+    --sidebar-muted: #8B94A6;
+    --sidebar-hover: rgba(255, 255, 255, .05);
+    --sidebar-active: rgba(142, 171, 234, .14);
+    --sidebar-border: rgba(255, 255, 255, .06);
+
+    --logo-light-display: none;
+    --logo-dark-display: inline-block;
+}
+
+/* ---------- Scales ---------- */
+:root {
+    --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+    --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    --fs-xs: .75rem;
+    --fs-sm: .8125rem;
+    --fs-md: .9375rem;
+    --fs-base: 1rem;
+    --fs-lg: 1.125rem;
+    --fs-xl: 1.375rem;
+    --fs-2xl: 1.75rem;
+    --fs-3xl: 2.25rem;
+
+    --lh-tight: 1.2;
+    --lh-snug: 1.35;
+    --lh-body: 1.55;
+
+    --sp-1: 4px;
+    --sp-2: 8px;
+    --sp-3: 12px;
+    --sp-4: 16px;
+    --sp-5: 20px;
+    --sp-6: 24px;
+    --sp-8: 32px;
+    --sp-10: 40px;
+    --sp-12: 48px;
+    --sp-16: 64px;
+
+    --r-xs: 6px;
+    --r-sm: 8px;
+    --r-md: 12px;
+    --r-lg: 16px;
+    --r-xl: 20px;
+    --r-full: 999px;
+
+    --control-sm: 32px;
+    --control-md: 40px;
+    --control-lg: 48px;
+    --tap-min: 44px;
+
+    --sidebar-w: 264px;
+    --sidebar-w-collapsed: 76px;
+    --header-h: 64px;
+    --content-max: 1280px;
+
+    --ease-out: cubic-bezier(.2, .8, .2, 1);
+    --ease-spring: cubic-bezier(.34, 1.4, .64, 1);
+    --dur-1: 120ms;
+    --dur-2: 200ms;
+    --dur-3: 320ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --dur-1: 0ms;
+        --dur-2: 0ms;
+        --dur-3: 0ms;
+    }
+}
+
+/* ---------- Bootstrap bridge ----------
+   Bootstrap stays loaded for the stock Identity account pages and form
+   validation markup. Its variables follow Evalora's tokens so those pages
+   match both themes. */
+:root,
+[data-theme] {
+    --bs-body-font-family: var(--font-ui);
+    --bs-body-font-size: var(--fs-md);
+    --bs-body-color: var(--c-text);
+    --bs-body-bg: var(--c-bg);
+    --bs-emphasis-color: var(--c-text);
+    --bs-secondary-color: var(--c-text-muted);
+    --bs-tertiary-bg: var(--c-surface-sunken);
+    --bs-border-color: var(--c-border);
+    --bs-link-color: var(--c-primary-text);
+    --bs-link-hover-color: var(--c-primary-hover);
+    --bs-link-color-rgb: 49, 93, 170;
+    --bs-primary: var(--c-primary);
+    --bs-primary-rgb: 49, 93, 170;
+    --bs-focus-ring-color: color-mix(in srgb, var(--c-focus) 35%, transparent);
+    --bs-border-radius: var(--r-sm);
+    --bs-form-invalid-color: var(--c-error);
+    --bs-form-invalid-border-color: var(--c-error);
+}
+
+[data-theme="dark"] {
+    --bs-link-color-rgb: 142, 171, 234;
+    --bs-primary-rgb: 142, 171, 234;
+}

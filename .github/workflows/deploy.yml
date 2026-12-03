@@ -1,12 +1,13 @@
 name: Deploy
 
-# Runs after CI succeeds on main (or manually). Applies database migrations
+# Runs after CI succeeds on the production branch (or manually). Applies database migrations
 # to Supabase first, then asks Render to deploy the same commit.
 on:
   workflow_run:
     workflows: ["CI"]
     types: [completed]
-    branches: [main]
+    # deployment-ready is the repository's default (production) branch.
+    branches: [deployment-ready, main]
   workflow_dispatch:
 
 permissions:
@@ -64,5 +65,13 @@ jobs:
         env:
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
         run: |
-          curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL" > /dev/null
+          # Never echo the hook URL: it contains the deploy key.
+          hook="$(printf '%s' "$RENDER_DEPLOY_HOOK_URL" | tr -d '[:space:]')"
+          case "$hook" in
+            https://api.render.com/deploy/srv-*\?key=*) ;;
+            *)
+              echo "::error::RENDER_DEPLOY_HOOK_URL is missing or not a Render deploy hook URL (expected https://api.render.com/deploy/srv-...?key=...). Re-save the secret from Render > Settings > Deploy Hook."
+              exit 1 ;;
+          esac
+          curl -fsS --retry 3 --retry-delay 5 -X POST "$hook" > /dev/null
           echo "Render deploy requested."

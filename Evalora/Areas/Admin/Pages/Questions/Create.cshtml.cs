@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Evalora.Areas.Admin.Pages.Questions;
 
 [Authorize(Roles = "Admin")]
-public class CreateModel : PageModel
+public class CreateModel : PageModel, Evalora.Ui.IQuestionForm
 {
     private readonly EvaloraDbContext _context;
 
@@ -21,10 +21,12 @@ public class CreateModel : PageModel
     [BindProperty]
     public QuestionInput Input { get; set; } = new();
 
+    Evalora.Ui.IQuestionInput Evalora.Ui.IQuestionForm.Input => Input;
+
     public List<SelectListItem> Subjects { get; private set; } = new();
     public List<SelectListItem> Levels { get; private set; } = new();
 
-    public class QuestionInput
+    public class QuestionInput : Evalora.Ui.IQuestionInput
     {
         public int SubjectId { get; set; }
         public int LevelId { get; set; }

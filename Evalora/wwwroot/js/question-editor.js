@@ -1,0 +1,155 @@
+// Question Create/Edit form behaviour. The form works without this script
+// (every section is visible and posts); with it, only the selected format's
+// section is shown, and correct-answer controls of other formats are
+// disabled so that exactly one correct-answer field is submitted.
+(() => {
+    "use strict";
+    const form = document.querySelector("[data-question-editor]");
+    if (!form) return;
+    const $$ = (sel, ctx = form) => Array.from(ctx.querySelectorAll(sel));
+    const labels = {
+        MultipleChoice: "Multiple choice", MultipleSelect: "Multiple select", TrueFalse: "True / False",
+        FillInTheBlank: "Fill in the blank", Matching: "Matching", SentenceOrdering: "Sentence ordering"
+    };
+
+    const currentType = () => form.querySelector("[data-question-type-choice]:checked")?.value || "MultipleChoice";
+
+    function applyType() {
+        const type = currentType();
+        $$("[data-type-section]").forEach(section => {
+            section.hidden = !section.dataset.typeSection.split(" ").includes(type);
+        });
+        $$("[data-type-only]").forEach(el => { el.hidden = el.dataset.typeOnly !== type; });
+        $$("[data-correct-for]").forEach(input => { input.disabled = input.dataset.correctFor !== type; });
+        updatePreview();
+    }
+
+    // ---- Dynamic rows (matching pairs, ordering items) ----
+    function reindex(container) {
+        $$(".matching-row", container).forEach((row, i) => {
+            const left = row.querySelector(".matching-left");
+            const right = row.querySelector(".matching-right");
+            left.name = "Input.MatchingLeftItems[" + i + "]";
+            right.name = "Input.MatchingRightItems[" + i + "]";
+            left.setAttribute("aria-label", "Item " + (i + 1));
+            right.setAttribute("aria-label", "Matching answer " + (i + 1));
+            row.querySelector(".ev-remove-row")?.setAttribute("aria-label", "Remove pair " + (i + 1));
+        });
+        $$(".ordering-row", container).forEach((row, i) => {
+            const item = row.querySelector(".ordering-item");
+            item.name = "Input.OrderingItems[" + i + "]";
+            item.setAttribute("aria-label", "Item in position " + (i + 1));
+            row.querySelector(".ev-remove-row")?.setAttribute("aria-label", "Remove item " + (i + 1));
+        });
+    }
+
+    form.addEventListener("click", e => {
+        const add = e.target.closest("[data-add-row]");
+        if (add) {
+            const container = form.querySelector(add.dataset.addRow);
+            const template = container?.lastElementChild;
+            if (!template) return;
+            const row = template.cloneNode(true);
+            row.querySelectorAll("input").forEach(i => { i.value = ""; });
+            container.appendChild(row);
+            reindex(container);
+            row.querySelector("input")?.focus();
+            updatePreview();
+            return;
+        }
+        const remove = e.target.closest(".ev-remove-row");
+        if (remove) {
+            const row = remove.closest(".matching-row, .ordering-row");
+            const container = row.parentElement;
+            if (container.children.length <= (parseInt(container.dataset.minRows, 10) || 0)) {
+                if (window.Evalora?.toast) window.Evalora.toast(container.dataset.minMessage, "warning");
+                else alert(container.dataset.minMessage);
+                return;
+            }
+            const next = row.nextElementSibling || row.previousElementSibling;
+            row.remove();
+            reindex(container);
+            next?.querySelector("input")?.focus();
+            updatePreview();
+        }
+    });
+
+    // ---- Live student preview (text only; never marks the correct answer) ----
+    const preview = document.getElementById("questionPreview");
+    const el = (tag, cls, text) => {
+        const n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (text != null) n.textContent = text;
+        return n;
+    };
+    const values = sel => $$(sel).map(i => i.value.trim()).filter(Boolean);
+    const sorted = list => [...list].sort((a, b) => a.localeCompare(b));
+
+    function updatePreview() {
+        if (!preview) return;
+        const type = currentType();
+        preview.querySelector("[data-preview-type]").textContent = labels[type] || type;
+        const text = form.querySelector("[name='Input.Text']")?.value.trim();
+        const q = preview.querySelector("[data-preview-text]");
+        q.textContent = text || "Your question will appear here.";
+        q.classList.toggle("ev-muted", !text);
+        const area = preview.querySelector("[data-preview-answers]");
+        area.replaceChildren();
+        const placeholder = msg => area.append(el("p", "ev-hint", msg));
+
+        if (type === "MultipleChoice" || type === "MultipleSelect" || type === "TrueFalse") {
+            const opts = type === "TrueFalse" ? ["True", "False"] : values("[name^='Input.OptionTexts[']");
+            if (!opts.length) return placeholder("Answer options will appear here.");
+            const wrap = el("div", "ev-options");
+            opts.forEach(o => {
+                const label = el("label", "ev-option");
+                const input = el("input");
+                input.type = type === "MultipleSelect" ? "checkbox" : "radio";
+                input.name = "previewOnly";
+                input.tabIndex = -1;
+                label.append(input, el("span", "", o));
+                wrap.append(label);
+            });
+            area.append(wrap);
+        } else if (type === "FillInTheBlank") {
+            const input = el("input", "ev-input");
+            input.placeholder = "Type your answer";
+            input.tabIndex = -1;
+            input.readOnly = true;
+            area.append(input);
+        } else if (type === "Matching") {
+            const left = values(".matching-left");
+            const right = values(".matching-right");
+            if (!left.length) return placeholder("Matching pairs will appear here.");
+            const wrap = el("div", "ev-match");
+            left.forEach(l => {
+                const row = el("div", "ev-match-row");
+                const sel = el("select", "ev-select");
+                sel.tabIndex = -1;
+                sel.append(el("option", "", "Select an answer"));
+                sorted(right).forEach(r => sel.append(el("option", "", r)));
+                row.append(el("span", "ev-match-left", l), sel);
+                wrap.append(row);
+            });
+            area.append(wrap);
+        } else if (type === "SentenceOrdering") {
+            const items = values(".ordering-item");
+            if (!items.length) return placeholder("Items will appear here, shuffled for each student.");
+            const wrap = el("div", "ev-match");
+            sorted(items).forEach(it => {
+                const row = el("div", "ev-match-row ev-order-row");
+                const sel = el("select", "ev-select");
+                sel.tabIndex = -1;
+                sel.append(el("option", "", "Position"));
+                row.append(el("span", "ev-match-left", it), sel);
+                wrap.append(row);
+            });
+            area.append(wrap);
+        }
+    }
+
+    form.addEventListener("change", e => { if (e.target.matches("[data-question-type-choice]")) applyType(); });
+    let frame = 0;
+    form.addEventListener("input", () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(updatePreview); });
+    applyType();
+})();

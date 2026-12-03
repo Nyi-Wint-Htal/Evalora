@@ -1,440 +1,281 @@
 @page
 @model Evalora.Areas.Admin.Pages.IndexModel
-
 @{
-    ViewData["Title"] = "Admin Dashboard";
-    Layout = "/Pages/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Command center";
+    ViewData["Crumbs"] = new List<Crumb> { new("Command center") };
+    var firstName = Model.AdminName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "there";
+    var hour = DateTime.Now.Hour;
+    var greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+    var trendMax = Math.Max(1, Model.SubmissionTrend.Count == 0 ? 1 : Model.SubmissionTrend.Max(d => d.Count));
+    var trendTotal = Model.SubmissionTrend.Sum(d => d.Count);
+    var typeTotal = Model.QuestionsByType.Sum(t => t.Count);
+    string[] chart = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)", "var(--chart-6)"];
+    var drafts = Model.TestCount - Model.PublishedTestCount;
 }
 
-<div class="ev-page dashboard-page">
+<header class="ev-page-head">
+    <div>
+        <p class="ev-eyebrow"><icon name="sparkles" class="sm" /> @DateTime.Now.ToString("dddd, d MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))</p>
+        <h1>@greeting, @firstName</h1>
+        <p class="ev-page-sub">Here is what is happening across your assessments, question bank and teachers.</p>
+    </div>
+    <div class="ev-page-actions">
+        <a class="ev-btn ev-btn-secondary" asp-page="/Questions/Create"><icon name="plus" class="sm" /> New question</a>
+        <a class="ev-btn ev-btn-primary" asp-page="/Tests/Create"><icon name="file-plus" class="sm" /> New assessment</a>
+    </div>
+</header>
 
-    <!-- Page heading -->
-    <header class="ev-page-header">
-        <div>
-            <span class="ev-eyebrow">Workspace / Administration</span>
-
-            <h1 class="ev-page-title">
-                Admin Dashboard
-            </h1>
-
-            <p class="ev-page-description">
-                Manage your assessment platform, organize learning materials,
-                and keep your question bank up to date.
-            </p>
+<section aria-labelledby="stats-title">
+    <h2 id="stats-title" class="sr-only">Key figures</h2>
+    <div class="ev-grid ev-grid-4">
+        <a class="ev-card ev-card-interactive ev-stat" asp-page="/Questions/Index">
+            <div class="ev-stat-top"><span class="ev-stat-label">Total questions</span><span class="ev-stat-icon"><icon name="library-big" /></span></div>
+            <span class="ev-stat-value">@Model.QuestionCount.ToString("N0")</span>
+            <span class="ev-stat-foot">@Model.ActiveQuestionCount.ToString("N0") active · @((Model.QuestionCount - Model.ActiveQuestionCount).ToString("N0")) inactive</span>
+        </a>
+        <a class="ev-card ev-card-interactive ev-stat" asp-page="/Tests/Index">
+            <div class="ev-stat-top"><span class="ev-stat-label">Total assessments</span><span class="ev-stat-icon tone-info"><icon name="clipboard-list" /></span></div>
+            <span class="ev-stat-value">@Model.TestCount.ToString("N0")</span>
+            <span class="ev-stat-foot">@drafts.ToString("N0") @(drafts == 1 ? "draft" : "drafts") in progress</span>
+        </a>
+        <a class="ev-card ev-card-interactive ev-stat" asp-page="/Tests/Index" asp-route-status="published">
+            <div class="ev-stat-top"><span class="ev-stat-label">Published assessments</span><span class="ev-stat-icon tone-success"><icon name="rocket" /></span></div>
+            <span class="ev-stat-value">@Model.PublishedTestCount.ToString("N0")</span>
+            <span class="ev-stat-foot">@Model.OpenLinkCount.ToString("N0") open student @(Model.OpenLinkCount == 1 ? "link" : "links")</span>
+        </a>
+        <div class="ev-card ev-stat">
+            <div class="ev-stat-top"><span class="ev-stat-label">Total submissions</span><span class="ev-stat-icon tone-warning"><icon name="send" /></span></div>
+            <span class="ev-stat-value">@Model.SubmissionCount.ToString("N0")</span>
+            <span class="ev-stat-foot">@Model.InProgressCount.ToString("N0") in progress now</span>
         </div>
+    </div>
+</section>
 
-        <span class="badge rounded-pill text-bg-primary align-self-start">
-            <svg xmlns="http://www.w3.org/2000/svg"
-                 width="15" height="15"
-                 viewBox="0 0 24 24"
-                 fill="none" stroke="currentColor"
-                 stroke-width="2"
-                 stroke-linecap="round"
-                 stroke-linejoin="round"
-                 aria-hidden="true">
-                <path d="M12 3 19 6v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3z" />
-                <path d="m9 12 2 2 4-4" />
-            </svg>
-            Administrator
-        </span>
-    </header>
-
-    <!-- Welcome panel -->
-    <section class="ev-admin-welcome mb-4"
-             aria-labelledby="welcome-heading">
-
-        <div class="ev-admin-welcome-icon" aria-hidden="true">
-            <svg xmlns="http://www.w3.org/2000/svg"
-                 width="25" height="25"
-                 viewBox="0 0 24 24"
-                 fill="none" stroke="currentColor"
-                 stroke-width="1.8"
-                 stroke-linecap="round"
-                 stroke-linejoin="round">
-                <path d="M12 8v4l2.5 2.5" />
-                <circle cx="12" cy="12" r="9" />
-            </svg>
-        </div>
-
-        <div>
-            <h2 id="welcome-heading">
-                Welcome to Evalora
-            </h2>
-
-            <p>
-                Your administration workspace is ready.
-                Choose a management area below to get started.
-            </p>
-        </div>
-    </section>
-
-    <!-- Platform statistics -->
-    <section class="ev-section dashboard-section"
-             aria-labelledby="overview-heading">
-
-        <div class="ev-section-header">
+<div class="ev-grid ev-grid-main">
+    <section class="ev-card" aria-labelledby="trend-title">
+        <div class="ev-card-head">
             <div>
-                <h2 id="overview-heading" class="ev-section-title">
-                    Platform overview
-                </h2>
-
-                <p class="ev-section-description">
-                    A snapshot of the content currently in your platform.
-                </p>
+                <h2 id="trend-title">Submissions, last 14 days</h2>
+                <p class="ev-meta">@trendTotal.ToString("N0") submitted · average score @UiFormat.Percent(Model.AveragePercentage) across all time</p>
             </div>
         </div>
-
-        <div class="row g-3">
-
-            <!-- Subjects -->
-            <div class="col-6 col-xl-3">
-                <article class="card dashboard-stat h-100">
-                    <div class="card-body">
-                        <div class="d-flex align-items-center
-                                    justify-content-between gap-2">
-
-                            <span class="stat-label">Subjects</span>
-
-                            <span class="dashboard-stat-icon"
-                                  aria-hidden="true">
-                                <svg xmlns="http://www.w3.org/2000/svg"
-                                     width="21" height="21"
-                                     viewBox="0 0 24 24"
-                                     fill="none" stroke="currentColor"
-                                     stroke-width="1.8"
-                                     stroke-linecap="round"
-                                     stroke-linejoin="round">
-                                    <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z" />
-                                    <path d="M4 5.5V21" />
-                                    <path d="M8 7h8M8 11h8" />
-                                </svg>
-                            </span>
+        <div class="ev-card-body">
+            @if (trendTotal == 0)
+            {
+                <div class="ev-empty ev-empty-sm">
+                    <span class="ev-empty-art"><icon name="chart-column" /></span>
+                    <h3>No submissions in the last 14 days</h3>
+                    <p>When students submit assessments, daily totals appear here.</p>
+                </div>
+            }
+            else
+            {
+                <div class="ev-columns ev-columns-14" role="img" aria-label="Daily submissions for the last 14 days">
+                    @foreach (var d in Model.SubmissionTrend)
+                    {
+                        <div class="ev-col" title="@d.Day.ToString("d MMM") — @d.Count">
+                            @if (d.Count > 0) { <span class="v">@d.Count</span> }
+                            <span class="bar @(d.Count == 0 ? "is-zero" : "")" style="height:@((d.Count * 100 / trendMax))%"></span>
                         </div>
-
-                        <p class="stat-value">@Model.SubjectCount</p>
-
-                        <span class="small text-muted">
-                            Learning categories
-                        </span>
-                    </div>
-                </article>
-            </div>
-
-            <!-- Levels -->
-            <div class="col-6 col-xl-3">
-                <article class="card dashboard-stat h-100">
-                    <div class="card-body">
-                        <div class="d-flex align-items-center
-                                    justify-content-between gap-2">
-
-                            <span class="stat-label">Levels</span>
-
-                            <span class="dashboard-stat-icon"
-                                  aria-hidden="true">
-                                <svg xmlns="http://www.w3.org/2000/svg"
-                                     width="21" height="21"
-                                     viewBox="0 0 24 24"
-                                     fill="none" stroke="currentColor"
-                                     stroke-width="1.8"
-                                     stroke-linecap="round"
-                                     stroke-linejoin="round">
-                                    <circle cx="12" cy="12" r="9" />
-                                    <circle cx="12" cy="12" r="5" />
-                                    <circle cx="12" cy="12" r="1" />
-                                </svg>
-                            </span>
-                        </div>
-
-                        <p class="stat-value">@Model.LevelCount</p>
-
-                        <span class="small text-muted">
-                            Learning stages
-                        </span>
-                    </div>
-                </article>
-            </div>
-
-            <!-- Questions -->
-            <div class="col-6 col-xl-3">
-                <article class="card dashboard-stat h-100">
-                    <div class="card-body">
-                        <div class="d-flex align-items-center
-                                    justify-content-between gap-2">
-
-                            <span class="stat-label">Questions</span>
-
-                            <span class="dashboard-stat-icon"
-                                  aria-hidden="true">
-                                <svg xmlns="http://www.w3.org/2000/svg"
-                                     width="21" height="21"
-                                     viewBox="0 0 24 24"
-                                     fill="none" stroke="currentColor"
-                                     stroke-width="1.8"
-                                     stroke-linecap="round"
-                                     stroke-linejoin="round">
-                                    <path d="M8 4h8l4 4v12H4V4z" />
-                                    <path d="M16 4v4h4" />
-                                    <path d="M8 13h8M8 17h6" />
-                                </svg>
-                            </span>
-                        </div>
-
-                        <p class="stat-value">@Model.QuestionCount</p>
-
-                        <span class="small text-muted">
-                            Question bank
-                        </span>
-                    </div>
-                </article>
-            </div>
-
-            <!-- Tests -->
-            <div class="col-6 col-xl-3">
-                <article class="card dashboard-stat h-100">
-                    <div class="card-body">
-                        <div class="d-flex align-items-center
-                                    justify-content-between gap-2">
-
-                            <span class="stat-label">Tests</span>
-
-                            <span class="dashboard-stat-icon"
-                                  aria-hidden="true">
-                                <svg xmlns="http://www.w3.org/2000/svg"
-                                     width="21" height="21"
-                                     viewBox="0 0 24 24"
-                                     fill="none" stroke="currentColor"
-                                     stroke-width="1.8"
-                                     stroke-linecap="round"
-                                     stroke-linejoin="round">
-                                    <rect x="5" y="3" width="14" height="18" rx="2" />
-                                    <path d="M9 3.5h6" />
-                                    <path d="m8 11 1.5 1.5L12 10" />
-                                    <path d="M14 11h2M8 16h8" />
-                                </svg>
-                            </span>
-                        </div>
-
-                        <p class="stat-value">@Model.TestCount</p>
-
-                        <span class="small text-muted">
-                            Assessments
-                        </span>
-                    </div>
-                </article>
-            </div>
-
+                    }
+                </div>
+                <div class="ev-col-labels ev-columns-14" aria-hidden="true">
+                    @foreach (var d in Model.SubmissionTrend)
+                    {
+                        <span>@d.Day.ToString("d/M")</span>
+                    }
+                </div>
+                <table class="sr-only">
+                    <caption>Daily submissions</caption>
+                    <thead><tr><th scope="col">Date</th><th scope="col">Submissions</th></tr></thead>
+                    <tbody>
+                        @foreach (var d in Model.SubmissionTrend)
+                        {
+                            <tr><td>@d.Day.ToString("d MMMM yyyy")</td><td>@d.Count</td></tr>
+                        }
+                    </tbody>
+                </table>
+            }
         </div>
     </section>
 
-    <!-- Management areas -->
-    <section class="ev-section dashboard-section"
-             aria-labelledby="management-heading">
+    <section class="ev-card" aria-labelledby="actions-title">
+        <div class="ev-card-head"><h2 id="actions-title">Quick actions</h2></div>
+        <ul class="ev-list">
+            <li class="ev-list-item ev-li-link">
+                <span class="ev-li-icon tone-primary"><icon name="file-plus" /></span>
+                <div class="ev-li-main"><a class="ev-li-title ev-stretched" asp-page="/Tests/Create">Create an assessment</a><div class="ev-li-sub">Title, subject, level and time limit</div></div>
+                <icon name="chevron-right" class="sm ev-muted" />
+            </li>
+            <li class="ev-list-item ev-li-link">
+                <span class="ev-li-icon tone-primary"><icon name="plus" /></span>
+                <div class="ev-li-main"><a class="ev-li-title ev-stretched" asp-page="/Questions/Create">Add a question</a><div class="ev-li-sub">Six question formats supported</div></div>
+                <icon name="chevron-right" class="sm ev-muted" />
+            </li>
+            <li class="ev-list-item ev-li-link">
+                <span class="ev-li-icon tone-primary"><icon name="user-plus" /></span>
+                <div class="ev-li-main"><a class="ev-li-title ev-stretched" asp-page="/Teachers/Create">Invite a teacher</a><div class="ev-li-sub">@Model.TeacherCount.ToString("N0") @(Model.TeacherCount == 1 ? "teacher" : "teachers") on Evalora</div></div>
+                <icon name="chevron-right" class="sm ev-muted" />
+            </li>
+            <li class="ev-list-item ev-li-link">
+                <span class="ev-li-icon tone-primary"><icon name="book-open" /></span>
+                <div class="ev-li-main"><a class="ev-li-title ev-stretched" asp-page="/Subjects/Index">Subjects and levels</a><div class="ev-li-sub">@Model.SubjectCount subjects · @Model.LevelCount levels</div></div>
+                <icon name="chevron-right" class="sm ev-muted" />
+            </li>
+        </ul>
+    </section>
+</div>
 
-        <div class="ev-section-header">
-            <div>
-                <h2 id="management-heading" class="ev-section-title">
-                    Management
-                </h2>
-
-                <p class="ev-section-description">
-                    Choose an area to manage your platform.
-                </p>
-            </div>
+<div class="ev-grid ev-grid-main">
+    <section class="ev-card" aria-labelledby="recent-sub-title">
+        <div class="ev-card-head">
+            <h2 id="recent-sub-title">Recent submissions</h2>
+            <a class="ev-btn ev-btn-ghost ev-btn-sm" asp-page="/Tests/Index">All assessments <icon name="arrow-right" class="sm" /></a>
         </div>
-
-        <div class="row g-3">
-
-            <!-- Teachers -->
-            <div class="col-12 col-md-6 col-xl-4">
-                <article class="card dashboard-card h-100">
-                    <div class="card-body">
-
-                        <div class="ev-management-icon"
-                             aria-hidden="true">
-                            <svg xmlns="http://www.w3.org/2000/svg"
-                                 width="23" height="23"
-                                 viewBox="0 0 24 24"
-                                 fill="none" stroke="currentColor"
-                                 stroke-width="1.8"
-                                 stroke-linecap="round"
-                                 stroke-linejoin="round">
-                                <circle cx="9" cy="8" r="4" />
-                                <path d="M2 21v-2a7 7 0 0 1 14 0v2" />
-                                <path d="M16 4.5a4 4 0 0 1 0 7.5" />
-                                <path d="M18 14a6 6 0 0 1 4 5v2" />
-                            </svg>
-                        </div>
-
-                        <h3 class="card-title">
-                            Teacher Management
-                        </h3>
-
-                        <p class="card-text">
-                            Manage teacher accounts and control access
-                            to the Evalora platform.
-                        </p>
-
-                        <a href="/Admin/Teachers"
-                           class="btn btn-outline-primary ev-management-action">
-                            Manage teachers
-
-                            <svg xmlns="http://www.w3.org/2000/svg"
-                                 width="16" height="16"
-                                 viewBox="0 0 24 24"
-                                 fill="none" stroke="currentColor"
-                                 stroke-width="2"
-                                 stroke-linecap="round"
-                                 stroke-linejoin="round"
-                                 aria-hidden="true">
-                                <path d="M5 12h14M13 6l6 6-6 6" />
-                            </svg>
-                        </a>
-                    </div>
-                </article>
+        @if (Model.RecentSubmissions.Count == 0)
+        {
+            <div class="ev-empty">
+                <span class="ev-empty-art"><icon name="inbox" /></span>
+                <h3>No submissions yet</h3>
+                <p>Publish an assessment and ask a teacher to share its link with students. Completed attempts will be listed here.</p>
             </div>
-
-            <!-- Subjects and levels -->
-            <div class="col-12 col-md-6 col-xl-4">
-                <article class="card dashboard-card h-100">
-                    <div class="card-body">
-
-                        <div class="ev-management-icon"
-                             aria-hidden="true">
-                            <svg xmlns="http://www.w3.org/2000/svg"
-                                 width="23" height="23"
-                                 viewBox="0 0 24 24"
-                                 fill="none" stroke="currentColor"
-                                 stroke-width="1.8"
-                                 stroke-linecap="round"
-                                 stroke-linejoin="round">
-                                <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z" />
-                                <path d="M4 5.5V21" />
-                                <path d="M8 7h8M8 11h8" />
-                            </svg>
-                        </div>
-
-                        <h3 class="card-title">
-                            Subjects &amp; Levels
-                        </h3>
-
-                        <p class="card-text">
-                            Organize your learning content into subjects
-                            and levels for consistent assessment creation.
-                        </p>
-
-                        <div class="d-flex flex-wrap gap-2 mt-auto">
-                            <a href="/Admin/Subjects"
-                               class="btn btn-outline-primary">
-                                Subjects
-                            </a>
-
-                            <a href="/Admin/Levels"
-                               class="btn btn-outline-primary">
-                                Levels
-                            </a>
-                        </div>
-                    </div>
-                </article>
+        }
+        else
+        {
+            <div class="ev-table-wrap" tabindex="0" role="region" aria-labelledby="recent-sub-title">
+                <table class="ev-table ev-table-stack">
+                    <thead><tr><th scope="col">Student</th><th scope="col">Assessment</th><th scope="col">Teacher</th><th scope="col">Submitted</th><th scope="col" class="num">Score</th></tr></thead>
+                    <tbody>
+                        @foreach (var s in Model.RecentSubmissions)
+                        {
+                            <tr>
+                                <td><span class="ev-cluster" style="flex-wrap:nowrap"><span class="ev-avatar is-soft" aria-hidden="true">@UiFormat.Initials(s.StudentName)</span><span class="ev-cell-title">@s.StudentName</span></span></td>
+                                <td data-label="Assessment"><a asp-page="/Tests/Results" asp-route-id="@s.TestId">@s.TestTitle</a></td>
+                                <td data-label="Teacher">@(s.TeacherName ?? "Direct link")</td>
+                                <td data-label="Submitted" class="ev-nowrap"><time datetime="@s.SubmittedAt.ToString("o")">@UiFormat.Relative(s.SubmittedAt, DateTime.UtcNow)</time></td>
+                                <td data-label="Score" class="num"><strong>@UiFormat.Percent(s.Percentage)</strong></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
             </div>
+        }
+    </section>
 
-            <!-- Question bank -->
-            <div class="col-12 col-md-6 col-xl-4">
-                <article class="card dashboard-card h-100">
-                    <div class="card-body">
-
-                        <div class="ev-management-icon"
-                             aria-hidden="true">
-                            <svg xmlns="http://www.w3.org/2000/svg"
-                                 width="23" height="23"
-                                 viewBox="0 0 24 24"
-                                 fill="none" stroke="currentColor"
-                                 stroke-width="1.8"
-                                 stroke-linecap="round"
-                                 stroke-linejoin="round">
-                                <path d="M8 4h8l4 4v12H4V4z" />
-                                <path d="M16 4v4h4" />
-                                <path d="M8 13h8M8 17h6" />
-                            </svg>
-                        </div>
-
-                        <h3 class="card-title">
-                            Question Bank
-                        </h3>
-
-                        <p class="card-text">
-                            Create and maintain reusable questions
-                            for your official assessments.
-                        </p>
-
-                        <a href="/Admin/Questions"
-                           class="btn btn-outline-primary ev-management-action">
-                            Open question bank
-
-                            <svg xmlns="http://www.w3.org/2000/svg"
-                                 width="16" height="16"
-                                 viewBox="0 0 24 24"
-                                 fill="none" stroke="currentColor"
-                                 stroke-width="2"
-                                 stroke-linecap="round"
-                                 stroke-linejoin="round"
-                                 aria-hidden="true">
-                                <path d="M5 12h14M13 6l6 6-6 6" />
-                            </svg>
-                        </a>
+    <section class="ev-card" aria-labelledby="types-title">
+        <div class="ev-card-head">
+            <h2 id="types-title">Question bank mix</h2>
+            <a class="ev-btn ev-btn-ghost ev-btn-sm" asp-page="/Questions/Index">Open <icon name="arrow-right" class="sm" /></a>
+        </div>
+        <div class="ev-card-body">
+            @if (typeTotal == 0)
+            {
+                <div class="ev-empty ev-empty-sm">
+                    <span class="ev-empty-art"><icon name="library-big" /></span>
+                    <h3>The question bank is empty</h3>
+                    <p>Add questions to start building assessments.</p>
+                    <div class="ev-cluster"><a class="ev-btn ev-btn-primary ev-btn-sm" asp-page="/Questions/Create"><icon name="plus" class="sm" /> Add question</a></div>
+                </div>
+            }
+            else
+            {
+                var acc = 0m;
+                var stops = new List<string>();
+                for (var i = 0; i < Model.QuestionsByType.Count; i++)
+                {
+                    var start = acc;
+                    acc += Model.QuestionsByType[i].Count * 100m / typeTotal;
+                    stops.Add($"{chart[i % chart.Length]} {start:0.##}% {acc:0.##}%");
+                }
+                <div class="ev-donut-wrap">
+                    <div class="ev-donut" style="background:conic-gradient(@string.Join(", ", stops))" role="img" aria-label="@typeTotal questions by type">
+                        <div><strong>@typeTotal</strong><span>questions</span></div>
                     </div>
-                </article>
-            </div>
+                    <ul class="ev-legend">
+                        @for (var i = 0; i < Model.QuestionsByType.Count; i++)
+                        {
+                            var t = Model.QuestionsByType[i];
+                            <li><span class="sw" style="background:@chart[i % chart.Length]"></span>@UiFormat.QuestionTypeLabel(t.Type)<span class="n">@t.Count</span></li>
+                        }
+                    </ul>
+                </div>
+            }
+        </div>
+    </section>
+</div>
 
-            <!-- Test management -->
-            <div class="col-12 col-md-6 col-xl-4">
-                <article class="card dashboard-card h-100">
-                    <div class="card-body">
-
-                        <div class="ev-management-icon"
-                             aria-hidden="true">
-                            <svg xmlns="http://www.w3.org/2000/svg"
-                                 width="23" height="23"
-                                 viewBox="0 0 24 24"
-                                 fill="none" stroke="currentColor"
-                                 stroke-width="1.8"
-                                 stroke-linecap="round"
-                                 stroke-linejoin="round">
-                                <rect x="5" y="3" width="14" height="18" rx="2" />
-                                <path d="M9 3.5h6" />
-                                <path d="m8 11 1.5 1.5L12 10" />
-                                <path d="M14 11h2M8 16h8" />
-                            </svg>
-                        </div>
-
-                        <h3 class="card-title">
-                            Test Management
-                        </h3>
-
-                        <p class="card-text">
-                            Configure assessments, manage question formats,
-                            and publish tests for teachers to use.
-                        </p>
-
-                        <a href="/Admin/Tests"
-                           class="btn btn-outline-primary ev-management-action">
-                            Manage tests
-
-                            <svg xmlns="http://www.w3.org/2000/svg"
-                                 width="16" height="16"
-                                 viewBox="0 0 24 24"
-                                 fill="none" stroke="currentColor"
-                                 stroke-width="2"
-                                 stroke-linecap="round"
-                                 stroke-linejoin="round"
-                                 aria-hidden="true">
-                                <path d="M5 12h14M13 6l6 6-6 6" />
-                            </svg>
-                        </a>
-                    </div>
-                </article>
-            </div>
-
+<div class="ev-grid ev-grid-2">
+    <section class="ev-card" aria-labelledby="top-title">
+        <div class="ev-card-head"><h2 id="top-title">Assessment analytics</h2><span class="ev-meta">Most submitted</span></div>
+        <div class="ev-card-body">
+            @if (Model.TopAssessments.Count == 0)
+            {
+                <div class="ev-empty ev-empty-sm">
+                    <span class="ev-empty-art"><icon name="trending-up" /></span>
+                    <h3>No results to analyse yet</h3>
+                    <p>Average scores per assessment appear after the first submissions.</p>
+                </div>
+            }
+            else
+            {
+                <ul class="ev-bars">
+                    @foreach (var a in Model.TopAssessments)
+                    {
+                        <li class="ev-bar-row ev-bar-row-wide">
+                            <span class="label"><a asp-page="/Tests/Results" asp-route-id="@a.TestId">@a.Title</a><small>@a.Meta · @a.Submissions @(a.Submissions == 1 ? "submission" : "submissions")</small></span>
+                            <span class="ev-bar-track" role="img" aria-label="Average score @UiFormat.Percent(a.Average)"><span class="ev-bar-fill" style="width:@((a.Average ?? 0).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></span></span>
+                            <span class="value">@UiFormat.Percent(a.Average)</span>
+                        </li>
+                    }
+                </ul>
+                <p class="ev-hint" style="margin-top:16px">Bars show the average score of submitted attempts.</p>
+            }
         </div>
     </section>
 
+    <section class="ev-card" aria-labelledby="activity-title">
+        <div class="ev-card-head"><h2 id="activity-title">Recent activity</h2><span class="ev-meta">Content changes</span></div>
+        @if (Model.RecentActivity.Count == 0)
+        {
+            <div class="ev-empty">
+                <span class="ev-empty-art"><icon name="activity" /></span>
+                <h3>Nothing has been created yet</h3>
+                <p>New and updated assessments and questions will show up here.</p>
+            </div>
+        }
+        else
+        {
+            <ul class="ev-list">
+                @foreach (var a in Model.RecentActivity)
+                {
+                    var isTest = a.Kind == "assessment";
+                    var created = (a.UpdatedAt - a.CreatedAt).TotalSeconds < 5;
+                    <li class="ev-list-item">
+                        <span class="ev-li-icon @(isTest ? "tone-primary" : "")"><icon name="@(isTest ? "clipboard-list" : "circle-help")" /></span>
+                        <div class="ev-li-main">
+                            @if (isTest)
+                            {
+                                <a class="ev-li-title" asp-page="/Tests/Configure" asp-route-id="@a.Id">@a.Title</a>
+                            }
+                            else
+                            {
+                                <a class="ev-li-title" asp-page="/Questions/Edit" asp-route-id="@a.Id">@a.Title</a>
+                            }
+                            <div class="ev-li-sub">@(isTest ? "Assessment" : "Question") @(created ? "created" : "updated") · <time datetime="@a.UpdatedAt.ToString("o")">@UiFormat.Relative(a.UpdatedAt, DateTime.UtcNow)</time></div>
+                        </div>
+                        <span class="ev-li-end">
+                            @if (isTest)
+                            {
+                                <span class="ev-badge @(a.Flag ? "ev-badge-success" : "ev-badge-neutral")"><span class="dot"></span>@(a.Flag ? "Published" : "Draft")</span>
+                            }
+                            else if (!a.Flag)
+                            {
+                                <span class="ev-badge ev-badge-neutral">Inactive</span>
+                            }
+                        </span>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
 </div>

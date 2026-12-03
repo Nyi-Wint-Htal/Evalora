@@ -1,0 +1,35 @@
+@model IReadOnlyList<decimal>
+@* Score distribution in four bands, drawn as labelled bars (no chart library). *@
+@{
+    var bands = new (string Label, decimal Min, decimal Max, string Color)[]
+    {
+        ("90–100%", 90m, 101m, "var(--c-success)"),
+        ("70–89%", 70m, 90m, "var(--chart-1)"),
+        ("50–69%", 50m, 70m, "var(--chart-5)"),
+        ("Below 50%", -1m, 50m, "var(--c-error)")
+    };
+    var total = Model.Count;
+}
+@if (total == 0)
+{
+    <div class="ev-empty ev-empty-sm">
+        <span class="ev-empty-art"><icon name="chart-column" /></span>
+        <h3>No scores yet</h3>
+        <p>The distribution appears after the first submission.</p>
+    </div>
+}
+else
+{
+    <ul class="ev-bars">
+        @foreach (var b in bands)
+        {
+            var n = Model.Count(p => p >= b.Min && p < b.Max);
+            var pct = n * 100m / total;
+            <li class="ev-bar-row">
+                <span class="label">@b.Label</span>
+                <span class="ev-bar-track" role="img" aria-label="@n of @total students scored @b.Label"><span class="ev-bar-fill" style="width:@pct.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%;--bar:@b.Color"></span></span>
+                <span class="value">@n</span>
+            </li>
+        }
+    </ul>
+}

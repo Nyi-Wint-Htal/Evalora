@@ -1,0 +1,69 @@
+@{
+    var path = Context.Request.Path.Value ?? "/";
+    bool Active(string prefix, bool exact = false) =>
+        exact ? string.Equals(path.TrimEnd('/'), prefix, StringComparison.OrdinalIgnoreCase)
+              : path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
+    string? Current(bool on) => on ? "page" : null;
+    var isAdmin = User.IsInRole("Admin");
+    var isTeacher = User.IsInRole("Teacher");
+}
+<aside class="ev-sidebar" id="ev-sidebar" aria-label="Main navigation">
+    <div class="ev-between" style="flex-wrap:nowrap">
+        <a class="ev-sb-brand" href="@(isAdmin ? Url.Page("/Index", new { area = "Admin" }) : isTeacher ? Url.Page("/Index", new { area = "Teacher" }) : Url.Content("~/"))" aria-label="Evalora home">
+            <img src="~/brand/evalora-symbol.svg" width="32" height="32" alt="" />
+            <img class="wm" src="~/brand/evalora-wordmark-dark.svg" width="104" height="22" alt="Evalora" />
+        </a>
+        <button type="button" class="ev-icon-btn ev-sb-close" data-drawer-close aria-label="Close navigation"><icon name="x" /></button>
+    </div>
+
+    <nav aria-label="Primary">
+        @if (isAdmin)
+        {
+            <p class="ev-sb-section">Command center</p>
+            <a class="ev-sb-link" aria-current="@Current(Active("/Admin", true))" asp-area="Admin" asp-page="/Index">
+                <icon name="layout-dashboard" /><span class="ev-sb-label">Overview</span>
+            </a>
+            <span class="ev-sb-rule" aria-hidden="true"></span>
+            <p class="ev-sb-section">Content</p>
+            <a class="ev-sb-link" aria-current="@Current(Active("/Admin/Tests"))" asp-area="Admin" asp-page="/Tests/Index">
+                <icon name="clipboard-list" /><span class="ev-sb-label">Assessments</span>
+            </a>
+            <a class="ev-sb-link" aria-current="@Current(Active("/Admin/Questions"))" asp-area="Admin" asp-page="/Questions/Index">
+                <icon name="library-big" /><span class="ev-sb-label">Question bank</span>
+            </a>
+            <a class="ev-sb-link" aria-current="@Current(Active("/Admin/Subjects"))" asp-area="Admin" asp-page="/Subjects/Index">
+                <icon name="book-open" /><span class="ev-sb-label">Subjects</span>
+            </a>
+            <a class="ev-sb-link" aria-current="@Current(Active("/Admin/Levels"))" asp-area="Admin" asp-page="/Levels/Index">
+                <icon name="layers" /><span class="ev-sb-label">Levels</span>
+            </a>
+            <span class="ev-sb-rule" aria-hidden="true"></span>
+            <p class="ev-sb-section">People</p>
+            <a class="ev-sb-link" aria-current="@Current(Active("/Admin/Teachers"))" asp-area="Admin" asp-page="/Teachers/Index">
+                <icon name="users" /><span class="ev-sb-label">Teachers</span>
+            </a>
+        }
+        @if (isTeacher)
+        {
+            <p class="ev-sb-section">Teaching</p>
+            <a class="ev-sb-link" aria-current="@Current(Active("/Teacher", true))" asp-area="Teacher" asp-page="/Index">
+                <icon name="house" /><span class="ev-sb-label">Workspace</span>
+            </a>
+            @if (Active("/Teacher/Results") || Active("/Teacher/AttemptReview"))
+            {
+                <a class="ev-sb-link" aria-current="page" href="@path@Context.Request.QueryString">
+                    <icon name="chart-column" /><span class="ev-sb-label">Results</span>
+                </a>
+            }
+        }
+    </nav>
+
+    <div class="ev-sb-foot">
+        <a class="ev-sb-link" aria-current="@Current(Active("/Identity/Account/Manage"))" asp-area="Identity" asp-page="/Account/Manage/Index">
+            <icon name="settings" /><span class="ev-sb-label">Account settings</span>
+        </a>
+        <button type="button" class="ev-sb-link ev-sb-collapse" data-sidebar-collapse aria-label="Collapse sidebar" aria-expanded="true">
+            <icon name="panel-left-close" class="collapse-close" /><icon name="panel-left-open" class="collapse-open" /><span class="ev-sb-label">Collapse</span>
+        </button>
+    </div>
+</aside>

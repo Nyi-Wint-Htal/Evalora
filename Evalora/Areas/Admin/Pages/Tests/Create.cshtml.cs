@@ -10,7 +10,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Evalora.Areas.Admin.Pages.Tests;
 
-[Authorize(Roles = "Admin,Teacher")]
+// Assessment authoring (create, configure, publish) is Admin-only.
+[Authorize(Roles = "Admin")]
 public class CreateModel : PageModel
 {
     private readonly EvaloraDbContext _context;

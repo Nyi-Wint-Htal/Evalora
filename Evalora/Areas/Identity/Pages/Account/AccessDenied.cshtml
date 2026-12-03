@@ -1,10 +1,18 @@
-﻿@page
+@page
 @model AccessDeniedModel
 @{
     ViewData["Title"] = "Access denied";
+    ViewData["Bootstrap"] = false; // Redesigned page; no Bootstrap markup.
+    Layout = "/Pages/Shared/_AuthLayout.cshtml";
 }
-
-<header>
-    <h1 class="text-danger">@ViewData["Title"]</h1>
-    <p class="text-danger">You do not have access to this resource.</p>
-</header>
+<div class="ev-stack">
+    <span class="ev-dialog-icon tone-danger"><icon name="lock" /></span>
+    <h1>Access denied</h1>
+    <p class="ev-text-2">Your account does not have permission to open this page. If you think this is a mistake, ask an administrator to check your role.</p>
+    <div class="ev-cluster">
+        <a class="ev-btn ev-btn-primary" href="~/">Go to my workspace</a>
+        <form method="post" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Page("/Account/Login", new { area = "Identity" })">
+            <button type="submit" class="ev-btn ev-btn-secondary"><icon name="log-out" class="sm" /> Sign in as someone else</button>
+        </form>
+    </div>
+</div>
