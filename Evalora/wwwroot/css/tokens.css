@@ -67,6 +67,7 @@
 
     --c-border: var(--ink-200);
     --c-border-strong: var(--ink-300);
+    --c-border-input: #7D8697;           /* form control edges: 3:1 against surfaces (WCAG 1.4.11) */
 
     --c-primary: var(--blue-600);
     --c-primary-hover: var(--blue-700);
@@ -144,6 +145,7 @@
 
     --c-border: var(--night-700);
     --c-border-strong: var(--night-600);
+    --c-border-input: #717A8C;
 
     --c-primary: var(--blue-300);         /* light fill + dark text: 8:1 */
     --c-primary-hover: #A6BEF0;
