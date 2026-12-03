@@ -1,0 +1,35 @@
+@using Microsoft.AspNetCore.Identity
+@using Evalora.Models
+@inject SignInManager<ApplicationUser> SignInManager
+
+@{
+    var hasExternalLogins =
+        (await SignInManager.GetExternalAuthenticationSchemesAsync()).Any();
+
+    var activePage = ViewContext.RouteData.Values["page"]?.ToString();
+}
+
+<nav class="nav nav-pills flex-column gap-1">
+    <a class="nav-link @(activePage == "/Account/Manage/Index" ? "active" : "")"
+       asp-page="./Index">
+        Profile
+    </a>
+
+    <a class="nav-link @(activePage == "/Account/Manage/Email" ? "active" : "")"
+       asp-page="./Email">
+        Email
+    </a>
+
+    <a class="nav-link @(activePage == "/Account/Manage/ChangePassword" ? "active" : "")"
+       asp-page="./ChangePassword">
+        Password
+    </a>
+
+    @if (hasExternalLogins)
+    {
+        <a class="nav-link @(activePage == "/Account/Manage/ExternalLogins" ? "active" : "")"
+           asp-page="./ExternalLogins">
+            External logins
+        </a>
+    }
+</nav>

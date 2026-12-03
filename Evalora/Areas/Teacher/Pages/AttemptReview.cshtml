@@ -1,0 +1,126 @@
+@page "{attemptId:int}"
+@model Evalora.Areas.Teacher.Pages.AttemptReviewModel
+
+@{
+    ViewData["Title"] = "Review Student Answers";
+    Layout = "/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="container py-4">
+    @if (User.IsInRole("Admin"))
+    {
+        <a asp-area="Teacher"
+           asp-page="/Results"
+           asp-route-id="@Model.Attempt.TeacherAssessmentId"
+           class="btn btn-outline-secondary btn-sm mb-3">
+            ← Back to Results
+        </a>
+    }
+    else
+    {
+        <a asp-area="Teacher"
+           asp-page="/Results"
+           asp-route-id="@Model.Attempt.TestId"
+           class="btn btn-outline-secondary btn-sm mb-3">
+            ← Back to Results
+        </a>
+    }
+
+    <h1 class="h3 mb-1">Review Student Answers</h1>
+
+    <p class="text-muted">
+        @Model.Attempt.Test.Title
+    </p>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <h2 class="h5">@Model.Attempt.StudentName</h2>
+
+            <p class="mb-1">
+                <strong>Email:</strong>
+                @Model.Attempt.StudentEmail
+            </p>
+
+            <p class="mb-1">
+                <strong>Score:</strong>
+                @((Model.Attempt.Score ?? 0m).ToString("0.##"))
+                /
+                @((Model.Attempt.MaxScore ?? 0m).ToString("0.##"))
+            </p>
+
+            <p class="mb-1">
+                <strong>Submitted:</strong>
+                @(Model.Attempt.SubmittedAt.HasValue
+                    ? Model.Attempt.SubmittedAt.Value.ToLocalTime().ToString(
+                        "dd MMM yyyy, HH:mm",
+                        System.Globalization.CultureInfo.GetCultureInfo("en-GB"))
+                    : "Not submitted")
+            </p>
+
+            <p class="mb-0">
+                <strong>Score-sharing consent:</strong>
+
+                @if (Model.Attempt.ScoreSharingConsent)
+                {
+                    <span class="badge bg-success">Consented</span>
+                }
+                else
+                {
+                    <span class="badge bg-secondary">Not consented</span>
+                }
+            </p>
+        </div>
+    </div>
+
+    <h2 class="h4 mb-3">Questions and Answers</h2>
+
+    @foreach (var question in Model.Questions)
+    {
+        <div class="card shadow-sm mb-3">
+            <div class="card-body">
+
+                <div class="d-flex justify-content-between
+                            align-items-start mb-2">
+                    <h3 class="h6 mb-0">
+                        Question @question.QuestionNumber
+                    </h3>
+
+                    <span class="badge bg-light text-dark">
+                        @question.MarksAwarded.ToString("0.##")
+                        /
+                        @question.MarksAvailable.ToString("0.##")
+                        marks
+                    </span>
+                </div>
+
+                <p class="mb-3">@question.QuestionText</p>
+
+                <p class="text-muted small mb-1">
+                    Type: @question.QuestionType
+                </p>
+
+                <div class="border rounded p-3 mb-2">
+                    <strong>Student's answer</strong>
+                    <p class="mb-0 mt-2"
+                       style="white-space: pre-wrap">@question.Answer</p>
+                </div>
+
+                @if (question.IsCorrect == true)
+                {
+                    <span class="badge bg-success">Correct</span>
+                }
+                else if (question.IsCorrect == false)
+                {
+                    <span class="badge bg-danger">Incorrect</span>
+                }
+                else
+                {
+                    <span class="badge bg-secondary">
+                        Not graded
+                    </span>
+                }
+
+            </div>
+        </div>
+    }
+</div>

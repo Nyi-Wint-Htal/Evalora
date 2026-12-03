@@ -1,0 +1,65 @@
+name: Deploy
+
+# Runs after CI succeeds on main (or manually). Applies database migrations
+# to Supabase first, then asks Render to deploy the same commit.
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    # Add required reviewers to this environment in GitHub settings if you
+    # want a manual approval before each production deployment.
+    environment: production
+    env:
+      DOTNET_NOLOGO: "true"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Build migration bundle
+        env:
+          ConnectionStrings__EvaloraConnection: Host=unused;Database=unused
+        run: |
+          dotnet tool install --global dotnet-ef --version 10.0.15
+          dotnet ef migrations bundle --project Evalora/Evalora.csproj \
+            --self-contained -r linux-x64 -o efbundle --force
+
+      - name: Apply migrations to Supabase
+        env:
+          # Npgsql format, "postgres" role, Supabase session pooler (port 5432).
+          ConnectionStrings__EvaloraConnection: ${{ secrets.SUPABASE_MIGRATOR_CONNECTION }}
+        run: ./efbundle --connection "$ConnectionStrings__EvaloraConnection"
+
+      - name: Enable row-level security on all tables
+        env:
+          # libpq URL format for the same "postgres" role.
+          DATABASE_URL: ${{ secrets.SUPABASE_MIGRATOR_URL }}
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f deploy/supabase-post-migration.sql
+
+      - name: Trigger Render deploy
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL?ref=${{ github.event.workflow_run.head_sha || github.sha }}" > /dev/null
+          echo "Render deploy requested."

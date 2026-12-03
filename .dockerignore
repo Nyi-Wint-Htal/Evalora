@@ -1,0 +1,16 @@
+**/bin/
+**/obj/
+**/.idea/
+**/.vs/
+**/*.user
+**/appsettings.Development.json
+**/appsettings.Local.json
+**/secrets.json
+**/.env
+**/.env.*
+.git/
+.github/
+__MACOSX/
+Evalora.Tests/
+docs/
+*.md

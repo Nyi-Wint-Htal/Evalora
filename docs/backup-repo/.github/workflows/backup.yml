@@ -1,0 +1,65 @@
+name: Database backup
+
+# Copy this file into a separate PRIVATE repository (for example
+# "evalora-backups"). Never run it from the public application repository:
+# workflow artifacts in a public repository can be downloaded by anyone
+# with a GitHub account.
+#
+# Required secrets in the private repository:
+#   SUPABASE_BACKUP_DB_URL  libpq URL for the "postgres" role via the Supabase
+#                           session pooler, e.g.
+#                           postgresql://postgres.<ref>:<password>@<pooler-host>:5432/postgres?sslmode=verify-full&sslrootcert=/certs/supabase-ca.crt
+#   BACKUP_PASSPHRASE       long random passphrase; also store it OUTSIDE GitHub
+#
+# Required file in the private repository: certs/supabase-ca.crt
+
+on:
+  schedule:
+    - cron: "17 19 * * *"   # 02:17 Asia/Bangkok every day
+  workflow_dispatch:
+    inputs:
+      label:
+        description: "Label for this backup (e.g. after-session)"
+        required: false
+        default: manual
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dump the evalora schema (pg_dump 17)
+        env:
+          DB_URL: ${{ secrets.SUPABASE_BACKUP_DB_URL }}
+        run: |
+          mkdir -p out
+          docker run --rm \
+            -e DB_URL \
+            -v "$PWD/certs:/certs:ro" \
+            -v "$PWD/out:/out" \
+            postgres:17 \
+            sh -c 'pg_dump "$DB_URL" --format=custom --schema=evalora --no-owner --no-privileges --file=/out/evalora.dump'
+          ls -l out/evalora.dump
+
+      - name: Encrypt (AES-256, symmetric)
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          stamp="$(date -u +%Y%m%dT%H%M%SZ)-${{ github.event.inputs.label || 'nightly' }}"
+          echo "STAMP=$stamp" >> "$GITHUB_ENV"
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback \
+            --passphrase-fd 0 --symmetric --cipher-algo AES256 \
+            --output "out/evalora-$stamp.dump.gpg" out/evalora.dump
+          shred -u out/evalora.dump
+          sha256sum "out/evalora-$stamp.dump.gpg" > "out/evalora-$stamp.dump.gpg.sha256"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evalora-backup-${{ env.STAMP }}
+          path: out/
+          retention-days: 90
+          if-no-files-found: error

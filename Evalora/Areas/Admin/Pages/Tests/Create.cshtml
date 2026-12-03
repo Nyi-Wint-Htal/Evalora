@@ -1,0 +1,108 @@
+@page
+@model Evalora.Areas.Admin.Pages.Tests.CreateModel
+
+@{
+    ViewData["Title"] = "Create Test";
+    Layout = "/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="container py-4">
+    <div class="mb-4">
+        <h1 class="h3 mb-1">Create Test</h1>
+        <p class="text-muted mb-0">
+            Set up your assessment before selecting questions.
+        </p>
+    </div>
+
+    <form method="post">
+        <div asp-validation-summary="All"
+             class="text-danger mb-3"
+             role="alert"></div>
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white">
+                <strong>Test Details</strong>
+            </div>
+
+            <div class="card-body p-4">
+                <div class="mb-3">
+                    <label asp-for="Input.Title" class="form-label">
+                        Test title
+                    </label>
+                    <input asp-for="Input.Title"
+                           class="form-control"
+                           placeholder="e.g. Beginner English Assessment"
+                           maxlength="200" />
+                    <span asp-validation-for="Input.Title"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Input.Description" class="form-label">
+                        Description <span class="text-muted">(Optional)</span>
+                    </label>
+                    <textarea asp-for="Input.Description"
+                              class="form-control"
+                              rows="3"
+                              maxlength="2000"
+                              placeholder="Describe the purpose of this test..."></textarea>
+                    <span asp-validation-for="Input.Description"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="Input.SubjectId"
+                               class="form-label">
+                            Subject
+                        </label>
+                        <select asp-for="Input.SubjectId"
+                                asp-items="Model.Subjects"
+                                class="form-select">
+                            <option value="0">Select a subject</option>
+                        </select>
+                        <span asp-validation-for="Input.SubjectId"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Input.LevelId"
+                               class="form-label">
+                            Level
+                        </label>
+                        <select asp-for="Input.LevelId"
+                                asp-items="Model.Levels"
+                                class="form-select">
+                            <option value="0">Select a level</option>
+                        </select>
+                        <span asp-validation-for="Input.LevelId"
+                              class="text-danger"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="alert alert-info">
+            <strong>Next step:</strong>
+            After creating the test, we'll configure its question types,
+            generate a draft, and review the questions before publishing.
+            This test will not be published yet.
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+                Create Draft
+            </button>
+
+            <a asp-page="/Tests/Index"
+               asp-area="Admin"
+               class="btn btn-outline-secondary">
+                Cancel
+            </a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
+}

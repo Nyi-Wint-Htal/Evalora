@@ -1,0 +1,553 @@
+@page "/Assessments/Take/{publicId:guid}/{attemptPublicId:guid}"
+@model Evalora.Pages.Assessments.Take
+
+@{
+    ViewData["Title"] = Model.Assessment?.Title ?? "Assessment";
+    Layout = "/Pages/Shared/_StudentLayout.cshtml";
+}
+
+<div class="container py-5" style="max-width: 860px;">
+    @if (Model.AccessDenied)
+    {
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <h1 class="h4 mb-3">This attempt is not open in this browser</h1>
+                <p>
+                    For your security, an assessment can only be continued in the browser
+                    where it was started or last resumed.
+                </p>
+                <p class="mb-4">
+                    To continue here, open the assessment link again and enter the same
+                    email address together with your <strong>resume code</strong>.
+                    If you do not have your resume code, please ask your teacher.
+                </p>
+                <a class="btn btn-primary"
+                   href="@Url.Page("./Start", new { publicId = Model.LinkPublicId })">
+                    Go to the assessment link
+                </a>
+            </div>
+        </div>
+    }
+    else if (Model.Attempt != null)
+    {
+        <h1 class="h3 mb-2">@Model.Assessment?.Title</h1>
+        <p class="text-muted mb-4">Welcome, @Model.Attempt.StudentName.</p>
+
+        @if (!string.IsNullOrEmpty(Model.ResumeCode))
+        {
+            <div class="alert alert-info mb-4" id="resumeCodeNotice">
+                <div class="fw-semibold">
+                    Your resume code:
+                    <span class="font-monospace fs-5 ms-1">@Evalora.Services.AttemptAccessService.FormatResumeCode(Model.ResumeCode)</span>
+                </div>
+                <div class="small">
+                    Write this code down. If your browser closes or you need to switch devices,
+                    open the assessment link again and enter your email and this code to continue.
+                </div>
+            </div>
+        }
+
+        <div class="alert alert-secondary small d-none" id="saveStatus" role="status"></div>
+
+        @if (Model.Attempt.DeadlineAt.HasValue)
+        {
+            <div class="alert alert-primary d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4"
+                 id="assessmentTimer"
+                 data-deadline="@DateTime.SpecifyKind(Model.Attempt.DeadlineAt.Value, DateTimeKind.Utc).ToString("O")">
+                <div>
+                    <div class="fw-semibold">Time remaining</div>
+                    <div class="small" id="timerStatus">Your answers are saved automatically while you work.</div>
+                </div>
+                <div class="fs-3 fw-bold font-monospace"
+                     id="timerDisplay"
+                     role="timer"
+                     aria-live="off">--:--:--</div>
+            </div>
+        }
+
+        <form method="post"
+              asp-page-handler="Submit"
+              asp-route-publicId="@Model.Attempt!.TeacherAssessment!.PublicId"
+              asp-route-attemptPublicId="@Model.Attempt.AttemptPublicId"
+              id="assessmentForm">
+            
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="AutoSubmit" id="autoSubmitFlag" value="false" />
+
+            <div asp-validation-summary="ModelOnly"
+                 class="text-danger mb-3"></div>
+
+            @foreach (var question in Model.Questions)
+            {
+                <div class="card shadow-sm mb-4"
+                     data-question-id="@question.Id"
+                     data-question-type="@question.QuestionType">
+
+                    <div class="card-body">
+                        <div class="text-muted small mb-2">
+                            Question @question.SortOrder · @question.Marks mark(s)
+                        </div>
+
+                        <h2 class="h5 mb-3">@question.QuestionText</h2>
+
+                        <input type="hidden"
+                               class="answer-json"
+                               name="Answers[@question.Id]"
+                               value="@Model.SavedAnswers.GetValueOrDefault(question.Id)"/>
+
+                        @* Multiple Choice *@
+                        @if (question.QuestionType == "MultipleChoice")
+                        {
+                            @foreach (var option in question.Options.OrderBy(o => o.DisplayOrder))
+                            {
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input single-answer"
+                                           type="radio"
+                                           name="mc_@question.Id"
+                                           id="mc_@(question.Id)_@(option.DisplayOrder)"
+                                           value="@option.Text"/>
+
+                                    <label class="form-check-label"
+                                           for="mc_@(question.Id)_@(option.DisplayOrder)">
+                                        @option.Text
+                                    </label>
+                                </div>
+                            }
+                        }
+
+                        @* Multiple Select *@
+                        else if (question.QuestionType == "MultipleSelect")
+                        {
+                            @foreach (var option in question.Options.OrderBy(o => o.DisplayOrder))
+                            {
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input multi-answer"
+                                           type="checkbox"
+                                           id="ms_@(question.Id)_@(option.DisplayOrder)"
+                                           value="@option.Text"/>
+
+                                    <label class="form-check-label"
+                                           for="ms_@(question.Id)_@(option.DisplayOrder)">
+                                        @option.Text
+                                    </label>
+                                </div>
+                            }
+                        }
+
+                        @* True / False *@
+                        else if (question.QuestionType == "TrueFalse")
+                        {
+                            <div class="form-check mb-2">
+                                <input class="form-check-input single-answer"
+                                       type="radio"
+                                       name="tf_@question.Id"
+                                       id="tf_@(question.Id)_true"
+                                       value="True"/>
+
+                                <label class="form-check-label"
+                                       for="tf_@(question.Id)_true">
+                                    True
+                                </label>
+                            </div>
+
+                            <div class="form-check mb-2">
+                                <input class="form-check-input single-answer"
+                                       type="radio"
+                                       name="tf_@question.Id"
+                                       id="tf_@(question.Id)_false"
+                                       value="False"/>
+
+                                <label class="form-check-label"
+                                       for="tf_@(question.Id)_false">
+                                    False
+                                </label>
+                            </div>
+                        }
+
+                        @* Fill in the Blank *@
+                        else if (question.QuestionType == "FillInTheBlank")
+                        {
+                            <input type="text"
+                                   class="form-control single-text-answer"
+                                   placeholder="Type your answer here..."
+                                   autocomplete="off"/>
+                        }
+
+                        @* Matching *@
+                        else if (question.QuestionType == "Matching")
+                        {
+                            <p class="text-muted">
+                                Match each item with the correct answer.
+                            </p>
+
+                            @foreach (var item in question.LeftItems)
+                            {
+                                <div class="row align-items-center mb-3 matching-row"
+                                     data-left="@item">
+
+                                    <div class="col-md-5">
+                                        <span>@item</span>
+                                    </div>
+
+                                    <div class="col-md-7">
+                                        <select class="form-select matching-answer">
+                                            <option value="">-- Select an answer --</option>
+
+                                            @foreach (var rightItem in question.RightItems)
+                                            {
+                                                <option value="@rightItem">@rightItem</option>
+                                            }
+                                        </select>
+                                    </div>
+                                </div>
+                            }
+                        }
+
+                        @* Sentence Ordering *@
+                        else if (question.QuestionType == "SentenceOrdering")
+                        {
+                            <p class="text-muted">
+                                Assign a position to each item, starting with 1.
+                            </p>
+
+                            @for (var i = 0; i < question.Items.Count; i++)
+                            {
+                                <div class="row align-items-center mb-3 ordering-row"
+                                     data-item="@question.Items[i]">
+
+                                    <div class="col">
+                                        <span>@question.Items[i]</span>
+                                    </div>
+
+                                    <div class="col-auto">
+                                        <select class="form-select ordering-position"
+                                                aria-label="Position for item @(i + 1)"
+                                                style="width: 110px;">
+
+                                            <option value="">Position</option>
+
+                                            @for (var position = 1;
+                                                  position <= question.Items.Count;
+                                                  position++)
+                                            {
+                                                <option value="@position">
+                                                    @position
+                                                </option>
+                                            }
+                                        </select>
+                                    </div>
+                                </div>
+                            }
+                        }
+
+                        else
+                        {
+                            <div class="alert alert-warning">
+                                Unsupported question type:
+                                @question.QuestionType
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+
+            <div class="form-check mb-4">
+                <input asp-for="ScoreSharingConsent"
+                       class="form-check-input"
+                       type="checkbox"/>
+
+                <label asp-for="ScoreSharingConsent"
+                       class="form-check-label">
+                    I consent to my score being shared publicly by my teacher.
+                </label>
+            </div>
+
+            <div class="alert alert-warning">
+                Please review your answers before submitting.
+                You may not be able to change them after submission.
+            </div>
+
+            <button type="submit"
+                    class="btn btn-primary btn-lg w-100"
+                    id="submitButton">
+                Submit Assessment
+            </button>
+        </form>
+    }
+</div>
+
+@section Scripts {
+    @if (!Model.AccessDenied && Model.Attempt != null)
+    {
+    <script>
+        (function () {
+            const form = document.getElementById("assessmentForm");
+            if (!form) return;
+
+            const button = document.getElementById("submitButton");
+            const autoSubmitFlag = document.getElementById("autoSubmitFlag");
+            const timer = document.getElementById("assessmentTimer");
+            const timerDisplay = document.getElementById("timerDisplay");
+            const timerStatus = document.getElementById("timerStatus");
+            const saveProgressUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                Url.Page("./Take", "SaveProgress", new {
+                    publicId = Model.Attempt!.TeacherAssessment!.PublicId,
+                    attemptPublicId = Model.Attempt.AttemptPublicId
+                })));
+            const saveStatus = document.getElementById("saveStatus");
+
+            let isAutoSubmitting = false;
+            let saveInProgress = false;
+            let pendingSave = Promise.resolve();
+
+            function restoreAnswers() {
+                for (const card of form.querySelectorAll("[data-question-id]")) {
+                    const type = card.dataset.questionType;
+                    const hidden = card.querySelector(".answer-json");
+                    if (!hidden || !hidden.value) continue;
+
+                    try {
+                        const answer = JSON.parse(hidden.value);
+                        if (type === "MultipleChoice" || type === "TrueFalse") {
+                            const selected = card.querySelectorAll(".single-answer");
+                            selected.forEach(input => input.checked = input.value === answer);
+                        } else if (type === "MultipleSelect" && Array.isArray(answer)) {
+                            const selected = new Set(answer);
+                            card.querySelectorAll(".multi-answer").forEach(input => {
+                                input.checked = selected.has(input.value);
+                            });
+                        } else if (type === "FillInTheBlank" && typeof answer === "string") {
+                            const input = card.querySelector(".single-text-answer");
+                            if (input) input.value = answer;
+                        } else if (type === "Matching" && answer && answer.pairs) {
+                            card.querySelectorAll(".matching-row").forEach(row => {
+                                const select = row.querySelector(".matching-answer");
+                                if (select) select.value = answer.pairs[row.dataset.left] ?? "";
+                            });
+                        } else if (type === "SentenceOrdering" && Array.isArray(answer)) {
+                            const ordered = new Map(answer.map((item, index) => [item, index + 1]));
+                            card.querySelectorAll(".ordering-row").forEach(row => {
+                                const select = row.querySelector(".ordering-position");
+                                if (select) select.value = ordered.get(row.dataset.item) ?? "";
+                            });
+                        }
+                    } catch (_) {
+                        // Ignore a malformed saved answer and allow the student to answer again.
+                    }
+                }
+            }
+
+            function syncAnswers() {
+                for (const card of form.querySelectorAll("[data-question-id]")) {
+                    const type = card.dataset.questionType;
+                    const hidden = card.querySelector(".answer-json");
+                    let answer;
+
+                    switch (type) {
+                        case "MultipleChoice":
+                        case "TrueFalse": {
+                            const selected = card.querySelector(".single-answer:checked");
+                            answer = selected ? selected.value : "";
+                            break;
+                        }
+                        case "MultipleSelect":
+                            answer = Array.from(card.querySelectorAll(".multi-answer:checked"))
+                                .map(input => input.value);
+                            break;
+                        case "FillInTheBlank":
+                            answer = card.querySelector(".single-text-answer")?.value ?? "";
+                            break;
+                        case "Matching": {
+                            const pairs = {};
+                            for (const row of card.querySelectorAll(".matching-row")) {
+                                const right = row.querySelector(".matching-answer").value;
+                                if (right !== "") pairs[row.dataset.left] = right;
+                            }
+                            answer = { pairs };
+                            break;
+                        }
+                        case "SentenceOrdering": {
+                            const rows = Array.from(card.querySelectorAll(".ordering-row"));
+                            const positions = rows.map(row => ({
+                                item: row.dataset.item,
+                                position: Number(row.querySelector(".ordering-position").value)
+                            }));
+                            const selectedPositions = positions
+                                .filter(x => Number.isInteger(x.position) && x.position > 0)
+                                .map(x => x.position);
+                            const complete = positions.every(x => x.position > 0) &&
+                                new Set(selectedPositions).size === positions.length;
+                            answer = complete
+                                ? positions.sort((a, b) => a.position - b.position).map(x => x.item)
+                                : [];
+                            break;
+                        }
+                        default:
+                            answer = "";
+                    }
+                    hidden.value = JSON.stringify(answer);
+                }
+            }
+
+            let autosaveStopped = false;
+
+            function showSaveStatus(message, kind) {
+                if (!saveStatus) return;
+                saveStatus.textContent = message;
+                saveStatus.classList.remove("d-none", "alert-secondary", "alert-warning", "alert-danger");
+                saveStatus.classList.add(kind || "alert-secondary");
+            }
+
+            const sleep = ms => new Promise(resolve => window.setTimeout(resolve, ms));
+
+            // Autosave runs for every assessment (timed and untimed) so
+            // answers survive a closed tab or a server restart.
+            async function saveProgress() {
+                if (!saveProgressUrl || autosaveStopped || saveInProgress || isAutoSubmitting || button.disabled) return;
+                if (timer && Date.now() >= Date.parse(timer.dataset.deadline)) return;
+
+                syncAnswers();
+                saveInProgress = true;
+                pendingSave = (async function () {
+                    try {
+                        // Retry with backoff: the server may be waking up
+                        // (cold start) or the connection may drop briefly.
+                        for (let attempt = 0; attempt < 4; attempt++) {
+                            let response;
+                            try {
+                                response = await fetch(saveProgressUrl, {
+                                    method: "POST",
+                                    body: new FormData(form),
+                                    credentials: "same-origin",
+                                    headers: { "X-Requested-With": "XMLHttpRequest" }
+                                });
+                            } catch (_) {
+                                response = null;
+                            }
+
+                            if (response && response.ok) {
+                                showSaveStatus("All answers saved at " + new Date().toLocaleTimeString() + ".");
+                                return;
+                            }
+                            if (response && response.status === 409) {
+                                autosaveStopped = true;
+                                if (timer) submitAutomatically();
+                                return;
+                            }
+                            if (response && (response.status === 403 || response.status === 404)) {
+                                autosaveStopped = true;
+                                showSaveStatus(
+                                    "This attempt is no longer open in this browser. Your answers can't be saved here. " +
+                                    "Reload the page for instructions.", "alert-danger");
+                                return;
+                            }
+
+                            showSaveStatus("Connection problem — retrying to save your answers…", "alert-warning");
+                            await sleep(2000 * Math.pow(2, attempt));
+                        }
+                        showSaveStatus(
+                            "Your latest answers could not be saved yet. Keep this page open; " +
+                            "they will be sent again shortly and when you submit.", "alert-warning");
+                    } finally {
+                        saveInProgress = false;
+                    }
+                })();
+                await pendingSave;
+            }
+
+            // Restore the most recently autosaved answers after a refresh/resume.
+            restoreAnswers();
+
+            form.addEventListener("input", function () {
+                // Save shortly after the student changes an answer.
+                window.clearTimeout(form._answerSaveTimer);
+                form._answerSaveTimer = window.setTimeout(saveProgress, 1200);
+            });
+            form.addEventListener("change", function () {
+                window.clearTimeout(form._answerSaveTimer);
+                form._answerSaveTimer = window.setTimeout(saveProgress, 1200);
+            });
+
+            function submitAutomatically() {
+                if (isAutoSubmitting) return;
+                isAutoSubmitting = true;
+                autoSubmitFlag.value = "true";
+                if (timer) {
+                    timer.classList.remove("alert-primary", "alert-warning");
+                    timer.classList.add("alert-danger");
+                }
+                if (timerStatus) {
+                    timerStatus.textContent = "Time is up. Submitting your answers automatically...";
+                }
+                (async function () {
+                    await pendingSave;
+                    syncAnswers();
+                    form.requestSubmit();
+                })();
+            }
+
+            form.addEventListener("submit", function (event) {
+                syncAnswers();
+
+                if (!isAutoSubmitting && !confirm("Are you sure you want to submit this assessment?")) {
+                    event.preventDefault();
+                    return;
+                }
+
+                if (button.disabled) {
+                    event.preventDefault();
+                    return;
+                }
+
+                button.disabled = true;
+                button.textContent = isAutoSubmitting ? "Time expired — submitting..." : "Submitting...";
+            });
+
+            if (timer && timerDisplay) {
+                const deadline = Date.parse(timer.dataset.deadline);
+                let warnedFive = false;
+                let warnedOne = false;
+
+                function updateTimer() {
+                    const remainingMs = Math.max(0, deadline - Date.now());
+                    const totalSeconds = Math.ceil(remainingMs / 1000);
+                    const hours = Math.floor(totalSeconds / 3600);
+                    const minutes = Math.floor((totalSeconds % 3600) / 60);
+                    const seconds = totalSeconds % 60;
+
+                    timerDisplay.textContent =
+                        String(hours).padStart(2, "0") + ":" +
+                        String(minutes).padStart(2, "0") + ":" +
+                        String(seconds).padStart(2, "0");
+
+                    if (totalSeconds <= 300 && totalSeconds > 60 && !warnedFive) {
+                        warnedFive = true;
+                        timer.classList.remove("alert-primary");
+                        timer.classList.add("alert-warning");
+                        timerStatus.textContent = "5 minutes or less remaining. Your answers are being saved.";
+                    }
+
+                    if (totalSeconds <= 60 && totalSeconds > 0 && !warnedOne) {
+                        warnedOne = true;
+                        timer.classList.remove("alert-warning");
+                        timer.classList.add("alert-danger");
+                        timerStatus.textContent = "1 minute or less remaining. Please finish your answer.";
+                    }
+
+                    if (remainingMs <= 0 && !isAutoSubmitting) {
+                        // Let an in-flight autosave finish before the final
+                        // submission to avoid racing two writes to the same answers.
+                        submitAutomatically();
+                    }
+                }
+
+                updateTimer();
+                window.setInterval(updateTimer, 1000);
+            }
+
+            // Periodic autosave while the page is open (also for untimed tests).
+            window.setInterval(saveProgress, 15000);
+        })();
+    </script>
+    }
+}

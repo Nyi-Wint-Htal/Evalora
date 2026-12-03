@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DOTNET_NOLOGO: "true"
+      EVALORA_TEST_POSTGRES: Host=localhost;Port=5432;Username=postgres;Password=postgres;Database=postgres
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore
+        run: dotnet restore Evalora.sln
+
+      - name: Build
+        run: dotnet build Evalora.sln --no-restore -c Release
+
+      - name: Check the EF model matches the migrations
+        env:
+          ConnectionStrings__EvaloraConnection: Host=localhost;Database=unused
+        run: |
+          dotnet tool install --global dotnet-ef --version 10.0.15
+          dotnet ef migrations has-pending-model-changes --project Evalora/Evalora.csproj --no-build -c Release
+
+      - name: Test (integration tests against PostgreSQL)
+        run: dotnet test Evalora.sln --no-build -c Release --logger "console;verbosity=normal"
+
+      - name: Docker image builds
+        run: docker build -t evalora:ci .

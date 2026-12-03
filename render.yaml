@@ -1,0 +1,26 @@
+# Render Blueprint for Evalora (free plan).
+# Secrets are entered in the Render dashboard (sync: false), never here.
+services:
+  - type: web
+    name: evalora
+    runtime: docker
+    plan: free
+    region: singapore          # nearest Render region to Thailand; Supabase project in ap-southeast-1
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    autoDeploy: false          # GitHub Actions deploys after migrations succeed
+    healthCheckPath: /healthz
+    envVars:
+      - key: TZ
+        value: Asia/Bangkok
+      - key: ASPNETCORE_FORWARDEDHEADERS_ENABLED
+        value: "false"         # forwarded headers are configured in Program.cs
+      - key: ConnectionStrings__EvaloraConnection
+        sync: false            # app role (evalora_app) via Supabase session pooler
+      # First deployment only. Delete InitialAdmin__Password afterwards.
+      - key: InitialAdmin__Email
+        sync: false
+      - key: InitialAdmin__FullName
+        sync: false
+      - key: InitialAdmin__Password
+        sync: false

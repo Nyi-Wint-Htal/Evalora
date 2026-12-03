@@ -1,0 +1,244 @@
+using System.Threading.RateLimiting;
+using Evalora.Data;
+using Evalora.Models;
+using Evalora.Services;
+using Evalora.Configuration;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// ---------------------------------------------------------------------
+// Logging: structured JSON to stdout in hosted environments (Render
+// captures stdout). Nothing is written to the container filesystem.
+// ---------------------------------------------------------------------
+if (!builder.Environment.IsDevelopment())
+{
+    builder.Logging.ClearProviders();
+    builder.Logging.AddJsonConsole(options =>
+    {
+        options.IncludeScopes = true;
+        options.UseUtcTimestamp = true;
+        options.TimestampFormat = "yyyy-MM-ddTHH:mm:ss.fffZ";
+    });
+}
+
+// ---------------------------------------------------------------------
+// Database (PostgreSQL via Npgsql; Supabase in production)
+// ---------------------------------------------------------------------
+var connectionString = builder.Configuration
+                           .GetConnectionString("EvaloraConnection")
+                       ?? throw new InvalidOperationException(
+                           "Connection string 'EvaloraConnection' was not found. " +
+                           "Set the ConnectionStrings__EvaloraConnection environment variable.");
+
+builder.Services.AddDbContext<EvaloraDbContext>(options =>
+    options.UseNpgsql(connectionString, npgsql =>
+        npgsql.MigrationsHistoryTable(
+            "__EFMigrationsHistory",
+            EvaloraDbContext.Schema)));
+
+builder.Services.Configure<AssessmentOptions>(
+    builder.Configuration.GetSection(AssessmentOptions.SectionName));
+
+builder.Services.AddScoped<AttemptAccessService>();
+builder.Services.AddScoped<AttemptSubmissionService>();
+
+// ---------------------------------------------------------------------
+// Data Protection: keys persisted in PostgreSQL so authentication and
+// antiforgery tokens survive Render restarts, spin-downs and redeploys.
+// ---------------------------------------------------------------------
+builder.Services.AddDataProtection()
+    .SetApplicationName("Evalora")
+    .PersistKeysToDbContext<EvaloraDbContext>();
+
+// ---------------------------------------------------------------------
+// ASP.NET Core Identity
+// ---------------------------------------------------------------------
+builder.Services
+    .AddDefaultIdentity<ApplicationUser>(options =>
+    {
+        options.SignIn.RequireConfirmedAccount = false;
+
+        options.Password.RequiredLength = 8;
+        options.Password.RequireDigit = true;
+        options.Password.RequireUppercase = true;
+        options.Password.RequireLowercase = true;
+        options.Password.RequireNonAlphanumeric = false;
+
+        // Slow down password guessing against Admin/Teacher accounts.
+        options.Lockout.AllowedForNewUsers = true;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+    })
+    .AddRoles<IdentityRole>()
+    .AddEntityFrameworkStores<EvaloraDbContext>();
+
+var cookieSecurePolicy = builder.Environment.IsDevelopment()
+    ? CookieSecurePolicy.SameAsRequest
+    : CookieSecurePolicy.Always;
+
+// Reject authentication cookies belonging to inactive users.
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SecurePolicy = cookieSecurePolicy;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+
+    options.Events.OnValidatePrincipal = async context =>
+    {
+        var userManager = context.HttpContext.RequestServices
+            .GetRequiredService<UserManager<ApplicationUser>>();
+
+        var principal = context.Principal;
+
+        if (principal is null)
+        {
+            context.RejectPrincipal();
+
+            await context.HttpContext.SignOutAsync(
+                IdentityConstants.ApplicationScheme);
+
+            return;
+        }
+
+        var userId = userManager.GetUserId(principal);
+
+        var user = userId is null
+            ? null
+            : await userManager.FindByIdAsync(userId);
+
+        if (user is null || !user.IsActive)
+        {
+            context.RejectPrincipal();
+
+            await context.HttpContext.SignOutAsync(
+                IdentityConstants.ApplicationScheme);
+        }
+    };
+});
+
+builder.Services.AddAntiforgery(options =>
+{
+    options.Cookie.SecurePolicy = cookieSecurePolicy;
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Strict;
+});
+
+// ---------------------------------------------------------------------
+// Reverse proxy: Render terminates TLS and forwards plain HTTP with
+// X-Forwarded-For / X-Forwarded-Proto. Render's proxy addresses are not
+// fixed, so the known-proxy lists are cleared. The app is only reachable
+// through Render's proxy, which overwrites these headers.
+// ---------------------------------------------------------------------
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders =
+        ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
+// ---------------------------------------------------------------------
+// Rate limiting (in memory; Render Free runs a single instance).
+// Only POSTs are limited. Limits are per client IP and deliberately
+// generous because a whole classroom may share one school IP address.
+// ---------------------------------------------------------------------
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.AddPolicy(RateLimitPolicies.StudentStart, context =>
+        HttpMethods.IsPost(context.Request.Method)
+            ? RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = builder.Configuration.GetValue(
+                        "RateLimiting:StudentStartPerMinute", 60),
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0
+                })
+            : RateLimitPartition.GetNoLimiter("get"));
+
+    options.AddPolicy(RateLimitPolicies.Login, context =>
+        HttpMethods.IsPost(context.Request.Method)
+            ? RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = builder.Configuration.GetValue(
+                        "RateLimiting:LoginPerMinute", 10),
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0
+                })
+            : RateLimitPartition.GetNoLimiter("get"));
+});
+
+// ---------------------------------------------------------------------
+// Health checks. /healthz is a cheap liveness check for Render; it does
+// not touch the database. /healthz/ready also checks the database and
+// is intended for manual diagnostics only. Neither is a keep-alive.
+// ---------------------------------------------------------------------
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<EvaloraDbContext>("database", tags: ["ready"]);
+
+// Razor Pages
+builder.Services.AddRazorPages();
+
+var app = builder.Build();
+
+app.UseForwardedHeaders();
+
+await IdentitySeeder.SeedAsync(
+    app.Services,
+    app.Configuration,
+    app.Logger);
+
+// Configure the HTTP request pipeline
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Error");
+    app.UseHsts();
+}
+
+// Render already redirects HTTP to HTTPS at its edge. This is a second
+// line of defence. Health checks are excluded because Render's internal
+// health probe calls the container over plain HTTP.
+app.UseWhen(
+    context => !context.Request.Path.StartsWithSegments("/healthz"),
+    branch => branch.UseHttpsRedirection());
+
+app.UseMiddleware<SecurityHeadersMiddleware>();
+
+app.UseStaticFiles();
+
+app.UseRouting();
+
+app.UseRateLimiter();
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapHealthChecks("/healthz", new HealthCheckOptions
+{
+    Predicate = _ => false
+});
+
+app.MapHealthChecks("/healthz/ready", new HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready")
+});
+
+app.MapStaticAssets();
+app.MapRazorPages()
+    .WithStaticAssets();
+
+app.Run();
+
+// Exposed for integration tests (WebApplicationFactory<Program>).
+public partial class Program;

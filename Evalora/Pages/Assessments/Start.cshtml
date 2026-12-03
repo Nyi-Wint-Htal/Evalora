@@ -1,0 +1,126 @@
+@page "/Assessments/Start/{publicId:guid}"
+@model Evalora.Pages.Assessments.StartModel
+
+@{
+    ViewData["Title"] = "Start Assessment";
+    Layout = "/Pages/Shared/_StudentLayout.cshtml";
+}
+
+<div class="container py-5" style="max-width: 720px;">
+    @if (Model.Assessment != null)
+    {
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4 p-md-5">
+                <h1 class="h3 mb-3">@Model.Assessment.Title</h1>
+
+                @if (!string.IsNullOrWhiteSpace(Model.Assessment.Description))
+                {
+                    <p class="text-muted mb-4">
+                        @Model.Assessment.Description
+                    </p>
+                }
+
+                <div class="mb-4">
+                    <div class="mb-2">
+                        <strong>Subject:</strong>
+                        @Model.Assessment.Subject.Name
+                    </div>
+
+                    <div>
+                        <strong>Level:</strong>
+                        @Model.Assessment.Level.Name
+                    </div>
+                </div>
+
+                <hr class="my-4" />
+
+                @if (Model.IsClosed)
+                {
+                    <div class="alert alert-secondary mb-0">
+                        This assessment link is currently closed. Please contact your teacher.
+                    </div>
+                }
+                else
+                {
+                <h2 class="h5 mb-3">Student Information</h2>
+
+                <p class="small text-muted">
+                    The first page load can take up to a minute if the service has been idle.
+                </p>
+
+                <form method="post">
+                    <input type="hidden"
+                            name="publicId"
+                            value="@Model.TeacherAssessment!.PublicId" />
+
+                    <div asp-validation-summary="ModelOnly"
+                         class="text-danger mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Input.StudentName"
+                               class="form-label">
+                            Full Name
+                        </label>
+
+                        <input asp-for="Input.StudentName"
+                               class="form-control"
+                               placeholder="Enter your full name"
+                               autocomplete="name" />
+
+                        <span asp-validation-for="Input.StudentName"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Input.StudentEmail"
+                               class="form-label">
+                            Email Address
+                        </label>
+
+                        <input asp-for="Input.StudentEmail"
+                               type="email"
+                               class="form-control"
+                               placeholder="Enter your email address"
+                               autocomplete="email" />
+
+                        <span asp-validation-for="Input.StudentEmail"
+                              class="text-danger"></span>
+                    </div>
+
+                    @if (Model.ResumeCodeRequired)
+                    {
+                        <div class="mb-4">
+                            <label asp-for="Input.ResumeCode" class="form-label">
+                                Resume Code
+                            </label>
+
+                            <input asp-for="Input.ResumeCode"
+                                   class="form-control font-monospace text-uppercase"
+                                   placeholder="XXXX-XXXX"
+                                   autocomplete="off"
+                                   maxlength="12" />
+
+                            <div class="form-text">
+                                This code was shown at the top of your assessment when you started it.
+                                If you don't have it, ask your teacher for a new code.
+                            </div>
+
+                            <span asp-validation-for="Input.ResumeCode"
+                                  class="text-danger"></span>
+                        </div>
+                    }
+
+                    <button type="submit"
+                            class="btn btn-primary w-100">
+                        Continue to Assessment
+                    </button>
+                </form>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

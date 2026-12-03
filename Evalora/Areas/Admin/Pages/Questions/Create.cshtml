@@ -1,0 +1,771 @@
+@page
+@model Evalora.Areas.Admin.Pages.Questions.CreateModel
+
+@{
+    ViewData["Title"] = "Create Question";
+    Layout = "/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="container py-4 question-editor-page">
+
+    <header class="ev-page-header question-editor-header">
+        <div>
+            <span class="ev-eyebrow">Workspace / Content management / Questions</span>
+            <h1 class="ev-page-title">Create Question</h1>
+            <p class="ev-page-description">
+                Build a reusable question for your assessment library.
+                Configure the answer format and preview how students will see it.
+            </p>
+        </div>
+
+        <a asp-area="Admin"
+           asp-page="/Questions/Index"
+           class="btn btn-outline-secondary question-back-button">
+            <svg width="17" height="17"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.8"
+                 aria-hidden="true">
+                <path d="m15 18-6-6 6-6" />
+                <path d="M9 12h12" />
+            </svg>
+            Back to Question Bank
+        </a>
+    </header>
+
+    <!-- Live student preview -->
+    <section class="card question-preview-card mb-4" id="questionPreview"
+             aria-labelledby="question-preview-heading">
+        <div class="card-header">
+            <div>
+                <span class="ev-eyebrow">Live preview</span>
+                <h2 id="question-preview-heading" class="mb-0 mt-1">Student view</h2>
+            </div>
+            <span id="previewType" class="badge rounded-pill">Multiple Choice</span>
+        </div>
+        <div class="card-body">
+            <p class="text-muted small mb-2">QUESTION</p>
+            <div id="previewQuestion" class="mb-4">Your question will appear here.</div>
+            <div id="previewAnswerArea" aria-live="polite">
+                <p class="text-muted">Your answer options will appear here.</p>
+            </div>
+            <p class="text-muted small mt-4 mb-0">
+                This is a preview only. Students will see the published question without the editing controls.
+            </p>
+        </div>
+    </section>
+
+    <div class="card question-editor-form-card">
+        <div class="card-body p-4">
+            <form method="post">
+                <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="Input.SubjectId" class="form-label">Subject</label>
+                        <select asp-for="Input.SubjectId" asp-items="Model.Subjects" class="form-select">
+                            <option value="">Select a subject</option>
+                        </select>
+                        <span asp-validation-for="Input.SubjectId" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Input.LevelId" class="form-label">Level</label>
+                        <select asp-for="Input.LevelId" asp-items="Model.Levels" class="form-select">
+                            <option value="">Select a level</option>
+                        </select>
+                        <span asp-validation-for="Input.LevelId" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-12">
+                        <label asp-for="Input.Text" class="form-label">Question Text</label>
+                        <textarea asp-for="Input.Text" class="form-control" rows="3"
+                                  required placeholder="Enter your question..."></textarea>
+                        <span asp-validation-for="Input.Text" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Input.QuestionType" class="form-label">Question Type</label>
+                        <select asp-for="Input.QuestionType" class="form-select" id="questionType">
+                            <option value="MultipleChoice">Multiple Choice</option>
+                            <option value="MultipleSelect">Multiple Select</option>
+                            <option value="TrueFalse">True / False</option>
+                            <option value="Matching">Matching</option>
+                            <option value="SentenceOrdering">Sentence Ordering</option>
+                            <option value="FillInTheBlank">Fill in the Blank</option>
+                        </select>
+                        <span asp-validation-for="Input.QuestionType" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6 d-flex align-items-end">
+                        <div class="form-check mb-2">
+                            <input asp-for="Input.IsActive" class="form-check-input" />
+                            <label asp-for="Input.IsActive" class="form-check-label">Active question</label>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="my-4" />
+
+                <!-- Multiple Choice and Multiple Select -->
+                <div id="optionsSection">
+                    <h2 class="question-editor-section-title">Answer Options</h2>
+                    <p class="text-muted small">
+                        Enter at least two options.
+                    </p>
+
+                    @for (var i = 0; i < Model.Input.OptionTexts.Count; i++)
+                    {
+                    <div class="mb-3">
+                        <label class="form-label">Option @(i + 1)</label>
+                        <input asp-for="Input.OptionTexts[i]" class="form-control"
+                               placeholder="Enter option @(i + 1)" />
+                    </div>
+                    }
+
+                    <div id="singleCorrectSection" class="mb-3">
+                        <label asp-for="Input.CorrectOptionIndex" class="form-label">Correct Answer</label>
+                        <select asp-for="Input.CorrectOptionIndex" class="form-select">
+                            <option value="">Select the correct option</option>
+                            <option value="0">Option 1</option>
+                            <option value="1">Option 2</option>
+                            <option value="2">Option 3</option>
+                            <option value="3">Option 4</option>
+                        </select>
+                    </div>
+
+                    <div id="multipleCorrectSection" class="mb-3 d-none">
+                        <label class="form-label">Correct Answers</label>
+                        <p class="text-muted small">Select every option that is correct.</p>
+
+                        @for (var i = 0; i < Model.Input.OptionTexts.Count; i++)
+                        {
+                        <div class="form-check mb-2">
+                            <input type="checkbox"
+                                   class="form-check-input"
+                                   name="Input.CorrectOptionIndices"
+                                   value="@i"
+                                   id="correctOption_@i"
+                                   @(Model.Input.CorrectOptionIndices.Contains(i) ? "checked" : "") />
+                            <label class="form-check-label" for="correctOption_@i">
+                                Option @(i + 1)
+                            </label>
+                        </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- True / False -->
+                <div id="trueFalseSection" class="mb-3">
+                    <label class="form-label fw-semibold">Correct Answer</label>
+                    
+                    <div class="form-check">
+                        <input class="form-check-input"
+                               type="radio"
+                               asp-for="Input.CorrectOptionIndex"
+                               value="0"
+                               id="correctTrue" />
+                        <label class="form-check-label" for="correctTrue">True</label>
+                    </div>
+
+                    <div class="form-check">
+                        <input class="form-check-input"
+                               type="radio"
+                               asp-for="Input.CorrectOptionIndex"
+                               value="1"
+                               id="correctFalse" />
+                        <label class="form-check-label" for="correctFalse">False</label>
+                    </div>
+                </div>
+                <!-- Fill in the Blank -->
+                <div id="acceptedAnswersSection" class="d-none">
+                    <h2 class="question-editor-section-title">Accepted Answers</h2>
+                    <p class="text-muted small">
+                        Enter alternative answers that should all be marked correct.
+                    </p>
+
+                    @for (var i = 0; i < Model.Input.AcceptedAnswers.Count; i++)
+                    {
+                    <div class="mb-3">
+                        <label class="form-label">Accepted Answer @(i + 1)</label>
+                        <input asp-for="Input.AcceptedAnswers[i]" class="form-control"
+                               placeholder="Enter an accepted answer" />
+                    </div>
+                    }
+                </div>
+
+                <!-- Matching -->
+                <div id="matchingSection" class="d-none">
+                    <h2 class="question-editor-section-title">Matching Pairs</h2>
+                    <p class="text-muted small">
+                        Enter each correct pair. Students will match the left item with the corresponding right item.
+                    </p>
+
+                    <div id="matchingRows">
+                        @for (var i = 0; i < Model.Input.MatchingLeftItems.Count; i++)
+                        {
+                            <div class="row g-2 mb-3 matching-row">
+                                <div class="col-md-5">
+                                    <label class="form-label">Left item</label>
+                                    <input name="Input.MatchingLeftItems[@i]"
+                                           value="@Model.Input.MatchingLeftItems[i]"
+                                           class="form-control matching-left"
+                                           placeholder="Enter left item"
+                                           maxlength="500" />
+                                </div>
+
+                                <div class="col-md-5">
+                                    <label class="form-label">Matching answer</label>
+                                    <input name="Input.MatchingRightItems[@i]"
+                                           value="@Model.Input.MatchingRightItems[i]"
+                                           class="form-control matching-right"
+                                           placeholder="Enter matching answer"
+                                           maxlength="500" />
+                                </div>
+
+                                <div class="col-md-2 d-flex align-items-end">
+                                    <button type="button"
+                                            class="btn btn-outline-danger remove-matching-row w-100">
+                                        Remove
+                                    </button>
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    <button type="button" id="addMatchingRow" class="btn btn-outline-primary btn-sm">
+                        + Add Pair
+                    </button>
+                </div>
+                <!-- Sentence Ordering -->
+                <div id="orderingSection" class="d-none">
+                    <h2 class="question-editor-section-title">Correct Sentence Order</h2>
+                    <p class="text-muted small">
+                        Enter each item in the correct order. Students will receive these items in a shuffled order later.
+                    </p>
+
+                    <div id="orderingRows">
+                        @for (var i = 0; i < Model.Input.OrderingItems.Count; i++)
+                        {
+                            <div class="row g-2 mb-3 ordering-row">
+                                <div class="col-md-10">
+                                    <label class="form-label">Item</label>
+                                    <input name="Input.OrderingItems[@i]"
+                                           value="@Model.Input.OrderingItems[i]"
+                                           class="form-control ordering-item"
+                                           placeholder="Enter an item"
+                                           maxlength="500" />
+                                </div>
+
+                                <div class="col-md-2 d-flex align-items-end">
+                                    <button type="button"
+                                            class="btn btn-outline-danger remove-ordering-row w-100">
+                                        Remove
+                                    </button>
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    <button type="button" id="addOrderingRow" class="btn btn-outline-primary btn-sm">
+                        + Add Item
+                    </button>
+                </div>
+                <hr class="my-4" />
+
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-primary"
+                            disabled="@(Model.Subjects.Count == 0 || Model.Levels.Count == 0)">
+                        Save Question
+                    </button>
+                    <a href="/Admin/Questions" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<partial name="_ValidationScriptsPartial" />
+
+<script>
+    const questionType = document.getElementById("questionType");
+
+    const optionsSection = document.getElementById("optionsSection");
+    const singleCorrectSection = document.getElementById("singleCorrectSection");
+    const multipleCorrectSection = document.getElementById("multipleCorrectSection");
+    const trueFalseSection = document.getElementById("trueFalseSection");
+    const acceptedAnswersSection = document.getElementById("acceptedAnswersSection");
+    const matchingSection = document.getElementById("matchingSection");
+    const orderingSection = document.getElementById("orderingSection");
+
+    function updateQuestionTypeFields() {
+        const type = questionType.value;
+
+        optionsSection.classList.toggle(
+            "d-none",
+            !["MultipleChoice", "MultipleSelect"].includes(type)
+        );
+
+        singleCorrectSection.classList.toggle(
+            "d-none",
+            type !== "MultipleChoice"
+        );
+
+        multipleCorrectSection.classList.toggle(
+            "d-none",
+            type !== "MultipleSelect"
+        );
+
+        trueFalseSection.classList.toggle(
+            "d-none",
+            type !== "TrueFalse"
+        );
+
+        acceptedAnswersSection.classList.toggle(
+            "d-none",
+            type !== "FillInTheBlank"
+        );
+
+        matchingSection.classList.toggle(
+            "d-none",
+            type !== "Matching"
+        );
+
+        orderingSection.classList.toggle(
+            "d-none",
+            type !== "SentenceOrdering"
+        );
+
+        // Only submit the correct-answer control for the selected question type.
+        const singleCorrectSelect =
+            singleCorrectSection.querySelector(
+                'select[name="Input.CorrectOptionIndex"]'
+            );
+
+        if (singleCorrectSelect) {
+            singleCorrectSelect.disabled = type !== "MultipleChoice";
+        }
+
+        trueFalseSection
+            .querySelectorAll('input[name="Input.CorrectOptionIndex"]')
+            .forEach(input => {
+                input.disabled = type !== "TrueFalse";
+            });
+
+        multipleCorrectSection
+            .querySelectorAll('input[name="Input.CorrectOptionIndices"]')
+            .forEach(input => {
+                input.disabled = type !== "MultipleSelect";
+            });
+    }
+    
+    questionType.addEventListener("change", updateQuestionTypeFields);
+    updateQuestionTypeFields();
+    // Dynamic Matching rows
+    const matchingRows = document.getElementById("matchingRows");
+    const addMatchingRowButton = document.getElementById("addMatchingRow");
+
+    function reindexMatchingRows() {
+        matchingRows.querySelectorAll(".matching-row").forEach((row, index) => {
+            row.querySelector(".matching-left").name =
+                `Input.MatchingLeftItems[${index}]`;
+
+            row.querySelector(".matching-right").name =
+                `Input.MatchingRightItems[${index}]`;
+        });
+    }
+
+    addMatchingRowButton.addEventListener("click", () => {
+        const row = document.createElement("div");
+
+        row.className = "row g-2 mb-3 matching-row";
+
+        row.innerHTML = `
+        <div class="col-md-5">
+            <label class="form-label">Left item</label>
+            <input class="form-control matching-left"
+                   placeholder="Enter left item"
+                   maxlength="500">
+        </div>
+        <div class="col-md-5">
+            <label class="form-label">Matching answer</label>
+            <input class="form-control matching-right"
+                   placeholder="Enter matching answer"
+                   maxlength="500">
+        </div>
+        <div class="col-md-2 d-flex align-items-end">
+            <button type="button"
+                    class="btn btn-outline-danger remove-matching-row w-100">
+                Remove
+            </button>
+        </div>
+    `;
+
+        matchingRows.appendChild(row);
+        reindexMatchingRows();
+    });
+
+    matchingRows.addEventListener("click", event => {
+        const button = event.target.closest(".remove-matching-row");
+
+        if (!button) return;
+
+        if (matchingRows.querySelectorAll(".matching-row").length <= 2) {
+            alert("A matching question must have at least two pairs.");
+            return;
+        }
+
+        button.closest(".matching-row").remove();
+        reindexMatchingRows();
+    });
+
+    // Dynamic Sentence Ordering rows
+    const orderingRows = document.getElementById("orderingRows");
+    const addOrderingRowButton = document.getElementById("addOrderingRow");
+
+    function reindexOrderingRows() {
+        orderingRows.querySelectorAll(".ordering-row").forEach((row, index) => {
+            row.querySelector(".ordering-item").name =
+                `Input.OrderingItems[${index}]`;
+        });
+    }
+
+    addOrderingRowButton.addEventListener("click", () => {
+        const row = document.createElement("div");
+
+        row.className = "row g-2 mb-3 ordering-row";
+
+        row.innerHTML = `
+        <div class="col-md-10">
+            <label class="form-label">Item</label>
+            <input class="form-control ordering-item"
+                   placeholder="Enter an item"
+                   maxlength="500">
+        </div>
+        <div class="col-md-2 d-flex align-items-end">
+            <button type="button"
+                    class="btn btn-outline-danger remove-ordering-row w-100">
+                Remove
+            </button>
+        </div>
+    `;
+
+        orderingRows.appendChild(row);
+        reindexOrderingRows();
+    });
+
+    orderingRows.addEventListener("click", event => {
+        const button = event.target.closest(".remove-ordering-row");
+
+        if (!button) return;
+
+        if (orderingRows.querySelectorAll(".ordering-row").length <= 2) {
+            alert("A sentence-ordering question must have at least two items.");
+            return;
+        }
+
+        button.closest(".ordering-row").remove();
+        reindexOrderingRows();
+    });
+
+    // Live question preview
+    const questionTextInput = document.getElementById("Input_Text");
+    const previewQuestion = document.getElementById("previewQuestion");
+    const previewType = document.getElementById("previewType");
+    const previewAnswerArea = document.getElementById("previewAnswerArea");
+
+    const questionTypeLabels = {
+        MultipleChoice: "Multiple Choice",
+        MultipleSelect: "Multiple Select",
+        TrueFalse: "True / False",
+        Matching: "Matching",
+        SentenceOrdering: "Sentence Ordering",
+        FillInTheBlank: "Fill in the Blank"
+    };
+
+    function createPreviewElement(tag, className, text) {
+        const element = document.createElement(tag);
+
+        if (className) {
+            element.className = className;
+        }
+
+        element.textContent = text;
+
+        return element;
+    }
+
+    function updateQuestionPreview() {
+        const type = questionType.value;
+
+        previewType.textContent = questionTypeLabels[type] || type;
+
+        const questionText = questionTextInput.value.trim();
+
+        previewQuestion.textContent =
+            questionText || "Your question will appear here.";
+
+        previewAnswerArea.replaceChildren();
+
+        switch (type) {
+            case "MultipleChoice":
+            case "MultipleSelect": {
+                const isMultiple = type === "MultipleSelect";
+
+                const options = [
+                    ...document.querySelectorAll(
+                        '[name^="Input.OptionTexts["]'
+                    )
+                ]
+                    .map(input => input.value.trim())
+                    .filter(Boolean);
+
+                if (options.length === 0) {
+                    previewAnswerArea.append(
+                        createPreviewElement(
+                            "p",
+                            "text-muted",
+                            "Your answer options will appear here."
+                        )
+                    );
+                }
+
+                options.forEach(option => {
+                    const wrapper = createPreviewElement(
+                        "div",
+                        "form-check mb-2",
+                        ""
+                    );
+
+                    const input = document.createElement("input");
+
+                    input.type = isMultiple ? "checkbox" : "radio";
+                    input.className = "form-check-input";
+                    input.disabled = true;
+                    input.name = "questionPreviewAnswer";
+
+                    const label = createPreviewElement(
+                        "label",
+                        "form-check-label",
+                        option
+                    );
+
+                    wrapper.append(input, label);
+                    previewAnswerArea.append(wrapper);
+                });
+
+                break;
+            }
+
+            case "TrueFalse": {
+                ["True", "False"].forEach(answer => {
+                    const wrapper = createPreviewElement(
+                        "div",
+                        "form-check mb-2",
+                        ""
+                    );
+
+                    const input = document.createElement("input");
+
+                    input.type = "radio";
+                    input.className = "form-check-input";
+                    input.disabled = true;
+                    input.name = "questionPreviewAnswer";
+
+                    const label = createPreviewElement(
+                        "label",
+                        "form-check-label",
+                        answer
+                    );
+
+                    wrapper.append(input, label);
+                    previewAnswerArea.append(wrapper);
+                });
+
+                break;
+            }
+
+            case "FillInTheBlank": {
+                previewAnswerArea.append(
+                    createPreviewElement(
+                        "label",
+                        "form-label",
+                        "Your answer"
+                    )
+                );
+
+                const input = document.createElement("input");
+
+                input.type = "text";
+                input.className = "form-control";
+                input.placeholder = "Type your answer...";
+                input.disabled = true;
+
+                previewAnswerArea.append(input);
+
+                break;
+            }
+
+            case "Matching": {
+                const rows = [
+                    ...document.querySelectorAll(".matching-row")
+                ];
+
+                const leftItems = rows
+                    .map(row => row.querySelector(".matching-left").value.trim())
+                    .filter(Boolean);
+
+                const rightItems = rows
+                    .map(row => row.querySelector(".matching-right").value.trim())
+                    .filter(Boolean);
+
+                if (leftItems.length === 0) {
+                    previewAnswerArea.append(
+                        createPreviewElement(
+                            "p",
+                            "text-muted",
+                            "Your matching pairs will appear here."
+                        )
+                    );
+
+                    break;
+                }
+
+                const selectOptions = rightItems
+                    .map(item => {
+                        const option = document.createElement("option");
+
+                        option.textContent = item;
+                        option.value = item;
+
+                        return option;
+                    });
+
+                leftItems.forEach(item => {
+                    const row = createPreviewElement(
+                        "div",
+                        "row align-items-center g-2 mb-3",
+                        ""
+                    );
+
+                    const leftColumn = createPreviewElement(
+                        "div",
+                        "col-md-6 fw-medium",
+                        item
+                    );
+
+                    const rightColumn = createPreviewElement(
+                        "div",
+                        "col-md-6",
+                        ""
+                    );
+
+                    const select = document.createElement("select");
+
+                    select.className = "form-select";
+                    select.disabled = true;
+
+                    const placeholder = document.createElement("option");
+
+                    placeholder.textContent = "Select a match";
+                    placeholder.value = "";
+
+                    select.append(placeholder);
+
+                    selectOptions.forEach(option => {
+                        select.append(option.cloneNode(true));
+                    });
+
+                    rightColumn.append(select);
+                    row.append(leftColumn, rightColumn);
+                    previewAnswerArea.append(row);
+                });
+
+                break;
+            }
+
+            case "SentenceOrdering": {
+                const items = [
+                    ...document.querySelectorAll(".ordering-item")
+                ]
+                    .map(input => input.value.trim())
+                    .filter(Boolean);
+
+                if (items.length === 0) {
+                    previewAnswerArea.append(
+                        createPreviewElement(
+                            "p",
+                            "text-muted",
+                            "Your sentence-ordering items will appear here."
+                        )
+                    );
+
+                    break;
+                }
+
+                items.forEach((item, index) => {
+                    const row = createPreviewElement(
+                        "div",
+                        "row align-items-center g-2 mb-2",
+                        ""
+                    );
+
+                    const numberColumn = createPreviewElement(
+                        "div",
+                        "col-2 col-md-1",
+                        `${index + 1}.`
+                    );
+
+                    const itemColumn = createPreviewElement(
+                        "div",
+                        "col-10 col-md-11",
+                        item
+                    );
+
+                    row.append(numberColumn, itemColumn);
+                    previewAnswerArea.append(row);
+                });
+
+                break;
+            }
+        }
+}
+
+    questionTextInput.addEventListener("input", updateQuestionPreview);
+
+    questionType.addEventListener("change", updateQuestionPreview);
+
+    document.addEventListener("input", event => {
+        if (
+            event.target.matches('[name^="Input.OptionTexts["]') ||
+            event.target.matches(".matching-left") ||
+            event.target.matches(".matching-right") ||
+            event.target.matches(".ordering-item")
+        ) {
+            updateQuestionPreview();
+        }
+});
+
+    // Update after dynamic fields are added or removed.
+    const matchingRowsForPreview = document.getElementById("matchingRows");
+    const orderingRowsForPreview = document.getElementById("orderingRows");
+
+    if (matchingRowsForPreview) {
+        new MutationObserver(updateQuestionPreview).observe(
+            matchingRowsForPreview,
+            { childList: true }
+        );
+    }
+
+    if (orderingRowsForPreview) {
+        new MutationObserver(updateQuestionPreview).observe(
+            orderingRowsForPreview,
+            { childList: true }
+        );
+    }
+
+    updateQuestionPreview();
+</script>
+}

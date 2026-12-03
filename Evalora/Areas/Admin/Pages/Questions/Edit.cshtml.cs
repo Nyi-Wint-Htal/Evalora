@@ -1,0 +1,587 @@
+using Evalora.Data;
+using Evalora.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
+
+namespace Evalora.Areas.Admin.Pages.Questions;
+
+[Authorize(Roles = "Admin")]
+public class EditModel : PageModel
+{
+    private readonly EvaloraDbContext _context;
+
+    public EditModel(EvaloraDbContext context)
+    {
+        _context = context;
+    }
+
+    [BindProperty]
+    public QuestionInput Input { get; set; } = new();
+
+    public List<SelectListItem> Subjects { get; private set; } = new();
+    public List<SelectListItem> Levels { get; private set; } = new();
+
+    public class QuestionInput
+    {
+        public int Id { get; set; }
+        public int SubjectId { get; set; }
+        public int LevelId { get; set; }
+        public string Text { get; set; } = string.Empty;
+        public string QuestionType { get; set; } = "MultipleChoice";
+        public bool IsActive { get; set; } = true;
+
+        public List<string> OptionTexts { get; set; } =
+            new() { "", "", "", "" };
+
+        public int? CorrectOptionIndex { get; set; }
+        public List<int> CorrectOptionIndices { get; set; } = new();
+
+        public List<string> AcceptedAnswers { get; set; } =
+            new() { "", "", "" };
+
+        public List<string> MatchingLeftItems { get; set; } =
+            new() { "", "", "", "" };
+
+        public List<string> MatchingRightItems { get; set; } =
+            new() { "", "", "", "" };
+
+        public List<string> OrderingItems { get; set; } =
+            new() { "", "", "", "" };
+    }
+
+    private static readonly string[] SupportedQuestionTypes =
+    {
+        "MultipleChoice",
+        "MultipleSelect",
+        "TrueFalse",
+        "Matching",
+        "SentenceOrdering",
+        "FillInTheBlank"
+    };
+
+    public async Task<IActionResult> OnGetAsync(int id)
+    {
+        await LoadDropdownsAsync();
+
+        var question = await _context.Questions
+            .AsNoTracking()
+            .Include(q => q.Options)
+            .Include(q => q.AcceptedAnswers)
+            .FirstOrDefaultAsync(q => q.Id == id);
+
+        if (question == null)
+        {
+            return NotFound();
+        }
+
+        Input.Id = question.Id;
+        Input.SubjectId = question.SubjectId;
+        Input.LevelId = question.LevelId;
+        Input.Text = question.Text;
+        Input.QuestionType = question.QuestionType;
+        Input.IsActive = question.IsActive;
+
+        var options = question.Options
+            .OrderBy(o => o.DisplayOrder)
+            .ToList();
+
+        Input.OptionTexts = options
+            .Select(o => o.Text)
+            .ToList();
+
+        if (Input.OptionTexts.Count < 4)
+        {
+            Input.OptionTexts.AddRange(
+                Enumerable.Repeat(
+                    string.Empty,
+                    4 - Input.OptionTexts.Count));
+        }
+
+        var acceptedAnswers = question.AcceptedAnswers
+            .Select(a => a.AnswerText)
+            .ToList();
+
+        switch (question.QuestionType)
+        {
+            case "MultipleChoice":
+            case "TrueFalse":
+            {
+                var correctAnswer = acceptedAnswers.FirstOrDefault();
+
+                Input.CorrectOptionIndex = correctAnswer == null
+                    ? null
+                    : options.FindIndex(o =>
+                        string.Equals(
+                            o.Text,
+                            correctAnswer,
+                            StringComparison.OrdinalIgnoreCase));
+
+                break;
+            }
+
+            case "MultipleSelect":
+            {
+                foreach (var answer in acceptedAnswers)
+                {
+                    var index = options.FindIndex(o =>
+                        string.Equals(
+                            o.Text,
+                            answer,
+                            StringComparison.OrdinalIgnoreCase));
+
+                    if (index >= 0)
+                    {
+                        Input.CorrectOptionIndices.Add(index);
+                    }
+                }
+
+                break;
+            }
+
+            case "FillInTheBlank":
+                Input.AcceptedAnswers = acceptedAnswers;
+
+                if (Input.AcceptedAnswers.Count < 3)
+                {
+                    Input.AcceptedAnswers.AddRange(
+                        Enumerable.Repeat(
+                            string.Empty,
+                            3 - Input.AcceptedAnswers.Count));
+                }
+
+                break;
+
+            case "Matching":
+            {
+                if (!string.IsNullOrWhiteSpace(question.ConfigurationJson))
+                {
+                    using var document = JsonDocument.Parse(
+                        question.ConfigurationJson);
+
+                    if (document.RootElement.TryGetProperty(
+                            "pairs", out var pairs))
+                    {
+                        Input.MatchingLeftItems.Clear();
+                        Input.MatchingRightItems.Clear();
+
+                        foreach (var pair in pairs.EnumerateArray())
+                        {
+                            Input.MatchingLeftItems.Add(
+                                pair.GetProperty("left").GetString() ?? "");
+
+                            Input.MatchingRightItems.Add(
+                                pair.GetProperty("right").GetString() ?? "");
+                        }
+                    }
+                }
+
+                EnsureMinimumRows(
+                    Input.MatchingLeftItems,
+                    Input.MatchingRightItems);
+
+                break;
+            }
+
+            case "SentenceOrdering":
+            {
+                if (!string.IsNullOrWhiteSpace(question.ConfigurationJson))
+                {
+                    using var document = JsonDocument.Parse(
+                        question.ConfigurationJson);
+
+                    if (document.RootElement.TryGetProperty(
+                            "items", out var items))
+                    {
+                        Input.OrderingItems = items
+                            .EnumerateArray()
+                            .Select(item => item.GetString() ?? "")
+                            .ToList();
+                    }
+                }
+
+                if (Input.OrderingItems.Count < 4)
+                {
+                    Input.OrderingItems.AddRange(
+                        Enumerable.Repeat(
+                            string.Empty,
+                            4 - Input.OrderingItems.Count));
+                }
+
+                break;
+            }
+        }
+
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostAsync()
+    {
+        await LoadDropdownsAsync();
+
+        Input.OptionTexts ??= new();
+        Input.CorrectOptionIndices ??= new();
+        Input.AcceptedAnswers ??= new();
+        Input.MatchingLeftItems ??= new();
+        Input.MatchingRightItems ??= new();
+        Input.OrderingItems ??= new();
+
+        if (!SupportedQuestionTypes.Contains(Input.QuestionType))
+        {
+            ModelState.AddModelError(
+                "Input.QuestionType",
+                "Please select a valid question type.");
+
+            return Page();
+        }
+
+        if (string.IsNullOrWhiteSpace(Input.Text))
+        {
+            ModelState.AddModelError(
+                "Input.Text",
+                "Please enter the question text.");
+        }
+
+        var question = await _context.Questions
+            .Include(q => q.Options)
+            .Include(q => q.AcceptedAnswers)
+            .FirstOrDefaultAsync(q => q.Id == Input.Id);
+
+        if (question == null)
+        {
+            return NotFound();
+        }
+
+        if (!await _context.Subjects.AnyAsync(
+                s => s.Id == Input.SubjectId && s.IsActive))
+        {
+            ModelState.AddModelError(
+                "Input.SubjectId",
+                "Please select an active subject.");
+        }
+
+        if (!await _context.Levels.AnyAsync(
+                l => l.Id == Input.LevelId && l.IsActive))
+        {
+            ModelState.AddModelError(
+                "Input.LevelId",
+                "Please select an active level.");
+        }
+
+        ValidateInput();
+
+        if (!ModelState.IsValid)
+        {
+            return Page();
+        }
+
+        question.SubjectId = Input.SubjectId;
+        question.LevelId = Input.LevelId;
+        question.Text = Input.Text.Trim();
+        question.QuestionType = Input.QuestionType;
+        question.IsActive = Input.IsActive;
+        question.UpdatedAt = DateTime.UtcNow;
+
+        // Explicitly delete existing child records before replacing them.
+        _context.QuestionOptions.RemoveRange(question.Options);
+        _context.QuestionAcceptedAnswers.RemoveRange(question.AcceptedAnswers);
+
+        question.ConfigurationJson = null;
+
+        ConfigureQuestion(question);
+
+        await _context.SaveChangesAsync();
+
+        TempData["SuccessMessage"] = "Question updated successfully.";
+
+        return RedirectToPage("/Questions/Index", new { area = "Admin" });
+    }
+
+    private async Task LoadDropdownsAsync()
+    {
+        Subjects = await _context.Subjects
+            .AsNoTracking()
+            .Where(s => s.IsActive)
+            .OrderBy(s => s.Name)
+            .Select(s => new SelectListItem
+            {
+                Value = s.Id.ToString(),
+                Text = s.Name
+            })
+            .ToListAsync();
+
+        Levels = await _context.Levels
+            .AsNoTracking()
+            .Where(l => l.IsActive)
+            .OrderBy(l => l.Name)
+            .Select(l => new SelectListItem
+            {
+                Value = l.Id.ToString(),
+                Text = l.Name
+            })
+            .ToListAsync();
+    }
+
+    private void ValidateInput()
+    {
+        switch (Input.QuestionType)
+        {
+            case "MultipleChoice":
+            case "MultipleSelect":
+            {
+                var options = Input.OptionTexts
+                    .Select((text, index) => new
+                    {
+                        Index = index,
+                        Text = text?.Trim() ?? ""
+                    })
+                    .Where(o => !string.IsNullOrWhiteSpace(o.Text))
+                    .ToList();
+
+                if (options.Count < 2)
+                {
+                    ModelState.AddModelError(
+                        "Input.OptionTexts",
+                        "At least two options are required.");
+                }
+
+                if (options.Select(o => o.Text)
+                    .Distinct(StringComparer.OrdinalIgnoreCase).Count()
+                    != options.Count)
+                {
+                    ModelState.AddModelError(
+                        "Input.OptionTexts",
+                        "Answer options must be unique.");
+                }
+
+                var validIndices = options
+                    .Select(o => o.Index)
+                    .ToHashSet();
+
+                if (Input.QuestionType == "MultipleChoice")
+                {
+                    if (Input.CorrectOptionIndex is not int index ||
+                        !validIndices.Contains(index))
+                    {
+                        ModelState.AddModelError(
+                            "Input.CorrectOptionIndex",
+                            "Select a valid correct answer.");
+                    }
+                }
+                else if (Input.CorrectOptionIndices.Count == 0 ||
+                         Input.CorrectOptionIndices.Any(
+                             index => !validIndices.Contains(index)))
+                {
+                    ModelState.AddModelError(
+                        "Input.CorrectOptionIndices",
+                        "Select valid correct answers.");
+                }
+
+                break;
+            }
+
+            case "TrueFalse":
+                if (Input.CorrectOptionIndex is not (0 or 1))
+                {
+                    ModelState.AddModelError(
+                        "Input.CorrectOptionIndex",
+                        "Select True or False as the correct answer.");
+                }
+
+                break;
+
+            case "FillInTheBlank":
+                if (!Input.AcceptedAnswers.Any(
+                        a => !string.IsNullOrWhiteSpace(a)))
+                {
+                    ModelState.AddModelError(
+                        "Input.AcceptedAnswers",
+                        "Enter at least one accepted answer.");
+                }
+
+                break;
+
+            case "Matching":
+                if (Input.MatchingLeftItems.Count !=
+                    Input.MatchingRightItems.Count ||
+                    Input.MatchingLeftItems.Count < 2)
+                {
+                    ModelState.AddModelError(
+                        "Input.MatchingLeftItems",
+                        "Provide at least two complete matching pairs.");
+                }
+                else
+                {
+                    for (var i = 0; i < Input.MatchingLeftItems.Count; i++)
+                    {
+                        if (string.IsNullOrWhiteSpace(Input.MatchingLeftItems[i]) ||
+                            string.IsNullOrWhiteSpace(Input.MatchingRightItems[i]))
+                        {
+                            ModelState.AddModelError(
+                                "Input.MatchingLeftItems",
+                                $"Complete both fields for pair {i + 1}.");
+                        }
+                    }
+
+                    var rightItems = Input.MatchingRightItems
+                        .Select(x => x.Trim())
+                        .ToList();
+
+                    if (rightItems.Distinct(
+                            StringComparer.OrdinalIgnoreCase).Count()
+                        != rightItems.Count)
+                    {
+                        ModelState.AddModelError(
+                            "Input.MatchingRightItems",
+                            "Matching answers must be unique.");
+                    }
+                }
+
+                break;
+
+            case "SentenceOrdering":
+                if (Input.OrderingItems.Count < 2 ||
+                    Input.OrderingItems.Any(
+                        string.IsNullOrWhiteSpace))
+                {
+                    ModelState.AddModelError(
+                        "Input.OrderingItems",
+                        "Provide at least two complete ordering items.");
+                }
+
+                break;
+        }
+    }
+
+    private void ConfigureQuestion(Question question)
+    {
+        switch (Input.QuestionType)
+        {
+            case "MultipleChoice":
+            case "MultipleSelect":
+            {
+                var options = Input.OptionTexts
+                    .Select((text, index) => new
+                    {
+                        OriginalIndex = index,
+                        Text = text?.Trim() ?? ""
+                    })
+                    .Where(o => !string.IsNullOrWhiteSpace(o.Text))
+                    .ToList();
+
+                foreach (var option in options)
+                {
+                    question.Options.Add(new QuestionOption
+                    {
+                        Text = option.Text,
+                        DisplayOrder = question.Options.Count + 1
+                    });
+                }
+
+                var correctIndices = Input.QuestionType == "MultipleChoice"
+                    ? new List<int?> { Input.CorrectOptionIndex }
+                    : Input.CorrectOptionIndices
+                        .Distinct()
+                        .Select(index => (int?)index)
+                        .ToList();
+
+                foreach (var correctIndex in correctIndices)
+                {
+                    var correctOption = options.FirstOrDefault(
+                        o => o.OriginalIndex == correctIndex);
+
+                    if (correctOption != null)
+                    {
+                        question.AcceptedAnswers.Add(
+                            new QuestionAcceptedAnswer
+                            {
+                                AnswerText = correctOption.Text
+                            });
+                    }
+                }
+
+                break;
+            }
+
+            case "TrueFalse":
+                question.Options.Add(new QuestionOption
+                {
+                    Text = "True",
+                    DisplayOrder = 1
+                });
+
+                question.Options.Add(new QuestionOption
+                {
+                    Text = "False",
+                    DisplayOrder = 2
+                });
+
+                question.AcceptedAnswers.Add(
+                    new QuestionAcceptedAnswer
+                    {
+                        AnswerText = Input.CorrectOptionIndex == 0
+                            ? "True"
+                            : "False"
+                    });
+
+                break;
+
+            case "FillInTheBlank":
+                foreach (var answer in Input.AcceptedAnswers
+                             .Select(a => a?.Trim() ?? "")
+                             .Where(a => !string.IsNullOrWhiteSpace(a))
+                             .Distinct(StringComparer.OrdinalIgnoreCase))
+                {
+                    question.AcceptedAnswers.Add(
+                        new QuestionAcceptedAnswer
+                        {
+                            AnswerText = answer
+                        });
+                }
+
+                break;
+
+            case "Matching":
+                var pairs = Input.MatchingLeftItems
+                    .Select((left, index) => new
+                    {
+                        left = left.Trim(),
+                        right = Input.MatchingRightItems[index].Trim()
+                    })
+                    .ToList();
+
+                question.ConfigurationJson =
+                    JsonSerializer.Serialize(new { pairs });
+
+                break;
+
+            case "SentenceOrdering":
+                var items = Input.OrderingItems
+                    .Select(item => item.Trim())
+                    .ToList();
+
+                question.ConfigurationJson =
+                    JsonSerializer.Serialize(new { items });
+
+                break;
+        }
+    }
+
+    private static void EnsureMinimumRows(
+        List<string> leftItems,
+        List<string> rightItems)
+    {
+        while (leftItems.Count < 4)
+        {
+            leftItems.Add(string.Empty);
+        }
+
+        while (rightItems.Count < 4)
+        {
+            rightItems.Add(string.Empty);
+        }
+    }
+}

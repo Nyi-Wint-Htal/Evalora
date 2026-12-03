@@ -1,0 +1,488 @@
+@page
+@model Evalora.Areas.Admin.Pages.Teachers.IndexModel
+
+@{
+    ViewData["Title"] = "Teacher Management";
+    Layout = "/Pages/Shared/_Layout.cshtml";
+
+    var totalTeachers = Model.Teachers.Count;
+    var activeTeachers = Model.Teachers.Count(t => t.IsActive);
+    var inactiveTeachers = totalTeachers - activeTeachers;
+}
+
+<div class="ev-page">
+
+    <header class="ev-page-header">
+        <div>
+            <span class="ev-eyebrow">Workspace / User Management</span>
+            <h1 class="ev-page-title">Teacher Management</h1>
+            <p class="ev-page-description">
+                Manage teacher accounts and control access to the Evalora platform.
+            </p>
+        </div>
+
+        <a asp-area="Admin"
+           asp-page="/Teachers/Create"
+           class="btn btn-primary">
+            <svg width="18" height="18"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2"
+                 aria-hidden="true">
+                <path d="M12 5v14M5 12h14"
+                      stroke-linecap="round" />
+            </svg>
+            Create teacher
+        </a>
+    </header>
+
+    <!-- Operation feedback -->
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="alert alert-success alert-dismissible fade show mb-4"
+             role="alert">
+            <strong>Success:</strong> @successMessage
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Dismiss notification"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="alert alert-danger alert-dismissible fade show mb-4"
+             role="alert">
+            <strong>Action unsuccessful:</strong> @errorMessage
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Dismiss notification"></button>
+        </div>
+    }
+
+    <!-- Overview -->
+    <section class="ev-section mb-4"
+             aria-labelledby="teacher-overview-heading">
+
+        <div class="ev-section-header">
+            <div>
+                <h2 id="teacher-overview-heading"
+                    class="ev-section-title">
+                    Account overview
+                </h2>
+                <p class="ev-section-description">
+                    A summary of teacher accounts on your platform.
+                </p>
+            </div>
+        </div>
+
+        <div class="row g-3">
+
+            <div class="col-12 col-sm-6 col-xl-4">
+                <div class="dashboard-stat h-100">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="ev-management-icon"
+                             aria-hidden="true">
+                            <svg width="24" height="24"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8">
+                                <circle cx="9" cy="8" r="3.5" />
+                                <path d="M2.75 19v-1.5A4.5 4.5 0 0 1 7.25 13h3.5a4.5 4.5 0 0 1 4.5 4.5V19"
+                                      stroke-linecap="round" />
+                                <path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M17 13.3a4.5 4.5 0 0 1 4.25 4.5V19"
+                                      stroke-linecap="round" />
+                            </svg>
+                        </div>
+
+                        <div>
+                            <p class="text-muted small mb-1">Total teachers</p>
+                            <div class="stat-value fw-bold fs-3">
+                                @totalTeachers
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-xl-4">
+                <div class="dashboard-stat h-100">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="ev-management-icon"
+                             aria-hidden="true">
+                            <svg width="24" height="24"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8">
+                                <circle cx="12" cy="12" r="8.5" />
+                                <path d="m8.5 12 2.3 2.3 4.7-5"
+                                      stroke-linecap="round"
+                                      stroke-linejoin="round" />
+                            </svg>
+                        </div>
+
+                        <div>
+                            <p class="text-muted small mb-1">Active accounts</p>
+                            <div class="stat-value fw-bold fs-3">
+                                @activeTeachers
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-sm-6 col-xl-4">
+                <div class="dashboard-stat h-100">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="ev-management-icon"
+                             aria-hidden="true">
+                            <svg width="24" height="24"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8">
+                                <circle cx="12" cy="12" r="8.5" />
+                                <path d="M8.5 12h7"
+                                      stroke-linecap="round" />
+                            </svg>
+                        </div>
+
+                        <div>
+                            <p class="text-muted small mb-1">Inactive accounts</p>
+                            <div class="stat-value fw-bold fs-3">
+                                @inactiveTeachers
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Teacher directory -->
+    <section class="dashboard-card"
+             aria-labelledby="teacher-directory-heading">
+
+        <div class="card-body p-0">
+
+            <div class="p-4 border-bottom">
+                <div class="d-flex flex-column flex-md-row
+                            justify-content-between
+                            align-items-md-center gap-3">
+
+                    <div>
+                        <h2 id="teacher-directory-heading"
+                            class="ev-section-title mb-1">
+                            Teacher directory
+                        </h2>
+
+                        <p class="ev-section-description mb-0">
+                            View accounts and manage their access.
+                        </p>
+                    </div>
+
+                    <div class="d-flex flex-column flex-sm-row gap-2">
+                        <div class="input-group">
+                            <span class="input-group-text bg-white"
+                                  aria-hidden="true">
+                                <svg width="18" height="18"
+                                     viewBox="0 0 24 24"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="1.8">
+                                    <circle cx="10.8" cy="10.8" r="6.8" />
+                                    <path d="m16 16 4.5 4.5"
+                                          stroke-linecap="round" />
+                                </svg>
+                            </span>
+
+                            <input id="teacherSearch"
+                                   type="search"
+                                   class="form-control"
+                                   placeholder="Search teachers..."
+                                   aria-label="Search teachers by name or email"
+                                   autocomplete="off" />
+                        </div>
+
+                        <select id="teacherStatusFilter"
+                                class="form-select"
+                                aria-label="Filter teachers by account status">
+                            <option value="all">All statuses</option>
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                        </select>
+                    </div>
+
+                </div>
+            </div>
+
+            @if (Model.Teachers.Count == 0)
+            {
+                <div class="text-center px-4 py-5">
+                    <div class="ev-management-icon mx-auto mb-3"
+                         aria-hidden="true">
+                        <svg width="28" height="28"
+                             viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="1.8">
+                            <circle cx="9" cy="8" r="3.5" />
+                            <path d="M2.75 19v-1.5A4.5 4.5 0 0 1 7.25 13h3.5a4.5 4.5 0 0 1 4.5 4.5V19"
+                                  stroke-linecap="round" />
+                            <path d="M16 5a3.5 3.5 0 0 1 0 6"
+                                  stroke-linecap="round" />
+                        </svg>
+                    </div>
+
+                    <h3 class="h5 fw-bold">No teacher accounts yet</h3>
+
+                    <p class="text-muted mb-3">
+                        Create a teacher account to give someone access to Evalora.
+                    </p>
+
+                    <a asp-area="Admin"
+                       asp-page="/Teachers/Create"
+                       class="btn btn-primary">
+                        Create first teacher
+                    </a>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0"
+                           id="teacherTable">
+
+                        <thead>
+                            <tr>
+                                <th scope="col" class="px-4 py-3">Teacher</th>
+                                <th scope="col" class="py-3">Email address</th>
+                                <th scope="col" class="py-3">Status</th>
+                                <th scope="col"
+                                    class="text-end px-4 py-3">
+                                    Actions
+                                </th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var teacher in Model.Teachers)
+                            {
+                                <tr data-teacher-row
+                                    data-name="@teacher.FullName"
+                                    data-email="@teacher.Email"
+                                    data-status="@(teacher.IsActive ? "active" : "inactive")">
+
+                                    <td class="px-4 py-3">
+                                        <div class="d-flex align-items-center gap-3">
+                                            <div class="ev-management-icon flex-shrink-0"
+                                                 aria-hidden="true">
+                                                <span class="fw-semibold">
+                                                    @(string.IsNullOrWhiteSpace(teacher.FullName)
+                                                        ? "T"
+                                                        : teacher.FullName.Trim()[0].ToString().ToUpperInvariant())
+                                                </span>
+                                            </div>
+
+                                            <div class="fw-semibold">
+                                                @teacher.FullName
+                                            </div>
+                                        </div>
+                                    </td>
+
+                                    <td class="py-3">
+                                        <span class="text-break">
+                                            @teacher.Email
+                                        </span>
+                                    </td>
+
+                                    <td class="py-3">
+                                        @if (teacher.IsActive)
+                                        {
+                                            <span class="badge rounded-pill text-bg-success">
+                                                Active
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge rounded-pill text-bg-secondary">
+                                                Inactive
+                                            </span>
+                                        }
+                                    </td>
+
+                                    <td class="text-end px-4 py-3">
+                                        <div class="d-flex flex-wrap justify-content-end gap-2">
+
+                                            @if (teacher.IsActive)
+                                            {
+                                                <form method="post"
+                                                      asp-page-handler="Deactivate"
+                                                      onsubmit="return confirm('Deactivate this teacher account? The teacher will no longer be able to access Evalora.');">
+
+                                                    <input type="hidden"
+                                                           name="id"
+                                                           value="@teacher.Id" />
+
+                                                    <button type="submit"
+                                                            class="btn btn-sm btn-outline-danger">
+                                                        Deactivate
+                                                    </button>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <form method="post"
+                                                      asp-page-handler="Reactivate"
+                                                      onsubmit="return confirm('Reactivate this teacher account?');">
+
+                                                    <input type="hidden"
+                                                           name="id"
+                                                           value="@teacher.Id" />
+
+                                                    <button type="submit"
+                                                            class="btn btn-sm btn-outline-success">
+                                                        Reactivate
+                                                    </button>
+                                                </form>
+
+                                                <form method="post"
+                                                      asp-page-handler="Delete"
+                                                      onsubmit="return confirm('PERMANENTLY delete this teacher account? This action cannot be undone.');">
+
+                                                    <input type="hidden"
+                                                           name="id"
+                                                           value="@teacher.Id" />
+
+                                                    <button type="submit"
+                                                            class="btn btn-sm btn-danger">
+                                                        Delete
+                                                    </button>
+                                                </form>
+                                            }
+
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+
+                            <tr id="teacherNoResults" hidden>
+                                <td colspan="4" class="text-center px-4 py-5">
+                                    <h3 class="h6 fw-bold">
+                                        No matching teachers
+                                    </h3>
+                                    <p class="text-muted mb-0">
+                                        Try another name, email address, or status.
+                                    </p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="px-4 py-3 border-top d-flex
+                            justify-content-between align-items-center gap-2">
+                    <span id="teacherResultCount"
+                          class="small text-muted"
+                          aria-live="polite">
+                        Showing @totalTeachers
+                        @(totalTeachers == 1 ? "teacher" : "teachers")
+                    </span>
+
+                    <button id="clearTeacherFilters"
+                            type="button"
+                            class="btn btn-sm btn-outline-secondary">
+                        Clear filters
+                    </button>
+                </div>
+            }
+
+        </div>
+    </section>
+
+    <div class="mt-4">
+        <a asp-area="Admin"
+           asp-page="/Index"
+           class="btn btn-outline-secondary">
+            <svg width="18" height="18"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.8"
+                 aria-hidden="true">
+                <path d="M19 12H5M12 19l-7-7 7-7"
+                      stroke-linecap="round"
+                      stroke-linejoin="round" />
+            </svg>
+            Back to dashboard
+        </a>
+    </div>
+
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const searchInput = document.getElementById("teacherSearch");
+            const statusFilter = document.getElementById("teacherStatusFilter");
+            const clearButton = document.getElementById("clearTeacherFilters");
+            const resultCount = document.getElementById("teacherResultCount");
+            const noResultsRow = document.getElementById("teacherNoResults");
+            const rows = Array.from(document.querySelectorAll("[data-teacher-row]"));
+
+            if (!searchInput || !statusFilter || !clearButton || !resultCount) {
+                return;
+            }
+
+            function filterTeachers() {
+                const query = searchInput.value.trim().toLocaleLowerCase();
+                const selectedStatus = statusFilter.value;
+                let visibleCount = 0;
+
+                rows.forEach(row => {
+                    const name = (row.dataset.name || "").toLocaleLowerCase();
+                    const email = (row.dataset.email || "").toLocaleLowerCase();
+                    const status = row.dataset.status || "";
+
+                    const matchesSearch =
+                        name.includes(query) || email.includes(query);
+
+                    const matchesStatus =
+                        selectedStatus === "all" || status === selectedStatus;
+
+                    const isVisible = matchesSearch && matchesStatus;
+
+                    row.hidden = !isVisible;
+
+                    if (isVisible) {
+                        visibleCount++;
+                    }
+                });
+
+                if (noResultsRow) {
+                    noResultsRow.hidden = visibleCount !== 0;
+                }
+
+                resultCount.textContent =
+                    `Showing ${visibleCount} of ${rows.length} teachers`;
+            }
+
+            searchInput.addEventListener("input", filterTeachers);
+            statusFilter.addEventListener("change", filterTeachers);
+
+            clearButton.addEventListener("click", () => {
+                searchInput.value = "";
+                statusFilter.value = "all";
+                filterTeachers();
+                searchInput.focus();
+            });
+        })();
+    </script>
+}
