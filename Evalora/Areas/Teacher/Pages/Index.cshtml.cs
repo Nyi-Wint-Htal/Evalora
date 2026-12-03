@@ -24,6 +24,22 @@ public class IndexModel : PageModel
     public IList<TeacherAssessment> MyAssessments { get; private set; }
         = new List<TeacherAssessment>();
 
+    public string TeacherName { get; private set; } = string.Empty;
+
+    // Per-link statistics, keyed by TeacherAssessment.Id. Built from one
+    // grouped query over TestAttempts restricted to this teacher's links.
+    public IReadOnlyDictionary<int, LinkStats> Stats { get; private set; } =
+        new Dictionary<int, LinkStats>();
+
+    public IReadOnlyList<RecentSubmission> RecentSubmissions { get; private set; } = [];
+
+    public int TotalSubmissions => Stats.Values.Sum(s => s.Submitted);
+    public int TotalInProgress => Stats.Values.Sum(s => s.InProgress);
+    public decimal? OverallAverage { get; private set; }
+
+    public sealed record LinkStats(int Submitted, int InProgress, decimal? Average, DateTime? LastSubmittedAt);
+    public sealed record RecentSubmission(int LinkId, string StudentName, string TestTitle, DateTime SubmittedAt, decimal? Percentage);
+
     public async Task OnGetAsync()
     {
         var teacherId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -55,6 +71,46 @@ public class IndexModel : PageModel
             .Include(ta => ta.Test)
                 .ThenInclude(t => t.Level)
             .OrderByDescending(ta => ta.CreatedAt)
+            .ToListAsync();
+
+        TeacherName = await _context.Users.AsNoTracking()
+            .Where(u => u.Id == teacherId)
+            .Select(u => u.FullName)
+            .FirstOrDefaultAsync() ?? string.Empty;
+
+        var now = DateTime.UtcNow;
+        var ownAttempts = _context.TestAttempts.AsNoTracking()
+            .Where(a => a.TeacherAssessment != null && a.TeacherAssessment.TeacherId == teacherId);
+
+        Stats = (await ownAttempts
+                .GroupBy(a => a.TeacherAssessmentId!.Value)
+                .Select(g => new
+                {
+                    LinkId = g.Key,
+                    Submitted = g.Count(a => a.IsCompleted),
+                    InProgress = g.Count(a => !a.IsCompleted && (a.DeadlineAt == null || a.DeadlineAt > now)),
+                    Average = g.Where(a => a.IsCompleted && a.Score != null && a.MaxScore != null && a.MaxScore > 0)
+                        .Average(a => (decimal?)(a.Score!.Value * 100m / a.MaxScore!.Value)),
+                    Last = g.Max(a => a.SubmittedAt)
+                })
+                .ToListAsync())
+            .ToDictionary(x => x.LinkId, x => new LinkStats(x.Submitted, x.InProgress, x.Average, x.Last));
+
+        OverallAverage = await ownAttempts
+            .Where(a => a.IsCompleted && a.Score != null && a.MaxScore != null && a.MaxScore > 0)
+            .Select(a => (decimal?)(a.Score!.Value * 100m / a.MaxScore!.Value))
+            .AverageAsync();
+
+        RecentSubmissions = await ownAttempts
+            .Where(a => a.IsCompleted && a.SubmittedAt != null)
+            .OrderByDescending(a => a.SubmittedAt)
+            .Take(6)
+            .Select(a => new RecentSubmission(
+                a.TeacherAssessmentId!.Value,
+                a.StudentName,
+                a.Test.Title,
+                a.SubmittedAt!.Value,
+                a.Score != null && a.MaxScore != null && a.MaxScore > 0 ? a.Score.Value * 100m / a.MaxScore.Value : null))
             .ToListAsync();
     }
 
@@ -100,6 +156,8 @@ public class IndexModel : PageModel
             try
             {
                 await _context.SaveChangesAsync();
+                TempData["SuccessMessage"] =
+                    $"“{test.Title}” is in your workspace. Copy its student link to share it.";
             }
             catch (DbUpdateException)
             {

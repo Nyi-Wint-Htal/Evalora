@@ -40,7 +40,7 @@ public class ResultsModel : PageModel
 
     public int ConsentedSubmissions { get; private set; }
 
-    public decimal AveragePercentage { get; private set; }
+    public decimal? AveragePercentage { get; private set; }
 
     public decimal? HighestPercentage { get; private set; }
 

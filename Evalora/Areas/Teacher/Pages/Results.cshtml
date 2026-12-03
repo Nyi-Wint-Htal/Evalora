@@ -1,349 +1,78 @@
 @page "{id:int}"
 @model Evalora.Areas.Teacher.Pages.ResultsModel
-
 @{
-    ViewData["Title"] = "Assessment Results";
-    Layout = "/Pages/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Results · " + (Model.Assessment?.Title ?? "Assessment");
+    ViewData["Crumbs"] = new List<Crumb> { new("Workspace", Url.Page("/Index")), new(Model.Assessment?.Title ?? "Results") };
+    IReadOnlyList<decimal> percentages = Model.AllStudentResults.Select(r => r.Percentage).ToList();
+    var now = DateTime.UtcNow;
+    var issued = TempData["IssuedResumeCode"] as string;
+    var issuedFor = TempData["IssuedResumeCodeStudent"] as string;
 }
 
-<div class="container py-4">
-
-    <div class="mb-4">
-        <a asp-area="Teacher"
-           asp-page="/Index"
-           class="btn btn-sm btn-outline-secondary mb-3">
-            ← Back to Dashboard
-        </a>
-
-        <h1 class="h3 mb-1">Assessment Results</h1>
-
-        <p class="text-muted mb-0">
-            @Model.Assessment?.Title
-        </p>
+<header class="ev-page-head">
+    <div>
+        <p class="ev-eyebrow"><icon name="chart-column" class="sm" /> Results for your link</p>
+        <h1>@Model.Assessment?.Title</h1>
+        <p class="ev-page-sub">@Model.Assessment?.Subject.Name · @Model.Assessment?.Level.Name. Only attempts made through your link are shown.</p>
     </div>
+</header>
 
-    @if (TempData["IssuedResumeCode"] is string issuedCode)
-    {
-        <div class="alert alert-warning" role="status">
-            <strong>New resume code for @(TempData["IssuedResumeCodeStudent"]):</strong>
-            <span class="font-monospace fs-5 ms-1">@issuedCode</span>
-            <div class="small mt-1">
-                Give this code to the student privately. It is shown only once and replaces
-                the previous code. The student enters it with their email on the assessment link.
-            </div>
-        </div>
-    }
-
-    <!-- Summary cards -->
-    <div class="row g-3 mb-4">
-
-        <div class="col-md-4">
-            <div class="card shadow-sm h-100">
-                <div class="card-body">
-                    <p class="text-muted mb-1">Total Submissions</p>
-                    <h3 class="mb-0">@Model.TotalSubmissions</h3>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="card shadow-sm h-100">
-                <div class="card-body">
-                    <p class="text-muted mb-1">Consented Submissions</p>
-                    <h3 class="mb-0">@Model.ConsentedSubmissions</h3>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="card shadow-sm h-100">
-                <div class="card-body">
-                    <p class="text-muted mb-1">
-                        Average Percentage (All Submissions)
-                    </p>
-                    <h3 class="mb-0">
-                        @Model.AveragePercentage.ToString("0.##")%
-                    </h3>
-                </div>
-            </div>
-        </div>
-
-    </div>
-
-    <!-- Private results -->
-    <div class="card shadow-sm mb-4">
-
-        <div class="card-header bg-white py-3">
-            <strong>All Student Results — Private</strong>
-
-            <p class="text-muted small mb-0 mt-1">
-                This table is for your review and includes every submission,
-                regardless of score-sharing consent. Do not share it publicly.
-            </p>
-        </div>
-        
-        
-<div class="p-3 border-bottom bg-light">
-    <h6 class="mb-3">Class Performance Overview</h6>
-
-    <div class="row g-3">
-        <div class="col-6 col-lg-3">
-            <div class="bg-white border rounded p-3 h-100">
-                <small class="text-muted">Average</small>
-                <h4 class="mb-0">
-                    @Model.AveragePercentage.ToString("0.##")%
-                </h4>
-            </div>
-        </div>
-
-        <div class="col-6 col-lg-3">
-            <div class="bg-white border rounded p-3 h-100">
-                <small class="text-muted">Highest</small>
-                <h4 class="mb-0 text-success">
-                    @(Model.HighestPercentage?.ToString("0.##") ?? "N/A")%
-                </h4>
-            </div>
-        </div>
-
-        <div class="col-6 col-lg-3">
-            <div class="bg-white border rounded p-3 h-100">
-                <small class="text-muted">Lowest</small>
-                <h4 class="mb-0 text-danger">
-                    @(Model.LowestPercentage?.ToString("0.##") ?? "N/A")%
-                </h4>
-            </div>
-        </div>
-
-        <div class="col-6 col-lg-3">
-            <div class="bg-white border rounded p-3 h-100">
-                <small class="text-muted">Median</small>
-                <h4 class="mb-0">
-                    @(Model.MedianPercentage?.ToString("0.##") ?? "N/A")%
-                </h4>
-            </div>
-        </div>
-
-        <div class="col-6 col-lg-3">
-            <div class="bg-white border rounded p-3 h-100">
-                <small class="text-muted">Average Score</small>
-                <h5 class="mb-0">
-                    @if (Model.AverageScore.HasValue)
-                    {
-                        @Model.AverageScore.Value.ToString("0.##")
-                        <span>/</span>
-                        @Model.AverageMaxScore?.ToString("0.##")
-                    }
-                    else
-                    {
-                        <span>N/A</span>
-                    }
-                </h5>
-            </div>
-        </div>
-
-        <div class="col-6 col-lg-3">
-            <div class="bg-white border rounded p-3 h-100">
-                <small class="text-muted">Total Submissions</small>
-                <h4 class="mb-0">@Model.TotalSubmissions</h4>
-            </div>
+@if (issued is not null)
+{
+    <div class="ev-alert ev-alert-warning ev-issued" role="status">
+        <icon name="key-round" />
+        <div class="ev-alert-body ev-stack-sm">
+            <span class="ev-alert-title">New resume code for @issuedFor</span>
+            <span class="ev-cluster"><span class="ev-code" id="issued-code">@issued</span>
+                <button type="button" class="ev-btn ev-btn-secondary ev-btn-sm" data-copy="#issued-code" data-copy-message="Resume code copied"><icon name="copy" class="sm" /> Copy</button></span>
+            <span>Give it to the student privately. It is shown only once and replaces the previous code. The student enters it with their email on the assessment link.</span>
         </div>
     </div>
+}
 
-    <p class="text-muted small mb-0 mt-3">
-        Statistics include all completed submissions,
-        regardless of score-sharing consent.
-    </p>
+<div class="ev-grid ev-grid-4">
+    <div class="ev-card ev-stat"><div class="ev-stat-top"><span class="ev-stat-label">Submissions</span><span class="ev-stat-icon"><icon name="send" /></span></div>
+        <span class="ev-stat-value">@Model.TotalSubmissions</span><span class="ev-stat-foot">@Model.InProgressAttempts.Count not submitted yet</span></div>
+    <div class="ev-card ev-stat"><div class="ev-stat-top"><span class="ev-stat-label">Average</span><span class="ev-stat-icon tone-info"><icon name="percent" /></span></div>
+        <span class="ev-stat-value @(Model.AveragePercentage is null ? "is-empty" : "")">@UiFormat.Percent(Model.AveragePercentage)</span>
+        <span class="ev-stat-foot">@(Model.AverageScore is decimal avg ? $"{UiFormat.Marks(avg)} of {UiFormat.Marks(Model.AverageMaxScore ?? 0)} marks" : "No submissions yet")</span></div>
+    <div class="ev-card ev-stat"><div class="ev-stat-top"><span class="ev-stat-label">Median</span><span class="ev-stat-icon tone-warning"><icon name="target" /></span></div>
+        <span class="ev-stat-value @(Model.MedianPercentage is null ? "is-empty" : "")">@UiFormat.Percent(Model.MedianPercentage)</span><span class="ev-stat-foot">Middle score</span></div>
+    <div class="ev-card ev-stat"><div class="ev-stat-top"><span class="ev-stat-label">Highest</span><span class="ev-stat-icon tone-success"><icon name="trending-up" /></span></div>
+        <span class="ev-stat-value @(Model.HighestPercentage is null ? "is-empty" : "")">@UiFormat.Percent(Model.HighestPercentage)</span><span class="ev-stat-foot">Lowest @UiFormat.Percent(Model.LowestPercentage)</span></div>
 </div>
 
-
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-
-                <thead class="table-light">
-                <tr>
-                    <th>Student Name</th>
-                    <th>Score</th>
-                    <th>Percentage</th>
-                    <th>Sharing Consent</th>
-                    <th>Submitted At</th>
-                    <th>Review</th>
-                </tr>
-                </thead>
-                <tbody>
-                @if (Model.AllStudentResults.Count == 0)
-                {
-                    <tr>
-                        <td colspan="6" class="text-center py-5">
-                            <h6 class="mb-1">No submissions yet</h6>
-                            <p class="text-muted mb-0">
-                                Student results will appear here after submissions are received.
-                            </p>
-                        </td>
-                    </tr>
-                }
-                else
-                {
-                    @foreach (var result in Model.AllStudentResults)
-                    {
-                        <tr>
-                            <td>@result.StudentName</td>
-
-                            <td>
-                                @result.Score.ToString("0.##") /
-                                @result.MaxScore.ToString("0.##")
-                            </td>
-
-                            <td>@result.Percentage.ToString("0.##")%</td>
-
-                            <td>
-                                @if (result.ScoreSharingConsent)
-                                {
-                                    <span class="badge bg-success">Consented</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-secondary">Not consented</span>
-                                }
-                            </td>
-
-                            <td>
-                                @result.SubmittedAt.ToLocalTime().ToString(
-                                    "dd MMM yyyy, HH:mm",
-                                    System.Globalization.CultureInfo.GetCultureInfo("en-GB"))
-                            </td>
-
-                            <td>
-                                <a asp-area="Teacher"
-                                   asp-page="/AttemptReview"
-                                   asp-route-attemptId="@result.AttemptId"
-                                   class="btn btn-sm btn-outline-primary">
-                                    Review answers
-                                </a>
-                            </td>
-                        </tr>
-                    }
-                }
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    <!-- Shareable results -->
-    <div class="card shadow-sm">
-
-        <div class="card-header bg-white py-3">
-            <strong>Shareable Student Results</strong>
-
-            <p class="text-muted small mb-0 mt-1">
-                Only students who consented to score sharing appear below.
-                Use this table when preparing results to share with students.
-            </p>
+<div class="ev-grid ev-grid-main">
+    <section class="ev-card" aria-label="Attempts">
+        <div class="ev-card-head" style="padding-bottom:0;border-bottom:0">
+            <div class="ev-tabs" role="tablist" data-tabs aria-label="Attempt lists">
+                <button type="button" class="ev-tab" role="tab" id="tab-all" aria-controls="panel-all" aria-selected="@(issued is null ? "true" : "false")">Submitted <span class="ev-count">@Model.TotalSubmissions</span></button>
+                <button type="button" class="ev-tab" role="tab" id="tab-shared" aria-controls="panel-shared" aria-selected="false" tabindex="-1">Shared <span class="ev-count">@Model.ConsentedSubmissions</span></button>
+                <button type="button" class="ev-tab" role="tab" id="tab-progress" aria-controls="panel-progress" aria-selected="@(issued is null ? "false" : "true")" tabindex="-1">In progress <span class="ev-count">@Model.InProgressAttempts.Count</span></button>
+            </div>
         </div>
 
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-
-                <thead class="table-light">
-                    <tr>
-                        <th>Student Name</th>
-                        <th>Score</th>
-                        <th>Percentage</th>
-                        <th>Submitted At</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    @if (Model.StudentResults.Count == 0)
-                    {
-                        <tr>
-                            <td colspan="4" class="text-center py-5">
-                                <h6 class="mb-1">No shareable results yet</h6>
-                                <p class="text-muted mb-0">
-                                    This table will include students who
-                                    submit the assessment and consent to
-                                    score sharing.
-                                </p>
-                            </td>
-                        </tr>
-                    }
-                    else
-                    {
-                        @foreach (var result in Model.StudentResults)
-                        {
-                            <tr>
-                                <td>@result.StudentName</td>
-
-                                <td>
-                                    @result.Score.ToString("0.##")
-                                    /
-                                    @result.MaxScore.ToString("0.##")
-                                </td>
-
-                                <td>
-                                    @result.Percentage.ToString("0.##")%
-                                </td>
-
-                                <td>
-                                    @result.SubmittedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))
-                                </td>
-                            </tr>
-                        }
-                    }
-                </tbody>
-
-            </table>
-        </div>
-    </div>
-
-    <!-- In-progress attempts -->
-    <div class="card shadow-sm mt-4">
-        <div class="card-body">
-            <h2 class="h5 mb-1">In-progress attempts</h2>
-            <p class="text-muted small">
-                Students who started but have not submitted. If a student lost their resume code,
-                issue a new one so they can continue on another device.
-            </p>
-
-            @if (Model.InProgressAttempts.Count == 0)
+        <div class="ev-tabpanel" role="tabpanel" id="panel-all" aria-labelledby="tab-all">
+            @if (Model.AllStudentResults.Count == 0)
             {
-                <p class="text-muted mb-0">No attempts are in progress.</p>
+                <div class="ev-empty"><span class="ev-empty-art"><icon name="inbox" /></span><h3>No submissions yet</h3><p>Share the student link from your workspace. Results appear here as soon as students submit.</p>
+                    <div class="ev-cluster"><a class="ev-btn ev-btn-secondary" asp-page="/Index"><icon name="link" class="sm" /> Get the student link</a></div></div>
             }
             else
             {
-                <div class="table-responsive">
-                    <table class="table align-middle mb-0">
-                        <thead>
-                            <tr>
-                                <th>Student</th>
-                                <th>Email</th>
-                                <th>Started</th>
-                                <th>Deadline</th>
-                                <th></th>
-                            </tr>
-                        </thead>
+                <div class="ev-table-wrap" role="region" aria-label="Submitted attempts" tabindex="0">
+                    <table class="ev-table ev-table-stack">
+                        <thead><tr><th scope="col">Student</th><th scope="col" class="num">Score</th><th scope="col" class="num">Percent</th><th scope="col">Sharing</th><th scope="col">Submitted</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
                         <tbody>
-                            @foreach (var attempt in Model.InProgressAttempts)
+                            @foreach (var r in Model.AllStudentResults.OrderByDescending(r => r.SubmittedAt))
                             {
                                 <tr>
-                                    <td>@attempt.StudentName</td>
-                                    <td>@attempt.StudentEmail</td>
-                                    <td>@attempt.StartedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))</td>
-                                    <td>
-                                        @(attempt.DeadlineAt.HasValue
-                                            ? attempt.DeadlineAt.Value.ToLocalTime().ToString("dd MMM yyyy, HH:mm", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))
-                                            : "No time limit")
-                                    </td>
-                                    <td class="text-end">
-                                        <form method="post"
-                                              asp-page-handler="IssueResumeCode"
-                                              asp-route-id="@Model.TeacherAssessmentId"
-                                              asp-route-attemptId="@attempt.AttemptId"
-                                              onsubmit="return confirm('Issue a new resume code for this student? The old code stops working.');">
-                                            <button type="submit" class="btn btn-sm btn-outline-warning">
-                                                Issue new resume code
-                                            </button>
-                                        </form>
-                                    </td>
+                                    <td><div class="ev-cell-title">@r.StudentName</div><div class="ev-cell-sub">@r.StudentEmail</div></td>
+                                    <td data-label="Score" class="num ev-nowrap">@UiFormat.Marks(r.Score) / @UiFormat.Marks(r.MaxScore)</td>
+                                    <td data-label="Percent" class="num"><strong>@r.Percentage.ToString("0.#")%</strong></td>
+                                    <td data-label="Sharing">@if (r.ScoreSharingConsent) { <span class="ev-badge ev-badge-success"><icon name="check" /> Consented</span> } else { <span class="ev-badge ev-badge-neutral">Private</span> }</td>
+                                    <td data-label="Submitted" class="ev-nowrap">@UiFormat.DateTime(r.SubmittedAt)</td>
+                                    <td class="ev-actions-cell"><a class="ev-btn ev-btn-secondary ev-btn-sm" asp-page="/AttemptReview" asp-route-attemptId="@r.AttemptId">Review</a></td>
                                 </tr>
                             }
                         </tbody>
@@ -351,13 +80,69 @@
                 </div>
             }
         </div>
-    </div>
 
-    <div class="alert alert-info mt-4">
-        <strong>Sharing scores:</strong>
-        Review the shareable results before posting them in your LINE group.
-        Evalora does not automatically send scores to LINE. Students who
-        have not consented are excluded from the shareable table.
-    </div>
+        <div class="ev-tabpanel" role="tabpanel" id="panel-shared" aria-labelledby="tab-shared" hidden>
+            <p class="ev-hint" style="padding:16px 24px 0">Students who agreed to have their score shared. Use this list if you display results to the class.</p>
+            @if (Model.StudentResults.Count == 0)
+            {
+                <div class="ev-empty ev-empty-sm"><span class="ev-empty-art"><icon name="eye-off" /></span><h3>No shareable results</h3><p>No student has consented to sharing their score yet.</p></div>
+            }
+            else
+            {
+                <ol class="ev-list ev-rank">
+                    @foreach (var r in Model.StudentResults.OrderByDescending(r => r.Percentage).ThenBy(r => r.SubmittedAt))
+                    {
+                        <li class="ev-list-item">
+                            <span class="ev-avatar is-soft" aria-hidden="true">@UiFormat.Initials(r.StudentName)</span>
+                            <div class="ev-li-main"><div class="ev-li-title">@r.StudentName</div><div class="ev-li-sub">@UiFormat.Marks(r.Score) / @UiFormat.Marks(r.MaxScore) marks</div></div>
+                            <strong class="ev-li-end ev-num">@r.Percentage.ToString("0.#")%</strong>
+                        </li>
+                    }
+                </ol>
+            }
+        </div>
 
+        <div class="ev-tabpanel" role="tabpanel" id="panel-progress" aria-labelledby="tab-progress" hidden>
+            @if (Model.InProgressAttempts.Count == 0)
+            {
+                <div class="ev-empty ev-empty-sm"><span class="ev-empty-art"><icon name="timer" /></span><h3>No unfinished attempts</h3><p>Everyone who started has submitted.</p></div>
+            }
+            else
+            {
+                <div class="ev-table-wrap" role="region" aria-label="Unfinished attempts" tabindex="0">
+                    <table class="ev-table ev-table-stack">
+                        <thead><tr><th scope="col">Student</th><th scope="col">Started</th><th scope="col">Time</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+                        <tbody>
+                            @foreach (var a in Model.InProgressAttempts)
+                            {
+                                var expired = a.DeadlineAt is DateTime d && d <= now;
+                                <tr>
+                                    <td><div class="ev-cell-title">@a.StudentName</div><div class="ev-cell-sub">@a.StudentEmail</div></td>
+                                    <td data-label="Started" class="ev-nowrap">@UiFormat.DateTime(a.StartedAt)</td>
+                                    <td data-label="Time">
+                                        @if (a.DeadlineAt is null) { <span class="ev-badge ev-badge-neutral">No limit</span> }
+                                        else if (expired) { <span class="ev-badge ev-badge-warning"><icon name="clock" /> Time ended @UiFormat.Time(a.DeadlineAt.Value)</span> }
+                                        else { <span class="ev-badge ev-badge-info"><icon name="clock" /> Ends @UiFormat.Time(a.DeadlineAt.Value)</span> }
+                                    </td>
+                                    <td class="ev-actions-cell">
+                                        <form method="post" asp-page-handler="IssueResumeCode" asp-route-id="@Model.TeacherAssessmentId" asp-route-attemptId="@a.AttemptId"
+                                              data-confirm="Issue a new resume code for @a.StudentName? Their old code stops working immediately."
+                                              data-confirm-title="Issue new resume code?" data-confirm-action="Issue code" data-confirm-tone="warning" data-confirm-icon="key-round">
+                                            <button type="submit" class="ev-btn ev-btn-secondary ev-btn-sm"><icon name="key-round" class="sm" /> New resume code</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <p class="ev-hint" style="padding:12px 24px 20px">A student who lost their resume code, or switched device, needs a new code to continue.</p>
+            }
+        </div>
+    </section>
+
+    <section class="ev-card" aria-labelledby="dist">
+        <div class="ev-card-head"><h2 id="dist">Score distribution</h2></div>
+        <div class="ev-card-body"><partial name="_ScoreBands" model="percentages" /></div>
+    </section>
 </div>
