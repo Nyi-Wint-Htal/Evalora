@@ -15,7 +15,7 @@ namespace Evalora.Tests;
 // Starts the real application against a throw-away PostgreSQL database.
 // Set EVALORA_TEST_POSTGRES to an admin connection string; the default
 // matches the CI service container.
-public sealed class EvaloraFactory : WebApplicationFactory<Program>, IAsyncLifetime
+public class EvaloraFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private static readonly string AdminConnectionString =
         Environment.GetEnvironmentVariable("EVALORA_TEST_POSTGRES")
@@ -47,7 +47,7 @@ public sealed class EvaloraFactory : WebApplicationFactory<Program>, IAsyncLifet
         builder.UseSetting("RateLimiting:LoginPerMinute", "10000");
     }
 
-    public async Task InitializeAsync()
+    public virtual async Task InitializeAsync()
     {
         await using (var admin = new NpgsqlConnection(AdminConnectionString))
         {
@@ -175,6 +175,94 @@ public sealed class EvaloraFactory : WebApplicationFactory<Program>, IAsyncLifet
         context.TeacherAssessments.Add(teacherAssessment);
         await context.SaveChangesAsync();
 
+        return new SeededAssessment(teacherAssessment.Id, teacherAssessment.PublicId);
+    }
+
+    // One question of every supported format (1 mark each), so the exam
+    // page can be exercised end to end. Correct answers: MC "4",
+    // MS {"2","3"}, TF "True", fill "Paris", matching pairs as listed,
+    // ordering items in the listed order.
+    public async Task<SeededAssessment> SeedMixedAssessmentAsync(int? timeLimitMinutes = 30)
+    {
+        await using var context = CreateDbContext();
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var teacher = new ApplicationUser
+        {
+            UserName = $"mixed-{suffix}@example.test",
+            NormalizedUserName = $"MIXED-{suffix}@EXAMPLE.TEST",
+            Email = $"mixed-{suffix}@example.test",
+            NormalizedEmail = $"MIXED-{suffix}@EXAMPLE.TEST",
+            FullName = "Mixed Teacher",
+            SecurityStamp = Guid.NewGuid().ToString()
+        };
+        context.Users.Add(teacher);
+        var subject = new Subject { Name = "General " + suffix };
+        var level = new Level { Name = "Level " + suffix };
+        context.AddRange(subject, level);
+        await context.SaveChangesAsync();
+
+        Question Make(string type, string text) => new()
+        {
+            Text = text, QuestionType = type, SubjectId = subject.Id, LevelId = level.Id
+        };
+
+        var mc = Make("MultipleChoice", "What is 2 + 2?");
+        mc.Options.Add(new QuestionOption { Text = "3", DisplayOrder = 1 });
+        mc.Options.Add(new QuestionOption { Text = "4", DisplayOrder = 2 });
+        mc.AcceptedAnswers.Add(new QuestionAcceptedAnswer { AnswerText = "4" });
+
+        var ms = Make("MultipleSelect", "Which numbers are prime?");
+        foreach (var (o, i) in new[] { "1", "2", "3", "4" }.Select((o, i) => (o, i)))
+            ms.Options.Add(new QuestionOption { Text = o, DisplayOrder = i + 1 });
+        ms.AcceptedAnswers.Add(new QuestionAcceptedAnswer { AnswerText = "2" });
+        ms.AcceptedAnswers.Add(new QuestionAcceptedAnswer { AnswerText = "3" });
+
+        var tf = Make("TrueFalse", "The sun is a star.");
+        tf.Options.Add(new QuestionOption { Text = "True", DisplayOrder = 1 });
+        tf.Options.Add(new QuestionOption { Text = "False", DisplayOrder = 2 });
+        tf.AcceptedAnswers.Add(new QuestionAcceptedAnswer { AnswerText = "True" });
+
+        var fill = Make("FillInTheBlank", "The capital of France is ___.");
+        fill.AcceptedAnswers.Add(new QuestionAcceptedAnswer { AnswerText = "Paris" });
+
+        var match = Make("Matching", "Match each country to its capital.");
+        match.ConfigurationJson = JsonSerializer.Serialize(new
+        {
+            pairs = new[] { new { left = "Japan", right = "Tokyo" }, new { left = "Thailand", right = "Bangkok" } }
+        });
+
+        var order = Make("SentenceOrdering", "Put the numbers in order.");
+        order.ConfigurationJson = JsonSerializer.Serialize(new { items = new[] { "one", "two", "three" } });
+
+        context.Questions.AddRange(mc, ms, tf, fill, match, order);
+
+        var test = new Test
+        {
+            Title = "Mixed formats " + suffix,
+            SubjectId = subject.Id,
+            LevelId = level.Id,
+            CreatedByUserId = teacher.Id,
+            IsPublished = true,
+            TimeLimitMinutes = timeLimitMinutes
+        };
+        context.Tests.Add(test);
+        await context.SaveChangesAsync();
+
+        var version = new TestVersion { TestId = test.Id, VersionNumber = 1, Title = test.Title };
+        context.TestVersions.Add(version);
+        await context.SaveChangesAsync();
+
+        foreach (var type in new[] { "MultipleChoice", "MultipleSelect", "TrueFalse", "FillInTheBlank", "Matching", "SentenceOrdering" })
+        {
+            context.TestFormatRules.Add(new TestFormatRule
+            {
+                TestId = test.Id, TestVersionId = version.Id, QuestionType = type, QuestionCount = 1, MarksPerQuestion = 1m
+            });
+        }
+
+        var teacherAssessment = new TeacherAssessment { TestId = test.Id, TeacherId = teacher.Id };
+        context.TeacherAssessments.Add(teacherAssessment);
+        await context.SaveChangesAsync();
         return new SeededAssessment(teacherAssessment.Id, teacherAssessment.PublicId);
     }
 }
