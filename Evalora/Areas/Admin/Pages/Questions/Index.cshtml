@@ -3,11 +3,10 @@
 @{
     ViewData["Title"] = "Question bank";
     ViewData["Crumbs"] = new List<Crumb> { new("Command center", Url.Page("/Index")), new("Question bank") };
-    var filtered = !string.IsNullOrWhiteSpace(Model.Search) || !string.IsNullOrWhiteSpace(Model.TypeFilter) || !string.IsNullOrWhiteSpace(Model.StatusFilter);
-    Dictionary<string, string?> Route(int page) => new()
-    {
-        ["Search"] = Model.Search, ["TypeFilter"] = Model.TypeFilter, ["StatusFilter"] = Model.StatusFilter, ["page"] = page.ToString()
-    };
+    var filtered = Model.IsFiltered;
+    const string kSearch = "Search", kSubjectId = "SubjectId", kLevelId = "LevelId", kTypeFilter = "TypeFilter", kStatusFilter = "StatusFilter";
+    Dictionary<string, string?> Route(int page) => Model.RouteWith(page: page);
+    string Opt(Evalora.Areas.Admin.Pages.Questions.IndexModel.Facet f) => $"{f.Label}{(f.IsActive ? "" : " (inactive)")} ({f.Count})";
 }
 
 <div class="ev-studio is-sun ev-stack-lg">
@@ -18,7 +17,6 @@
         <p class="ev-page-sub">Reusable questions. Assessments draw from active questions that match their subject and level.</p>
         <ul class="ev-tally" aria-label="Question totals">
             <li><b>@Model.AllCount</b> @(Model.AllCount == 1 ? "question" : "questions")</li>
-            @if (filtered) { <li><b>@Model.TotalCount</b> match the filters</li> }
         </ul>
     </div>
     <div class="ev-page-actions" data-tour="questions-new">
@@ -28,38 +26,97 @@
 
 <section class="ev-stack" aria-labelledby="qb-title">
     <h2 id="qb-title" class="sr-only">Questions</h2>
-    <form method="get" class="ev-shelf ev-filter-bar" role="search" aria-label="Filter questions" data-tour="questions-filter">
-        <div class="ev-search">
-            <icon name="search" />
-            <label for="Search" class="sr-only">Search question text</label>
-            <input asp-for="Search" type="search" class="ev-input" placeholder="Search question text" data-global-search autocomplete="off" />
+    <form method="get" class="ev-shelf ev-qb-filters" data-clean-get role="search" aria-label="Filter questions" data-tour="questions-filter">
+        <div class="ev-qb-filter-top">
+            <div class="ev-field ev-qb-search">
+                <label for="Search" class="ev-label">Search</label>
+                <div class="ev-search">
+                    <icon name="search" />
+                    <input asp-for="Search" type="search" class="ev-input" placeholder="Words in the question" data-global-search autocomplete="off" />
+                </div>
+            </div>
         </div>
-        <div class="ev-field ev-field-inline">
-            <label asp-for="TypeFilter" class="sr-only">Question type</label>
-            <select asp-for="TypeFilter" class="ev-select">
-                <option value="">All types</option>
-                @foreach (var t in UiFormat.QuestionTypes)
+        @{ var activeCount = (Model.SubjectId is null ? 0 : 1) + (Model.LevelId is null ? 0 : 1) + (string.IsNullOrWhiteSpace(Model.TypeFilter) ? 0 : 1) + (string.IsNullOrWhiteSpace(Model.StatusFilter) ? 0 : 1); }
+        <details class="ev-qb-more" open data-open-wide>
+        <summary class="ev-btn ev-btn-secondary ev-btn-sm"><icon name="sliders-horizontal" class="sm" /> Filter and sort@(activeCount > 0 ? $" ({activeCount})" : "")</summary>
+        <div class="ev-qb-filter-grid">
+            <div class="ev-field">
+                <label for="SubjectId" class="ev-label">Subject</label>
+                <select id="SubjectId" name="SubjectId" class="ev-select" data-autosubmit>
+                    <option value="">All subjects</option>
+                    @foreach (var f in Model.SubjectFacets) { <option value="@f.Value" selected="@(Model.SubjectId?.ToString() == f.Value)">@Opt(f)</option> }
+                </select>
+            </div>
+            <div class="ev-field">
+                <label for="LevelId" class="ev-label">Level</label>
+                <select id="LevelId" name="LevelId" class="ev-select" data-autosubmit>
+                    <option value="">All levels</option>
+                    @foreach (var f in Model.LevelFacets) { <option value="@f.Value" selected="@(Model.LevelId?.ToString() == f.Value)">@Opt(f)</option> }
+                </select>
+            </div>
+            <div class="ev-field">
+                <label for="TypeFilter" class="ev-label">Format</label>
+                <select id="TypeFilter" name="TypeFilter" class="ev-select" data-autosubmit>
+                    <option value="">All formats</option>
+                    @foreach (var f in Model.TypeFacets) { <option value="@f.Value" selected="@(Model.TypeFilter == f.Value)">@Opt(f)</option> }
+                </select>
+            </div>
+            <div class="ev-field">
+                <label for="StatusFilter" class="ev-label">Status</label>
+                <select id="StatusFilter" name="StatusFilter" class="ev-select" data-autosubmit>
+                    <option value="">Any status</option>
+                    @foreach (var f in Model.StatusFacets) { <option value="@f.Value" selected="@(Model.StatusFilter == f.Value)">@Opt(f)</option> }
+                </select>
+            </div>
+            <div class="ev-field">
+                <label for="Sort" class="ev-label">Sort by</label>
+                <select id="Sort" name="Sort" class="ev-select" data-autosubmit>
+                    @foreach (var (key, label) in Evalora.Areas.Admin.Pages.Questions.IndexModel.Sorts)
+                    {
+                        <option value="@(key == "updated" ? "" : key)" selected="@((Model.Sort ?? "updated") == key)">@label</option>
+                    }
+                </select>
+            </div>
+        </div>
+        </details>
+        <div class="ev-qb-filter-foot">
+            <p class="ev-small ev-muted" aria-live="polite"><b class="ev-num">@Model.TotalCount</b> of @Model.AllCount @(Model.AllCount == 1 ? "question" : "questions")</p>
+            <div class="ev-cluster">
+                @if (filtered)
                 {
-                    <option value="@t">@UiFormat.QuestionTypeLabel(t)</option>
+                    <a class="ev-btn ev-btn-quiet ev-btn-sm" asp-page="/Questions/Index" asp-route-Sort="@Model.Sort"><icon name="x" class="sm" /> Clear filters</a>
                 }
-            </select>
-        </div>
-        <div class="ev-field ev-field-inline">
-            <label asp-for="StatusFilter" class="sr-only">Status</label>
-            <select asp-for="StatusFilter" class="ev-select">
-                <option value="">Any status</option>
-                <option value="Active">Active</option>
-                <option value="Inactive">Inactive</option>
-            </select>
-        </div>
-        <div class="ev-cluster">
-            <button type="submit" class="ev-btn ev-btn-secondary" data-no-busy><icon name="filter" class="sm" /> Apply</button>
-            @if (filtered)
-            {
-                <a class="ev-btn ev-btn-quiet" asp-page="/Questions/Index"><icon name="x" class="sm" /> Clear</a>
-            }
+                <button type="submit" class="ev-btn ev-btn-secondary ev-btn-sm" data-no-busy><icon name="filter" class="sm" /> Apply</button>
+            </div>
         </div>
     </form>
+
+    @if (filtered)
+    {
+        <ul class="ev-filter-chips" aria-label="Active filters">
+            @if (!string.IsNullOrWhiteSpace(Model.Search))
+            {
+                <li><a class="ev-filter-chip" asp-all-route-data="Model.RouteWith(kSearch)" aria-label="Remove search: @Model.Search">Search: “@Model.Search” <icon name="x" class="sm" /></a></li>
+            }
+            @if (Model.SubjectName is string sn)
+            {
+                <li><a class="ev-filter-chip" asp-all-route-data="Model.RouteWith(kSubjectId)" aria-label="Remove subject filter: @sn">Subject: @sn <icon name="x" class="sm" /></a></li>
+            }
+            @if (Model.LevelName is string ln)
+            {
+                <li><a class="ev-filter-chip" asp-all-route-data="Model.RouteWith(kLevelId)" aria-label="Remove level filter: @ln">Level: @ln <icon name="x" class="sm" /></a></li>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.TypeFilter))
+            {
+                var tl = UiFormat.QuestionTypeLabel(Model.TypeFilter);
+                <li><a class="ev-filter-chip" asp-all-route-data="Model.RouteWith(kTypeFilter)" aria-label="Remove format filter: @tl">Format: @tl <icon name="x" class="sm" /></a></li>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.StatusFilter))
+            {
+                <li><a class="ev-filter-chip" asp-all-route-data="Model.RouteWith(kStatusFilter)" aria-label="Remove status filter: @Model.StatusFilter">Status: @Model.StatusFilter <icon name="x" class="sm" /></a></li>
+            }
+        </ul>
+    }
 
     @if (Model.Questions.Count == 0)
     {
@@ -68,7 +125,7 @@
             @if (filtered)
             {
                 <h3>No questions match these filters</h3>
-                <p>Try a different search term, type or status.</p>
+                <p>Try another subject, level, format or search term, or remove a filter above.</p>
                 <div class="ev-cluster"><a class="ev-btn ev-btn-secondary" asp-page="/Questions/Index">Clear filters</a></div>
             }
             else

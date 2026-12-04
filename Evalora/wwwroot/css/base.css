@@ -62,12 +62,19 @@ p { margin: 0; }
 
 a {
     color: var(--c-link);
-    text-decoration-color: var(--c-link-line);
-    text-decoration-thickness: 2px;
-    text-underline-offset: 4px;
+    text-decoration: none;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
 }
 
-a:hover { color: var(--c-primary-text); }
+a:hover, a:focus-visible { color: var(--c-primary-text); text-decoration: underline; }
+
+/* Links inside sentences need a cue besides colour: a thin neutral underline. */
+:is(p, .ev-hint, .ev-alert-body, .ev-page-sub, dd) a:not(.ev-btn) {
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+    text-decoration-thickness: 1px;
+}
 
 img, svg { vertical-align: middle; }
 
