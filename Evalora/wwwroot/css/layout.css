@@ -353,7 +353,7 @@
 }
 
 .ev-auth-brand h2 { color: var(--ink); font-size: clamp(2.2rem, 4vw, 3.6rem); font-weight: 800; letter-spacing: -.03em; max-width: 13ch; }
-.ev-auth-brand h2 em { color: var(--ink); text-decoration: underline wavy var(--ember-400) 4px; text-underline-offset: 10px; text-decoration-skip-ink: none; }
+.ev-auth-brand h2 em { color: var(--ink); }
 .ev-auth-brand p { color: var(--ink); max-width: 44ch; margin-top: 14px; font-size: var(--fs-base); }
 .ev-auth-points { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .ev-auth-points li { display: flex; gap: 12px; align-items: center; color: var(--ink); font-weight: 700; }

@@ -578,6 +578,24 @@
     // Filters that apply as soon as they change: <select data-autosubmit>,
     // <input type="date|month" data-autosubmit>. Dates wait briefly so typing
     // a date segment by segment doesn't reload the page part-way through.
+    // GET filter forms: leave empty fields out of the URL.
+    $$("form[data-clean-get]").forEach(form => {
+        form.addEventListener("submit", () => {
+            const off = $$("input[name], select[name]", form).filter(el => !el.disabled && el.value === "");
+            off.forEach(el => { el.disabled = true; });
+            // Re-enable if the page is shown again from the back/forward cache.
+            setTimeout(() => off.forEach(el => { el.disabled = false; }), 0);
+        });
+    });
+
+    // <details data-open-wide>: open on wider screens, folded on phones.
+    $$("details[data-open-wide]").forEach(d => {
+        const wide = window.matchMedia("(min-width: 600px)");
+        const sync = () => { d.open = wide.matches; };
+        sync();
+        wide.addEventListener?.("change", sync);
+    });
+
     $$("[data-autosubmit]").forEach(el => {
         let timer;
         el.addEventListener("change", () => {
