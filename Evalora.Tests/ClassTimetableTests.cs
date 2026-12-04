@@ -121,7 +121,7 @@ public class ClassTimetableTests : IClassFixture<EvaloraFactory>
     }
 
     [Fact]
-    public async Task Incomplete_or_back_dated_lessons_are_refused_and_nothing_is_created()
+    public async Task Incomplete_or_too_old_lessons_are_refused_and_nothing_is_created()
     {
         var (teacher, client) = await TeacherAsync();
         var partial = new Dictionary<string, string> { ["Name"] = "Half", ["Code"] = "HALF-1", ["Days"] = "Monday" };
@@ -129,11 +129,11 @@ public class ClassTimetableTests : IClassFixture<EvaloraFactory>
         Assert.Equal(HttpStatusCode.OK, r1.StatusCode);
         Assert.Contains("Enter the start and end time", await ClassSeed.PageTextAsync(r1));
 
-        var past = Lesson(DayOfWeek.Monday, "09:00", "10:00", Today().AddDays(-7));
+        var past = Lesson(DayOfWeek.Monday, "09:00", "10:00", Today().AddDays(-StudentClassService.MaxBackdateDays - 1));
         past["Name"] = "Past";
         past["Code"] = "PAST-1";
         var r2 = await PostAsync(client, "Create", past);
-        Assert.Contains("today at the earliest", await ClassSeed.PageTextAsync(r2));
+        Assert.Contains("at most a year ago", await ClassSeed.PageTextAsync(r2));
 
         var backwards = Lesson(DayOfWeek.Monday, "10:00", "09:00");
         backwards["Name"] = "Backwards";
@@ -247,14 +247,21 @@ public class ClassTimetableTests : IClassFixture<EvaloraFactory>
     }
 
     [Fact]
-    public void A_slot_can_be_removed_by_the_teacher_only_while_its_first_lesson_is_in_the_future()
+    public async Task A_back_dated_lesson_entered_by_mistake_can_be_removed_until_attendance_is_recorded()
     {
-        var today = new DateOnly(2026, 12, 2); // a Wednesday
-        TeachingSchedule S(DayOfWeek day, DateOnly from) => new() { DayOfWeek = day, EffectiveFrom = from };
-        Assert.True(StudentClassService.CanTeacherRemove(S(DayOfWeek.Thursday, today), today));
-        Assert.False(StudentClassService.CanTeacherRemove(S(DayOfWeek.Wednesday, today), today));
-        Assert.False(StudentClassService.CanTeacherRemove(S(DayOfWeek.Monday, today.AddDays(-7)), today));
-        Assert.True(StudentClassService.CanTeacherRemove(S(DayOfWeek.Monday, today.AddDays(-1)), today)); // first Monday is next week
+        var (teacher, client) = await TeacherAsync();
+        var cls = await ClassSeed.AddClassAsync(_factory, teacher.Id, "Typo lesson");
+        var from = Today().AddDays(-14);
+        await PostAsync(client, "AddTime", Lesson(from.DayOfWeek, "07:00", "08:00", from), $"&id={cls.Id}");
+        var slot = Assert.Single(await SchedulesOfAsync(teacher.Id));
+        using (var scope = _factory.Services.CreateScope())
+            await scope.ServiceProvider.GetRequiredService<ClassSessionService>().EnsureOccurrencesAsync(from, Today());
+
+        Assert.Contains("Remove<span class=\"sr-only\">", await client.GetStringAsync(ClassesUrl));
+        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "RemoveTime", new(), $"&id={cls.Id}&scheduleId={slot.Id}")).StatusCode);
+        Assert.Empty(await SchedulesOfAsync(teacher.Id));
+        await using var db = _factory.CreateDbContext();
+        Assert.False(await db.ClassSessions.AnyAsync(s => s.ScheduleId == slot.Id));
     }
 
     private static FormUrlEncodedContent Form(IEnumerable<KeyValuePair<string, string>> pairs) => new(pairs);
@@ -396,5 +403,23 @@ public class ClassTimetableTests : IClassFixture<EvaloraFactory>
         var unchanged = await SchedulesOfAsync(teacher.Id);
         Assert.Equal(new TimeOnly(15, 0), unchanged.Single(s => s.Id == mon.Id).StartTime);
         Assert.Equal(new TimeOnly(15, 0), unchanged.Single(s => s.Id == wed.Id).StartTime);
+    }
+
+    [Fact]
+    public async Task A_class_already_running_can_start_in_the_past_and_its_lessons_show_in_attendance()
+    {
+        var (teacher, client) = await TeacherAsync();
+        var from = Today().AddDays(-28);
+        var fields = Lesson(from.DayOfWeek, "09:00", "10:30", from);
+        fields["Name"] = "Running already";
+        fields["Code"] = EvaloraFactory.TestCode();
+        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Create", fields)).StatusCode);
+
+        var slot = Assert.Single(await SchedulesOfAsync(teacher.Id));
+        Assert.Equal(from, slot.EffectiveFrom);
+        using (var scope = _factory.Services.CreateScope())
+            await scope.ServiceProvider.GetRequiredService<ClassSessionService>().EnsureOccurrencesAsync(from, Today());
+        await using var db = _factory.CreateDbContext();
+        Assert.True(await db.ClassSessions.CountAsync(s => s.ScheduleId == slot.Id && s.Date < Today()) >= 4);
     }
 }

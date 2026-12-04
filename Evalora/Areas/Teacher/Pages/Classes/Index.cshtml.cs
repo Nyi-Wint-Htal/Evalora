@@ -48,6 +48,9 @@ public class IndexModel : PageModel
     /// <summary>Weekly lessons (running or upcoming) per class.</summary>
     public Dictionary<int, List<TeachingSchedule>> WeeklyTimes { get; private set; } = new();
 
+    /// <summary>Weekly lessons with recorded attendance: only admins can change them.</summary>
+    public HashSet<int> LockedTimes { get; private set; } = new();
+
     /// <summary>Class whose "Add weekly lesson" form failed, to reopen it.</summary>
     public int? FailedTimeFormId { get; private set; }
     public string? TimeError { get; private set; }
@@ -73,7 +76,7 @@ public class IndexModel : PageModel
             : Days.Count == 0 ? "Choose the days of the weekly lesson, or leave the lesson empty."
             : Start is null || End is null ? "Enter the start and end time of the weekly lesson."
             : End <= Start ? "The lesson must end after it starts."
-            : From is DateOnly f && f < Clock.Today ? "The first lesson can be today at the earliest."
+            : From is DateOnly f && StudentClassService.BackdateProblem(f, Clock.Today) is string past ? past
             : null;
         if (timeProblem is not null)
         {
@@ -183,7 +186,7 @@ public class IndexModel : PageModel
             case StudentClassService.RemoveOutcome.NotFound:
                 return NotFound();
             case StudentClassService.RemoveOutcome.AlreadyStarted:
-                TempData["ErrorMessage"] = "This weekly lesson has already started, so it's part of attendance records. Ask an admin to change or deactivate it.";
+                TempData["ErrorMessage"] = "This weekly lesson already has recorded attendance, so it can't be removed here. Ask an admin to change or deactivate it.";
                 break;
             default:
                 TempData["SuccessMessage"] = "Weekly lesson removed from the timetable.";
@@ -199,8 +202,9 @@ public class IndexModel : PageModel
             .Select(c => new ClassRow(c.Id, c.Name, c.LevelId, c.Level != null ? c.Level.Name : null, c.Code, c.CodeDisplay, c.IsActive, c.CreatedAt, c.CodeChangedAt,
                 c.Attempts.Count(a => a.IsCompleted && a.SubmittedAt != null), c.Attempts.Count()))
             .ToListAsync();
-        WeeklyTimes = (await _classes.CurrentWeeklyTimesAsync(TeacherId))
-            .GroupBy(x => x.StudentClassId!.Value).ToDictionary(g => g.Key, g => g.ToList());
+        var times = await _classes.CurrentWeeklyTimesAsync(TeacherId);
+        WeeklyTimes = times.GroupBy(x => x.StudentClassId!.Value).ToDictionary(g => g.Key, g => g.ToList());
+        LockedTimes = await _classes.LockedWeeklyTimesAsync(times);
         Levels = await _db.Levels.AsNoTracking().Where(l => l.IsActive).OrderBy(l => l.Name)
             .Select(l => new LevelOption(l.Id, l.Name)).ToListAsync();
         // A class may sit on a level that was later retired: keep it selectable.
