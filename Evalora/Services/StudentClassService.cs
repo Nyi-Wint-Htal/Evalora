@@ -232,13 +232,82 @@ public class StudentClassService
         return new Result(true, Class: cls);
     }
 
+    /// <summary>
+    /// Deactivating stops the code from starting new attempts and ends the
+    /// class's weekly lessons after today (recorded attendance is kept).
+    /// Reactivating only re-enables the code; weekly lessons are added again.
+    /// </summary>
     public async Task<Result> SetActiveAsync(string teacherId, int classId, bool active)
     {
         var cls = await OwnedBy(teacherId).FirstOrDefaultAsync(c => c.Id == classId);
         if (cls is null) return new Result(false);
+        if (cls.IsActive == active) return new Result(true, Class: cls);
+        await using var tx = await _db.Database.BeginTransactionAsync();
         cls.IsActive = active;
+        var ended = active ? 0 : await EndWeeklyLessonsAsync(cls.Id);
+        _log.Add(teacherId, active ? "class.reactivated" : "class.deactivated", "StudentClass", cls.Id.ToString(),
+            active ? $"Reactivated class “{cls.Name}”."
+                   : $"Deactivated class “{cls.Name}”" + (ended > 0 ? $" and ended {ended} weekly lesson(s) after {_clock.Today:yyyy-MM-dd}." : "."));
         await _db.SaveChangesAsync();
+        await tx.CommitAsync();
         return new Result(true, Class: cls);
+    }
+
+    /// <summary>Ends the class's running and upcoming weekly lessons after today. Returns how many were ended.</summary>
+    private async Task<int> EndWeeklyLessonsAsync(int classId)
+    {
+        var today = _clock.Today;
+        var running = await _db.TeachingSchedules.AsNoTracking()
+            .Where(x => x.StudentClassId == classId && (x.EffectiveTo == null || x.EffectiveTo > today))
+            .Select(x => x.Id).ToListAsync();
+        foreach (var id in running) await _sessions.EndScheduleAsync(id, today);
+        return running.Count;
+    }
+
+    public enum DeleteOutcome { Deleted, NotFound, HasSubmissions }
+
+    /// <summary>How many submitted or in-progress attempts use the class; a class with any can't be deleted.</summary>
+    public Task<int> AttemptCountAsync(int classId) => _db.TestAttempts.CountAsync(a => a.StudentClassId == classId);
+
+    /// <summary>
+    /// Deletes a class that no student has used. Weekly lessons that haven't
+    /// started are removed; lessons that have already taken place end after
+    /// today and stay in the timetable (no longer linked to the class), so
+    /// attendance history is never lost. Classes with attempts must be
+    /// deactivated instead, so results keep their class.
+    /// </summary>
+    public async Task<(DeleteOutcome Outcome, int Attempts, string? Name)> DeleteAsync(string teacherId, int classId)
+    {
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        var cls = await OwnedBy(teacherId).FirstOrDefaultAsync(c => c.Id == classId);
+        if (cls is null) return (DeleteOutcome.NotFound, 0, null);
+        var attempts = await AttemptCountAsync(classId);
+        if (attempts > 0) return (DeleteOutcome.HasSubmissions, attempts, cls.Name);
+
+        var today = _clock.Today;
+        var schedules = await _db.TeachingSchedules.AsNoTracking().Where(x => x.StudentClassId == classId).ToListAsync();
+        var removed = 0;
+        foreach (var sc in schedules)
+        {
+            var untouched = CanTeacherRemove(sc, today) && !await _db.TeachingSchedules.AnyAsync(x => x.ReplacesScheduleId == sc.Id) &&
+                            !await _db.ClassSessions.AnyAsync(x => x.ScheduleId == sc.Id &&
+                                (x.Status != ClassStatus.Pending || x.AuditEntries.Any() || x.RescheduledTo != null));
+            if (!untouched) continue;
+            await _db.ClassSessions.Where(x => x.ScheduleId == sc.Id).ExecuteDeleteAsync();
+            await _db.TeachingSchedules.Where(x => x.Id == sc.Id).ExecuteDeleteAsync();
+            removed++;
+        }
+        var ended = await EndWeeklyLessonsAsync(classId);
+        var kept = await _db.TeachingSchedules.Where(x => x.StudentClassId == classId)
+            .ExecuteUpdateAsync(u => u.SetProperty(x => x.StudentClassId, (int?)null));
+
+        await _db.StudentClasses.Where(c => c.Id == classId).ExecuteDeleteAsync();
+        _log.Add(teacherId, "class.deleted", "StudentClass", classId.ToString(),
+            $"Deleted class “{cls.Name}” ({Format(cls)}): removed {removed} weekly lesson(s) not yet started" +
+            (kept > 0 ? $", kept {kept} with past lessons in the timetable ({ended} ended after {today:yyyy-MM-dd})." : "."));
+        await _db.SaveChangesAsync();
+        await tx.CommitAsync();
+        return (DeleteOutcome.Deleted, 0, cls.Name);
     }
 
     // ------------------------------------------------------------------
