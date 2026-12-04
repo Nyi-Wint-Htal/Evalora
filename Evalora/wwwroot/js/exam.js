@@ -519,6 +519,7 @@
         const step = steps[index];
         const onReview = step === reviewStep;
         setCurrent(index);
+        spyPausedUntil = performance.now() + 1000;
         step.scrollIntoView({ behavior: reduceMotion || !focus ? "auto" : "smooth", block: "start" });
         if (focus) {
             const heading = step.querySelector("h2[tabindex]");
@@ -535,17 +536,25 @@
         go(steps.length - 1);
     }
 
-    // Scroll spy: the question crossing the upper-middle of the viewport is
-    // "on screen". Falls back to the last jump target without the observer.
-    if ("IntersectionObserver" in window) {
-        const visible = new Set();
-        const observer = new IntersectionObserver(entries => {
-            entries.forEach(e => { if (e.isIntersecting) visible.add(e.target); else visible.delete(e.target); });
-            const first = steps.find(s => visible.has(s));
-            if (first) setCurrent(steps.indexOf(first));
-        }, { rootMargin: "-30% 0px -60% 0px" });
-        steps.forEach(s => observer.observe(s));
+    // Scroll spy: the "on screen" question is the last one whose top has
+    // passed 40% of the viewport (the first question when none has).
+    let spyQueued = false;
+    let spyPausedUntil = 0;   // a jump owns "current" until its scroll settles
+    function spy() {
+        spyQueued = false;
+        if (performance.now() < spyPausedUntil) return;
+        const line = window.innerHeight * 0.4;
+        let index = 0;
+        for (let i = 0; i < steps.length; i++) {
+            if (steps[i].getBoundingClientRect().top <= line) index = i; else break;
+        }
+        if (index !== current || !gotoButtons.some(b => b.classList.contains("is-current"))) setCurrent(index);
     }
+    window.addEventListener("scroll", () => {
+        if (!spyQueued) { spyQueued = true; window.requestAnimationFrame(spy); }
+    }, { passive: true });
+    window.addEventListener("resize", spy, { passive: true });
+
     form.addEventListener("focusin", event => {
         const step = event.target.closest(".ev-exam-step");
         if (step) setCurrent(steps.indexOf(step));
@@ -597,4 +606,5 @@
     let start = 0;
     try { start = parseInt(sessionStorage.getItem(storageKey) || "0", 10) || 0; } catch (_) { /* private mode */ }
     if (start > 0) go(start, false); else setCurrent(0);
+    spy();
 })();
