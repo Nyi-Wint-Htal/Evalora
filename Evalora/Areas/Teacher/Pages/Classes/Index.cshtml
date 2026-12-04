@@ -124,7 +124,7 @@
                         <summary class="ev-btn ev-btn-quiet ev-btn-sm"><icon name="plus" class="sm" /> Add weekly lesson<span class="sr-only"> for @c.Name</span></summary>
                         <form method="post" asp-page-handler="AddTime" asp-route-id="@c.Id" class="ev-form ev-class-form" novalidate>
                             <partial name="_WeeklyTimeFields" model="@(new Evalora.Areas.Teacher.Pages.Classes.WeeklyTimeFields(tId, today,
-                                timeOpen ? Model.Day : null, timeOpen ? Model.Start : null, timeOpen ? Model.End : null, timeOpen ? Model.From : null, timeOpen))" />
+                                timeOpen ? Model.Days : Array.Empty<DayOfWeek>(), timeOpen ? Model.Start : null, timeOpen ? Model.End : null, timeOpen ? Model.From : null, timeOpen))" />
                             @if (timeOpen) { <span class="ev-error-text" role="alert">@Model.TimeError</span> }
                             <div class="ev-cluster"><button type="submit" class="ev-btn ev-btn-primary ev-btn-sm">Add to timetable</button></div>
                         </form>
@@ -166,7 +166,7 @@
     </div>
 
     <aside class="ev-stack">
-        <section class="ev-card ev-card-pad" aria-labelledby="@createId-title">
+        <section class="ev-card ev-card-pad" aria-labelledby="@createId-title" data-tour="classes-create">
             <form method="post" asp-page-handler="Create" class="ev-form" novalidate>
                 <h2 class="h4" id="@createId-title">New class</h2>
                 <div class="ev-field">
@@ -193,17 +193,17 @@
                     <span class="ev-hint" id="@createId-level-hint">With a level set, the code only works for assessments of that level.</span>
                     @if (levelFailed) { <span class="ev-error-text">@Model.FormError</span> }
                 </div>
-                <fieldset class="ev-fieldset ev-class-time" aria-describedby="@createId-time-hint@(createTimeFailed ? " " + createId + "-time-err" : "")">
+                <fieldset class="ev-fieldset ev-class-time" data-tour="classes-weekly" aria-describedby="@createId-time-hint@(createTimeFailed ? " " + createId + "-time-err" : "")">
                     <legend class="ev-label">Weekly lesson <span class="ev-optional">(optional)</span></legend>
-                    <span class="ev-hint" id="@createId-time-hint">Adds the class to the teaching timetable, so its lessons appear in attendance. You can add more times later.</span>
+                    <span class="ev-hint" id="@createId-time-hint">Adds the class to the teaching timetable, so its lessons appear in attendance. Tick several days if it meets more than once a week at the same time; add other times later.</span>
                     <partial name="_WeeklyTimeFields" model="@(new Evalora.Areas.Teacher.Pages.Classes.WeeklyTimeFields(createId, today,
-                        createFailed ? Model.Day : null, createFailed ? Model.Start : null, createFailed ? Model.End : null, createFailed ? Model.From : null, createTimeFailed))" />
+                        createFailed ? Model.Days : Array.Empty<DayOfWeek>(), createFailed ? Model.Start : null, createFailed ? Model.End : null, createFailed ? Model.From : null, createTimeFailed))" />
                     @if (createTimeFailed) { <span class="ev-error-text" id="@createId-time-err">@Model.CreateTimeError</span> }
                 </fieldset>
                 <button type="submit" class="ev-btn ev-btn-primary ev-btn-block"><icon name="plus" class="sm" /> Create class</button>
             </form>
         </section>
-        <section class="ev-card ev-card-pad ev-stack-sm" aria-labelledby="how-title">
+        <section class="ev-card ev-card-pad ev-stack-sm" aria-labelledby="how-title" data-tour="classes-how">
             <h2 class="h5" id="how-title">How class codes work</h2>
             <ul class="ev-rules">
                 <li><icon name="key-round" /><span>Each class uses your school's own class code. Students type it in, and capitals, spaces and punctuation don't matter (<span class="ev-nowrap">m3-1</span> matches <span class="ev-nowrap">M.3/1</span>).</span></li>

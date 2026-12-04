@@ -19,7 +19,7 @@
             }
             else
             {
-                <text>The class repeats every week on the chosen day, from the first date until the last date (or until you deactivate it).</text>
+                <text>The class repeats every week on the chosen days, from the first date until the last date (or until you deactivate it).</text>
             }
         </p>
     </div>
@@ -41,17 +41,35 @@
                 </select>
                 <span asp-validation-for="Input.TeacherId" class="field-validation-error"></span>
             </div>
-            <div class="ev-field">
-                <label asp-for="Input.Day" class="ev-label">Day</label>
-                <select asp-for="Input.Day" class="ev-select">
-                    <option value="">Choose a day…</option>
-                    @foreach (var d in TeachingPageModel.Week)
-                    {
-                        <option value="@d" selected="@(d == Model.Input.Day)">@d</option>
-                    }
-                </select>
-                <span asp-validation-for="Input.Day" class="field-validation-error"></span>
-            </div>
+            @if (editing)
+            {
+                <div class="ev-field">
+                    <label asp-for="Input.Day" class="ev-label">Day</label>
+                    <select asp-for="Input.Day" class="ev-select">
+                        <option value="">Choose a day…</option>
+                        @foreach (var d in TeachingPageModel.Week)
+                        {
+                            <option value="@d" selected="@(d == Model.Input.Day)">@d</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Input.Day" class="field-validation-error"></span>
+                </div>
+            }
+            else
+            {
+                var daysInvalid = ViewData.ModelState.TryGetValue("Input.Days", out var ds) && ds.Errors.Count > 0;
+                <fieldset class="ev-field ev-day-picker" aria-describedby="days-hint@(daysInvalid ? " days-err" : "")">
+                    <legend class="ev-label">Days</legend>
+                    <div class="ev-day-options">
+                        @foreach (var d in TeachingPageModel.Week)
+                        {
+                            <label class="ev-day-option"><input type="checkbox" name="Input.Days" value="@d" checked="@Model.Input.Days.Contains(d)" aria-invalid="@(daysInvalid ? "true" : "false")" /><span aria-hidden="true">@d.ToString()[..3]</span><span class="sr-only">@d</span></label>
+                        }
+                    </div>
+                    <span class="ev-hint" id="days-hint">Tick every day the class meets at this time. Each day becomes its own weekly class, so it can be changed or deactivated separately.</span>
+                    <span asp-validation-for="Input.Days" class="field-validation-error" id="days-err"></span>
+                </fieldset>
+            }
             <div class="ev-field">
                 <label asp-for="Input.Start" class="ev-label">Starts at</label>
                 <input asp-for="Input.Start" type="time" class="ev-input" asp-format="{0:HH:mm}" />
@@ -103,6 +121,19 @@
                 <span asp-validation-for="Input.To" class="field-validation-error"></span>
             </div>
         </div>
+        @if (editing && Model.OtherDays.Count > 0)
+        {
+            <fieldset class="ev-fieldset ev-day-picker" aria-describedby="also-hint">
+                <legend class="ev-label">Also change</legend>
+                <div class="ev-day-options">
+                    @foreach (var o in Model.OtherDays)
+                    {
+                        <label class="ev-day-option"><input type="checkbox" name="AlsoChange" value="@o.Id" checked="@Model.AlsoChange.Contains(o.Id)" /> @o.DayOfWeek @TeachingPageModel.Range(o.StartTime, o.EndTime)</label>
+                    }
+                </div>
+                <span class="ev-hint" id="also-hint">The same class on other days. Ticked days get the same changes (time, class, name, notes and dates) and keep their own day. Untick a day to leave it as it is.</span>
+            </fieldset>
+        }
     </div>
     <div class="ev-card-foot">
         <a class="ev-btn ev-btn-ghost" asp-page="/Teaching/Schedule">Cancel</a>

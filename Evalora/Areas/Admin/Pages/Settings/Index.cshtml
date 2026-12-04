@@ -71,6 +71,35 @@
             }
         </div>
     </section>
+
+    @* Shown only while attempts without a class exist: new attempts always need a
+       class code, so once they're deleted the card is gone for good. *@
+    @if (Model.Unassigned.Total > 0)
+    {
+    <section class="ev-card" aria-labelledby="cleanup-title">
+        <div class="ev-card-head"><h2 id="cleanup-title" class="h3"><icon name="trash-2" /> Submissions without a class</h2></div>
+        <div class="ev-card-body ev-stack">
+            @{
+                var u = Model.Unassigned;
+                <p>
+                    <b class="ev-num">@u.Submitted</b> submitted and <b class="ev-num">@u.Unfinished</b> unfinished attempt@(u.Total == 1 ? "" : "s")
+                    were made before class codes. Results show them as <i>Unassigned</i>.
+                </p>
+                <p class="ev-hint">If they were test data, delete them here. This removes them, their answers and scores from every assessment, permanently. It can't be undone.</p>
+                <form method="post" asp-page-handler="DeleteUnassigned" class="ev-stack-sm"
+                      data-confirm="All @u.Total attempt@(u.Total == 1 ? "" : "s") without a class (@u.Submitted submitted, @u.Unfinished unfinished) and their answers will be deleted permanently from every assessment."
+                      data-confirm-title="Delete @u.Total attempt@(u.Total == 1 ? "" : "s") permanently?" data-confirm-action="Delete permanently" data-confirm-tone="danger" data-confirm-icon="trash-2">
+                    <input type="hidden" name="expectedTotal" value="@u.Total" />
+                    <div class="ev-field">
+                        <label class="ev-label" for="confirm-word">Type @Evalora.Areas.Admin.Pages.Settings.IndexModel.DeleteWord to confirm</label>
+                        <input class="ev-input" id="confirm-word" name="confirmWord" autocomplete="off" spellcheck="false" required pattern="@Evalora.Areas.Admin.Pages.Settings.IndexModel.DeleteWord" />
+                    </div>
+                    <button type="submit" class="ev-btn ev-btn-danger ev-btn-sm"><icon name="trash-2" class="sm" /> Delete @u.Total attempt@(u.Total == 1 ? "" : "s")</button>
+                </form>
+            }
+        </div>
+    </section>
+    }
 </aside>
 </div>
 </div>

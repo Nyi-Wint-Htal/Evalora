@@ -21,6 +21,8 @@ Every action is checked on the server against the signed-in teacher. Another tea
 A class can have weekly lessons (day, start, end, first lesson date). Each one is a normal weekly class in **Teaching schedule**, for the class's teacher, labelled with the class name and linked to the class (`TeachingSchedules.StudentClassId`). Its lessons are generated into **Daily attendance** and **Attendance reports** like any other weekly class, so admins don't enter them again.
 
 - **Where teachers add them:** in the optional *Weekly lesson* fields when creating a class, or with **Add weekly lesson** on a class card.
+- **Several days a week:** tick every day the class meets (for example Sat and Sun). All ticked days share one start and end time; each day becomes its own weekly class in the timetable, so admins can change, deactivate or delete one day without the others. Days are added all or nothing: if one day overlaps another lesson of the teacher, none are added and the message names the day. For different times on different days, add another weekly lesson.
+- **Admins** can also tick several days when adding a weekly class in **Teaching schedule → Add weekly class**. Changing an existing weekly class offers **Also change** for the same class on its other days (same teacher, time and class), ticked by default: the change applies to every ticked day, each keeping its own day, all or nothing.
 - **Checks:** the same as for admins. The end must be after the start, and the lesson must not overlap the teacher's other weekly or one-off classes. Teachers can only start lessons today or later, so they can't create back-dated attendance obligations.
 - **Removing:** a teacher can remove a weekly lesson only before its first lesson date. After that it is part of attendance records, and only an admin can change or deactivate it (as for any weekly class: past lessons and recorded outcomes are kept).
 - **Renaming** a class relabels its running weekly lessons and their lessons still to come. Past lessons keep the name they had.
@@ -68,6 +70,10 @@ Statistics come from the stored effective score (`TestAttempt.Score / MaxScore`)
 
 - Attempts made before class codes have no class. They stay visible everywhere and are grouped as **Unassigned (before class codes)**. They are never guessed into a class.
 - Existing assessment links keep working. Students just need a class code from now on.
+
+## Deleting attempts made before class codes
+
+**System settings** (Super Admin only) has a *Submissions without a class* card. It appears only while there are such attempts, showing how many submitted and unfinished attempts have no class (made before class codes; *Unassigned* in results) and deletes all of them, with their answers and question snapshots, from every assessment. This is for removing test data and cannot be undone. It needs the word DELETE typed and a confirmation, and it refuses if the number changed since the page was opened. The activity log records the counts (`attempts.unassigned-deleted`), never student names, emails or answers. Attempts with a class are never touched.
 
 ## Codes
 

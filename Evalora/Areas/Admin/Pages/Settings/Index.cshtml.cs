@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Evalora.Data;
 using Evalora.Models;
+using Evalora.Services;
 using Evalora.Services.Accounts;
 using Evalora.Services.Teaching;
 using Microsoft.AspNetCore.Authorization;
@@ -20,8 +21,12 @@ public class IndexModel : PageModel
     private readonly IAppEmailSender _email;
     private readonly TimeProvider _time;
 
-    public IndexModel(EvaloraDbContext db, UserManager<ApplicationUser> users, ActivityLog log, IAppEmailSender email, TimeProvider time)
+    private readonly UnassignedSubmissions _unassigned;
+
+    public IndexModel(EvaloraDbContext db, UserManager<ApplicationUser> users, ActivityLog log, IAppEmailSender email, TimeProvider time,
+        UnassignedSubmissions unassigned)
     {
+        _unassigned = unassigned;
         _db = db;
         _users = users;
         _log = log;
@@ -34,6 +39,11 @@ public class IndexModel : PageModel
     public string? MyEmail { get; private set; }
     public List<(string Id, string Label)> Zones { get; private set; } = new();
     public DateTime? UpdatedAt { get; private set; }
+
+    /// <summary>Attempts without a class (made before class codes), for the clean-up card.</summary>
+    public UnassignedSubmissions.Counts Unassigned { get; private set; } = new(0, 0);
+
+    public const string DeleteWord = "DELETE";
     public string? UpdatedBy { get; private set; }
 
     [BindProperty]
@@ -107,6 +117,25 @@ public class IndexModel : PageModel
         return RedirectToPage();
     }
 
+    /// <summary>Permanently deletes every attempt without a class, after the admin typed the confirmation word.</summary>
+    public async Task<IActionResult> OnPostDeleteUnassignedAsync(int expectedTotal, string? confirmWord)
+    {
+        if (!string.Equals(confirmWord?.Trim(), DeleteWord, StringComparison.Ordinal))
+        {
+            TempData["ErrorMessage"] = $"Nothing was deleted. Type {DeleteWord} in capitals to confirm.";
+            return RedirectToPage(null, null, null, "cleanup-title");
+        }
+        var (outcome, counts) = await _unassigned.DeleteAllAsync(_users.GetUserId(User)!, expectedTotal);
+        TempData[outcome == UnassignedSubmissions.Outcome.Deleted ? "SuccessMessage" : "ErrorMessage"] = outcome switch
+        {
+            UnassignedSubmissions.Outcome.Deleted =>
+                $"Deleted {counts.Submitted} submitted and {counts.Unfinished} unfinished attempt{(counts.Total == 1 ? "" : "s")} made without a class code.",
+            UnassignedSubmissions.Outcome.NothingToDelete => "There are no attempts without a class to delete.",
+            _ => $"Nothing was deleted: the number of attempts without a class changed to {counts.Total}. Check the new number and confirm again."
+        };
+        return RedirectToPage(null, null, null, "cleanup-title");
+    }
+
     private async Task<Models.SystemSettings> LoadSettingsAsync() =>
         await _db.SystemSettings.FirstOrDefaultAsync(x => x.Id == Models.SystemSettings.SingletonId)
         ?? throw new InvalidOperationException("The system settings row is missing.");
@@ -125,6 +154,7 @@ public class IndexModel : PageModel
             .ToList();
         if (!Zones.Any(z => z.Id == TimeZone)) Zones.Insert(0, (TimeZone, TimeZone));
         MyEmail = (await _users.GetUserAsync(User))?.Email;
+        Unassigned = await _unassigned.CountAsync();
         UpdatedAt = s.UpdatedAt;
         if (s.UpdatedById != null) UpdatedBy = (await _users.FindByIdAsync(s.UpdatedById))?.FullName;
     }

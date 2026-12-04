@@ -34,7 +34,7 @@ public class ClassTimetableTests : IClassFixture<EvaloraFactory>
 
     private static Dictionary<string, string> Lesson(DayOfWeek day, string start, string end, DateOnly? from = null)
     {
-        var f = new Dictionary<string, string> { ["Day"] = day.ToString(), ["Start"] = start, ["End"] = end };
+        var f = new Dictionary<string, string> { ["Days"] = day.ToString(), ["Start"] = start, ["End"] = end };
         if (from is DateOnly d) f["From"] = d.ToString("yyyy-MM-dd");
         return f;
     }
@@ -124,7 +124,7 @@ public class ClassTimetableTests : IClassFixture<EvaloraFactory>
     public async Task Incomplete_or_back_dated_lessons_are_refused_and_nothing_is_created()
     {
         var (teacher, client) = await TeacherAsync();
-        var partial = new Dictionary<string, string> { ["Name"] = "Half", ["Code"] = "HALF-1", ["Day"] = "Monday" };
+        var partial = new Dictionary<string, string> { ["Name"] = "Half", ["Code"] = "HALF-1", ["Days"] = "Monday" };
         var r1 = await PostAsync(client, "Create", partial);
         Assert.Equal(HttpStatusCode.OK, r1.StatusCode);
         Assert.Contains("Enter the start and end time", await ClassSeed.PageTextAsync(r1));
@@ -226,7 +226,7 @@ public class ClassTimetableTests : IClassFixture<EvaloraFactory>
         const string url = "/Admin/Teaching/WeeklyClass";
         Dictionary<string, string> Form(int classId) => new()
         {
-            ["Input.TeacherId"] = teacher.Id, ["Input.Day"] = "Tuesday", ["Input.Start"] = "11:00", ["Input.End"] = "12:00",
+            ["Input.TeacherId"] = teacher.Id, ["Input.Days"] = "Tuesday", ["Input.Start"] = "11:00", ["Input.End"] = "12:00",
             ["Input.From"] = Today().ToString("yyyy-MM-dd"), ["Input.StudentClassId"] = classId.ToString(), ["Input.Label"] = ""
         };
 
@@ -255,5 +255,146 @@ public class ClassTimetableTests : IClassFixture<EvaloraFactory>
         Assert.False(StudentClassService.CanTeacherRemove(S(DayOfWeek.Wednesday, today), today));
         Assert.False(StudentClassService.CanTeacherRemove(S(DayOfWeek.Monday, today.AddDays(-7)), today));
         Assert.True(StudentClassService.CanTeacherRemove(S(DayOfWeek.Monday, today.AddDays(-1)), today)); // first Monday is next week
+    }
+
+    private static FormUrlEncodedContent Form(IEnumerable<KeyValuePair<string, string>> pairs) => new(pairs);
+
+    /// <summary>Posts a form that repeats a field (several ticked days).</summary>
+    private static async Task<HttpResponseMessage> PostPairsAsync(HttpClient client, string pageUrl, string postUrl, List<KeyValuePair<string, string>> pairs)
+    {
+        var page = await client.GetStringAsync(pageUrl);
+        var token = System.Text.RegularExpressions.Regex.Match(page, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+        pairs.Add(new("__RequestVerificationToken", token));
+        return await client.PostAsync(postUrl, Form(pairs));
+    }
+
+    [Fact]
+    public async Task A_class_can_meet_on_several_days_each_a_separate_weekly_slot()
+    {
+        var (teacher, client) = await TeacherAsync();
+        var from = Today().AddDays(1);
+        var pairs = new List<KeyValuePair<string, string>>
+        {
+            new("Name", "Weekend class"), new("Code", EvaloraFactory.TestCode()),
+            new("Days", "Saturday"), new("Days", "Sunday"), new("Start", "09:00"), new("End", "10:30"), new("From", from.ToString("yyyy-MM-dd"))
+        };
+        var response = await PostPairsAsync(client, ClassesUrl, $"{ClassesUrl}?handler=Create", pairs);
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+
+        var slots = await SchedulesOfAsync(teacher.Id);
+        Assert.Equal(new[] { DayOfWeek.Saturday, DayOfWeek.Sunday }, slots.Select(s => s.DayOfWeek).OrderBy(d => ((int)d + 6) % 7));
+        Assert.All(slots, s => { Assert.Equal(new TimeOnly(9, 0), s.StartTime); Assert.Equal("Weekend class", s.Label); Assert.NotNull(s.StudentClassId); });
+
+        // Adding Wednesday and Saturday again at an overlapping time adds neither.
+        var classId = slots[0].StudentClassId!.Value;
+        var clash = new List<KeyValuePair<string, string>>
+        {
+            new("Days", "Wednesday"), new("Days", "Saturday"), new("Start", "10:00"), new("End", "11:00"), new("From", from.ToString("yyyy-MM-dd"))
+        };
+        var refused = await PostPairsAsync(client, ClassesUrl, $"{ClassesUrl}?handler=AddTime&id={classId}", clash);
+        Assert.Equal(HttpStatusCode.OK, refused.StatusCode);
+        Assert.Contains("Saturday", await ClassSeed.PageTextAsync(refused));
+        Assert.Equal(2, (await SchedulesOfAsync(teacher.Id)).Count);
+    }
+
+    [Fact]
+    public async Task Admin_adds_a_weekly_class_on_several_days()
+    {
+        var teacher = await TestStaff.CreateAsync(_factory, "Multi Day Teacher", Roles.Teacher);
+        var admin = await TestStaff.SignInSuperAdminAsync(_factory);
+        const string url = "/Admin/Teaching/WeeklyClass";
+        List<KeyValuePair<string, string>> Pairs(params string[] days)
+        {
+            var p = new List<KeyValuePair<string, string>>
+            {
+                new("Input.TeacherId", teacher.Id), new("Input.Start", "13:00"), new("Input.End", "14:00"),
+                new("Input.From", Today().ToString("yyyy-MM-dd")), new("Input.Label", "Three a week")
+            };
+            p.AddRange(days.Select(d => new KeyValuePair<string, string>("Input.Days", d)));
+            return p;
+        }
+
+        var none = await PostPairsAsync(admin, url, url, Pairs());
+        Assert.Equal(HttpStatusCode.OK, none.StatusCode);
+        Assert.Contains("Choose at least one day", await ClassSeed.PageTextAsync(none));
+
+        Assert.Equal(HttpStatusCode.Redirect, (await PostPairsAsync(admin, url, url, Pairs("Monday", "Wednesday", "Friday"))).StatusCode);
+        var slots = await SchedulesOfAsync(teacher.Id);
+        Assert.Equal(3, slots.Count);
+        Assert.Equal(new[] { DayOfWeek.Monday, DayOfWeek.Wednesday, DayOfWeek.Friday }.OrderBy(d => d), slots.Select(s => s.DayOfWeek).OrderBy(d => d));
+
+        // Editing one slot keeps the single-day form and leaves the others alone.
+        var edit = await admin.GetStringAsync($"{url}?id={slots[0].Id}");
+        Assert.Contains("name=\"Input.Day\"", edit);
+        Assert.DoesNotContain("name=\"Input.Days\"", edit);
+    }
+
+    [Fact]
+    public void Day_lists_read_naturally_monday_first()
+    {
+        Assert.Equal("Saturdays and Sundays", StudentClassService.DayList(new[] { DayOfWeek.Sunday, DayOfWeek.Saturday }));
+        Assert.Equal("Mondays, Wednesdays and Fridays", StudentClassService.DayList(new[] { DayOfWeek.Friday, DayOfWeek.Monday, DayOfWeek.Wednesday }));
+        Assert.Equal("Tuesdays", StudentClassService.DayList(new[] { DayOfWeek.Tuesday, DayOfWeek.Tuesday }));
+    }
+
+    [Fact]
+    public async Task Admin_changes_every_day_of_a_class_at_once_and_all_or_nothing()
+    {
+        var teacher = await TestStaff.CreateAsync(_factory, "All Days Teacher", Roles.Teacher);
+        var admin = await TestStaff.SignInSuperAdminAsync(_factory);
+        var from = Today().AddDays(1);
+        int other;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var sessions = scope.ServiceProvider.GetRequiredService<ClassSessionService>();
+            var (added, _) = await sessions.AddSchedulesAsync(teacher.Id, new[] { DayOfWeek.Monday, DayOfWeek.Wednesday, DayOfWeek.Friday },
+                new TimeOnly(13, 0), new TimeOnly(14, 0), "Algebra 2", null, from, null, teacher.Id);
+            Assert.True(added.Ok);
+            // A different class of the same teacher at the same time: never offered or changed.
+            other = (await sessions.AddScheduleAsync(teacher.Id, DayOfWeek.Tuesday, new TimeOnly(13, 0), new TimeOnly(14, 0), "Other class", null, from, null, teacher.Id)).Id!.Value;
+        }
+        var slots = await SchedulesOfAsync(teacher.Id);
+        var mon = slots.Single(s => s.DayOfWeek == DayOfWeek.Monday);
+        var wed = slots.Single(s => s.DayOfWeek == DayOfWeek.Wednesday);
+        var fri = slots.Single(s => s.DayOfWeek == DayOfWeek.Friday);
+        const string url = "/Admin/Teaching/WeeklyClass";
+
+        var page = await admin.GetStringAsync($"{url}?id={mon.Id}");
+        Assert.Contains("Also change", page);
+        Assert.Contains($"value=\"{wed.Id}\"", page);
+        Assert.Contains($"value=\"{fri.Id}\"", page);
+        Assert.DoesNotContain($"name=\"AlsoChange\" value=\"{other}\"", page);
+
+        List<KeyValuePair<string, string>> Edit(string start, string end, params int[] also)
+        {
+            var p = new List<KeyValuePair<string, string>>
+            {
+                new("Input.TeacherId", teacher.Id), new("Input.Day", "Monday"), new("Input.Start", start), new("Input.End", end),
+                new("Input.Label", "Algebra 2"), new("Input.From", from.ToString("yyyy-MM-dd"))
+            };
+            p.AddRange(also.Select(a => new KeyValuePair<string, string>("AlsoChange", a.ToString())));
+            return p;
+        }
+
+        // Monday and Wednesday move to 15:00 (the other class's id is ignored); Friday is left alone.
+        var ok = await PostPairsAsync(admin, $"{url}?id={mon.Id}", $"{url}?id={mon.Id}", Edit("15:00", "16:00", wed.Id, other));
+        Assert.Equal(HttpStatusCode.Redirect, ok.StatusCode);
+        var after = await SchedulesOfAsync(teacher.Id);
+        Assert.Equal(new TimeOnly(15, 0), after.Single(s => s.Id == mon.Id).StartTime);
+        Assert.Equal(new TimeOnly(15, 0), after.Single(s => s.Id == wed.Id).StartTime);
+        Assert.Equal(DayOfWeek.Wednesday, after.Single(s => s.Id == wed.Id).DayOfWeek);
+        Assert.Equal(new TimeOnly(13, 0), after.Single(s => s.Id == fri.Id).StartTime);
+        Assert.Equal(new TimeOnly(13, 0), after.Single(s => s.Id == other).StartTime);
+
+        // A clash on one of the days refuses the whole change: Wednesday 17:00 is taken.
+        using (var scope = _factory.Services.CreateScope())
+            Assert.True((await scope.ServiceProvider.GetRequiredService<ClassSessionService>()
+                .AddScheduleAsync(teacher.Id, DayOfWeek.Wednesday, new TimeOnly(17, 0), new TimeOnly(18, 0), "Blocker", null, from, null, teacher.Id)).Ok);
+        var refused = await PostPairsAsync(admin, $"{url}?id={mon.Id}", $"{url}?id={mon.Id}", Edit("17:00", "18:00", wed.Id));
+        Assert.Equal(HttpStatusCode.OK, refused.StatusCode);
+        Assert.Contains("Wednesday", await ClassSeed.PageTextAsync(refused));
+        var unchanged = await SchedulesOfAsync(teacher.Id);
+        Assert.Equal(new TimeOnly(15, 0), unchanged.Single(s => s.Id == mon.Id).StartTime);
+        Assert.Equal(new TimeOnly(15, 0), unchanged.Single(s => s.Id == wed.Id).StartTime);
     }
 }

@@ -1261,7 +1261,7 @@ a.ev-ticket-stub:focus-visible { outline: 3px solid var(--c-focus); outline-offs
 .ev-grade-option span { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: var(--bw) solid var(--c-border-strong); background: var(--c-surface); font-weight: 600; font-size: var(--fs-sm); cursor: pointer; }
 .ev-grade-option.is-correct input:checked + span { background: var(--c-success-bg); border-color: var(--c-success); color: var(--c-success); }
 .ev-grade-option.is-wrong input:checked + span { background: var(--c-error-bg); border-color: var(--c-error); color: var(--c-error); }
-.ev-grade-option input:focus-visible + span { outline: 3px solid var(--c-focus, var(--c-primary)); outline-offset: 2px; }
+.ev-grade-option input:focus-visible + span { outline: 3px solid var(--c-focus); outline-offset: 2px; }
 .ev-grade-points { margin: 0; }
 .ev-grade-points .ev-input { font-family: var(--font-num); }
 .ev-grade-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; }
@@ -1307,3 +1307,18 @@ a.ev-ticket-stub:focus-visible { outline: 3px solid var(--c-focus); outline-offs
 .ev-class-time-grid { display: grid; gap: var(--sp-3); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ev-class-time-grid .ev-field { margin: 0; }
 .ev-class-time { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; min-width: 0; }
+
+/* Day picker: several days for one weekly time (teacher classes, admin weekly class) */
+.ev-day-picker { border: 0; padding: 0; margin: 0; min-width: 0; grid-column: 1 / -1; }
+.ev-day-picker > legend { padding: 0; margin-bottom: 6px; }
+.ev-day-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.ev-day-option {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 12px 6px 10px;
+    border: 1.5px solid var(--c-border-strong); border-radius: 999px; background: var(--c-surface);
+    font-weight: 600; font-size: var(--fs-sm); cursor: pointer; user-select: none;
+}
+.ev-day-option input { width: 18px; height: 18px; margin: 0; accent-color: var(--c-primary); cursor: pointer; }
+.ev-day-option:has(input:checked) { border-color: var(--c-primary); background: color-mix(in srgb, var(--c-primary) 12%, var(--c-surface)); }
+.ev-day-option:has(input:focus-visible) { outline: 3px solid var(--c-focus); outline-offset: 2px; }
+.ev-day-option:has(input[aria-invalid="true"]) { border-color: var(--c-error); }
+.ev-day-picker .ev-hint { display: block; margin-top: 6px; }

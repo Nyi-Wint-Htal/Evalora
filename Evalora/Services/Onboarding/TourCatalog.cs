@@ -26,8 +26,8 @@ public static class TourCatalog
 
     private const string HelpTarget = "[data-tour=\"help-menu\"]";
 
-    public static readonly Tour TeacherTour = new(Teacher, 1, "Teacher tour",
-        "Your workspace, the assessment library, student links and results.", "Teacher",
+    public static readonly Tour TeacherTour = new(Teacher, 2, "Teacher tour",
+        "Your workspace, classes and class codes, weekly lessons, student links and results.", "Teacher",
     [
         new("Teacher", "/Index", ["[data-tour=\"teacher-welcome\"]"],
             "Your teaching workspace",
@@ -46,16 +46,22 @@ public static class TourCatalog
             "Close a link to stop students starting or resuming, and open it again when you're ready. Results opens every attempt made through that link."),
         new("Teacher", "/Index", ["[data-tour=\"teacher-recent\"]"],
             "Review student submissions",
-            "New submissions appear here. Open one to see the assessment's results: each student's score, their answers, and a new resume code if a student needs to continue on another device."),
-        new("Teacher", "/Index", [],
-            "Teaching schedule and attendance",
-            "Administrators keep the teaching timetable and record class attendance in Evalora. If something about your classes looks wrong, ask an administrator to check it."),
+            "New submissions appear here. Open one to see the assessment's results: each student's score and class, their answers, results by class with a CSV download, and a new resume code if a student needs to continue on another device."),
+        new("Teacher", "/Classes/Index", ["[data-tour=\"classes-create\"]"],
+            "Create your classes",
+            "Add each class you teach with your school's own class code. Students enter that code when they start an assessment, so create your classes before sharing a link: without a matching code, students can't start."),
+        new("Teacher", "/Classes/Index", ["[data-tour=\"classes-weekly\"]"],
+            "Weekly lessons",
+            "Add when the class meets. Tick every day it meets at the same time, for example Saturday and Sunday. The lessons go straight into the school's teaching timetable, so attendance is tracked without an administrator entering them."),
+        new("Teacher", "/Classes/Index", ["[data-tour=\"classes-how\"]"],
+            "Edit, deactivate or delete",
+            "Each class card lets you copy its code, see its submissions, change its details and add lessons. Deactivate stops the code and ends its weekly lessons after today; Delete removes a class no student has used yet."),
         new(null, null, [HelpTarget],
             "Help is always here",
             "Open Help to replay this tour or see a quick guide to any page. Your account settings are in the profile menu."),
     ]);
 
-    public static readonly Tour AdminTour = new(Admin, 1, "Administrator tour",
+    public static readonly Tour AdminTour = new(Admin, 2, "Administrator tour",
         "Subjects and levels, the question bank, assessments, teachers, schedules and attendance.", "Admin",
     [
         new("Admin", "/Index", ["[data-tour=\"admin-welcome\"]"],
@@ -87,7 +93,10 @@ public static class TourCatalog
             "Add teachers, edit their details, send activation or password reset links, and deactivate accounts. Passwords are never shown to anyone."),
         new("Admin", "/Teaching/Schedule", ["[data-tour=\"schedule-actions\"]"],
             "Teaching schedule",
-            "Add weekly classes that repeat automatically, or one-off classes for extra lessons. Editing a weekly class starts a new version from a date you choose."),
+            "Add weekly classes that repeat automatically (tick several days for a class that meets more than once a week), or one-off classes for extra lessons. Editing a weekly class starts a new version from a date you choose."),
+        new("Admin", "/Teaching/Schedule", ["[data-tour=\"schedule-weekly\"]"],
+            "Deactivate or delete a weekly class",
+            "Classes teachers add from their Classes page appear here marked Added by teacher. Deactivate stops a class after a date and keeps its attendance; it can be reactivated later. Delete removes it and all its recorded classes permanently."),
         new("Admin", "/Teaching/Schedule", ["[data-tour=\"schedule-closures\"]"],
             "School closures",
             "Mark holidays and closures so classes on those days are cancelled by the school and nobody is counted absent."),

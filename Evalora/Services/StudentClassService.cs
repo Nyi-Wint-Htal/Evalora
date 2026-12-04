@@ -329,20 +329,27 @@ public class StudentClassService
     /// classes appear in Daily attendance without an admin entering them.
     /// Teachers can only start it today or later (no back-dated obligations).
     /// </summary>
-    public async Task<Result> AddWeeklyTimeAsync(string teacherId, int classId, DayOfWeek? day, TimeOnly? start, TimeOnly? end, DateOnly? from)
+    public async Task<Result> AddWeeklyTimeAsync(string teacherId, int classId, IReadOnlyCollection<DayOfWeek> days, TimeOnly? start, TimeOnly? end, DateOnly? from)
     {
         var cls = await OwnedBy(teacherId).AsNoTracking().FirstOrDefaultAsync(c => c.Id == classId);
         if (cls is null) return new Result(false);
-        if (day is null) return new Result(false, "Choose a day.", cls);
+        if (days.Count == 0) return new Result(false, "Choose at least one day.", cls);
         if (start is null || end is null) return new Result(false, "Enter the start and end time.", cls);
         var first = from ?? _clock.Today;
         if (first < _clock.Today) return new Result(false, "The first lesson can be today at the earliest.", cls);
 
-        var result = await _sessions.AddScheduleAsync(teacherId, day.Value, start.Value, end.Value, cls.Name, null, first, null, teacherId, cls.Id);
+        var (result, ids) = await _sessions.AddSchedulesAsync(teacherId, days, start.Value, end.Value, cls.Name, null, first, null, teacherId, cls.Id);
         if (!result.Ok) return new Result(false, result.Error, cls);
-        await _log.RecordAsync(teacherId, "class.timetable-added", "TeachingSchedule", result.Id?.ToString(),
-            $"Added weekly lesson for class “{cls.Name}”: {day}s {start:HH:mm}–{end:HH:mm} from {first:yyyy-MM-dd}.");
+        await _log.RecordAsync(teacherId, "class.timetable-added", "TeachingSchedule", string.Join(",", ids),
+            $"Added weekly lesson{(ids.Count == 1 ? "" : "s")} for class “{cls.Name}”: {DayList(days)} {start:HH:mm}–{end:HH:mm} from {first:yyyy-MM-dd}.");
         return new Result(true, Class: cls);
+    }
+
+    /// <summary>"Saturdays and Sundays", Monday first.</summary>
+    public static string DayList(IEnumerable<DayOfWeek> days)
+    {
+        var names = days.Distinct().OrderBy(d => ((int)d + 6) % 7).Select(d => d + "s").ToList();
+        return names.Count <= 1 ? string.Concat(names) : string.Join(", ", names.Take(names.Count - 1)) + " and " + names[^1];
     }
 
     public enum RemoveOutcome { Removed, NotFound, AlreadyStarted }

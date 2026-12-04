@@ -40,7 +40,7 @@ public class IndexModel : PageModel
     [BindProperty] public string? Code { get; set; }
 
     // A weekly lesson (create form, or "Add weekly lesson" on a class).
-    [BindProperty] public DayOfWeek? Day { get; set; }
+    [BindProperty] public List<DayOfWeek> Days { get; set; } = new();
     [BindProperty] public TimeOnly? Start { get; set; }
     [BindProperty] public TimeOnly? End { get; set; }
     [BindProperty] public DateOnly? From { get; set; }
@@ -53,7 +53,7 @@ public class IndexModel : PageModel
     public string? TimeError { get; private set; }
     public string? CreateTimeError { get; private set; }
 
-    private bool AnyTimeGiven => Day is not null || Start is not null || End is not null;
+    private bool AnyTimeGiven => Days.Count > 0 || Start is not null || End is not null;
 
     /// <summary>Which class's edit form failed validation (to reopen it), 0 for the create form.</summary>
     public int? FailedFormId { get; private set; }
@@ -70,7 +70,7 @@ public class IndexModel : PageModel
     {
         // A weekly lesson is optional, but if started it must be complete.
         string? timeProblem = !AnyTimeGiven ? null
-            : Day is null ? "Choose the day of the weekly lesson, or leave the lesson empty."
+            : Days.Count == 0 ? "Choose the days of the weekly lesson, or leave the lesson empty."
             : Start is null || End is null ? "Enter the start and end time of the weekly lesson."
             : End <= Start ? "The lesson must end after it starts."
             : From is DateOnly f && f < Clock.Today ? "The first lesson can be today at the earliest."
@@ -96,9 +96,11 @@ public class IndexModel : PageModel
         TempData["SuccessMessage"] = $"Class “{created.Name}” created with the code {StudentClassService.Format(created)}.";
         if (AnyTimeGiven)
         {
-            var time = await _classes.AddWeeklyTimeAsync(TeacherId, created.Id, Day, Start, End, From);
+            var time = await _classes.AddWeeklyTimeAsync(TeacherId, created.Id, Days, Start, End, From);
             if (time.Ok)
-                TempData["SuccessMessage"] += " Its weekly lesson is now in the teaching timetable.";
+                TempData["SuccessMessage"] += Days.Distinct().Count() == 1
+                    ? " Its weekly lesson is now in the teaching timetable."
+                    : $" Its weekly lessons ({StudentClassService.DayList(Days)}) are now in the teaching timetable.";
             else
                 TempData["ErrorMessage"] = $"The class was created, but its weekly lesson wasn't added: {time.Error} Add it from the class card.";
         }
@@ -159,7 +161,7 @@ public class IndexModel : PageModel
             await LoadAsync();
             return Page();
         }
-        var result = await _classes.AddWeeklyTimeAsync(TeacherId, id, Day, Start, End, From);
+        var result = await _classes.AddWeeklyTimeAsync(TeacherId, id, Days, Start, End, From);
         if (result.Class is null) return NotFound();
         if (!result.Ok)
         {
@@ -168,7 +170,9 @@ public class IndexModel : PageModel
             await LoadAsync();
             return Page();
         }
-        TempData["SuccessMessage"] = $"Weekly lesson added for “{result.Class.Name}”. It appears in the teaching timetable and daily attendance.";
+        TempData["SuccessMessage"] = Days.Distinct().Count() == 1
+            ? $"Weekly lesson added for “{result.Class.Name}”. It appears in the teaching timetable and daily attendance."
+            : $"Weekly lessons on {StudentClassService.DayList(Days)} added for “{result.Class.Name}”. They appear in the teaching timetable and daily attendance.";
         return RedirectToPage(null, null, null, $"class-{id}");
     }
 
