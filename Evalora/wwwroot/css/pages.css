@@ -741,3 +741,13 @@ button.ev-switch:focus-visible { outline: 3px solid var(--c-focus); }
 .ev-type-c1 { background: var(--c-blue); } .ev-type-c2 { background: var(--c-mint); } .ev-type-c3 { background: var(--ember-400); }
 .ev-type-c4 { background: var(--c-lilac); } .ev-type-c5 { background: var(--c-coral); } .ev-type-c6 { background: var(--paper); }
 
+
+/* Paper panels inside a colour block keep light-paper colours in both themes. */
+.ev-card-brand .ev-dl { background: var(--paper); border-color: var(--c-pop); }
+.ev-card-brand .ev-dl dd { color: var(--ink); }
+.ev-card-brand .ev-dl dt { color: #57536F; }
+.ev-card-brand .ev-dl > div { border-bottom-color: #CFC6B4; }
+.ev-card-brand .ev-alert, .ev-card-brand .ev-consent { background: var(--paper); color: var(--ink); border-color: var(--c-pop); }
+.ev-card-brand .ev-consent small { color: #57536F; }
+.ev-card-brand .ev-fact { background: var(--paper); color: var(--ink); border-color: var(--c-pop); }
+.ev-card-brand .ev-fact span { color: #57536F; }

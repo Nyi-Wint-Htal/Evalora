@@ -8,13 +8,13 @@
 
 @* Deliberately shows no score or answers: teachers share results. *@
 <div class="ev-journey">
-    <section class="ev-card ev-complete ev-stack" aria-labelledby="done-title">
+    <section class="ev-card ev-card-brand is-sun ev-complete ev-stack" aria-labelledby="done-title">
         <div class="ev-confetti" aria-hidden="true">@for (var i = 0; i < 18; i++) { <i></i> }</div>
         <mascot pose="complete" size="lg" eager="true" />
         <span class="ev-complete-badge"><icon name="check" /> Submitted</span>
         <p class="ev-eyebrow">@Model.Assessment?.Title</p>
-        <h1 id="done-title">You did it, @Model.StudentName!</h1>
-        <p class="ev-text-2">Thank you. Your assessment has been submitted and your answers are recorded.</p>
+        <h1 id="done-title"><em>Aha!</em> You did it, @Model.StudentName.</h1>
+        <p>Thank you. Your assessment has been submitted and your answers are recorded.</p>
 
         <dl class="ev-dl ev-complete-meta">
             @if (Model.SubmittedAt.HasValue)

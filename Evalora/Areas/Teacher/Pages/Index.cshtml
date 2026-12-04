@@ -9,10 +9,10 @@
     var openLinks = Model.MyAssessments.Count(a => a.IsOpen);
 }
 
-<section class="ev-card ev-card-brand ev-welcome" aria-labelledby="welcome-title">
+<section class="ev-card ev-card-brand is-mint ev-welcome" aria-labelledby="welcome-title">
     <div>
         <p class="ev-eyebrow"><icon name="graduation-cap" class="sm" /> Teaching workspace</p>
-        <h1 id="welcome-title">@greeting, @firstName</h1>
+        <h1 id="welcome-title">@greeting, <em>@firstName</em></h1>
         <p class="ev-page-sub">Share assessment links with your students and follow their results. You only see attempts made through your own links.</p>
         <ul class="ev-welcome-facts" aria-label="At a glance">
             <li><icon name="link" /> @openLinks open @(openLinks == 1 ? "link" : "links")</li>
@@ -21,23 +21,19 @@
         </ul>
         @if (Model.AvailableAssessments.Count > 0)
         {
-            <div class="ev-page-actions"><a class="ev-btn ev-btn-on-brand" href="#library"><icon name="library-big" class="sm" /> Browse library <span class="ev-count">@Model.AvailableAssessments.Count</span></a></div>
+            <div class="ev-page-actions"><a class="ev-btn ev-btn-secondary" href="#library"><icon name="library-big" class="sm" /> Browse library <span class="ev-count">@Model.AvailableAssessments.Count</span></a></div>
         }
     </div>
     <mascot pose="welcome" size="lg" eager="true" />
 </section>
 
 <section aria-labelledby="t-stats"><h2 id="t-stats" class="sr-only">Summary</h2>
-    <div class="ev-grid ev-grid-4">
-        <div class="ev-card ev-stat"><div class="ev-stat-top"><span class="ev-stat-label">My assessments</span><span class="ev-stat-icon"><icon name="clipboard-list" /></span></div>
-            <span class="ev-stat-value">@Model.MyAssessments.Count</span><span class="ev-stat-foot">@openLinks open @(openLinks == 1 ? "link" : "links")</span></div>
-        <div class="ev-card ev-stat"><div class="ev-stat-top"><span class="ev-stat-label">Submissions</span><span class="ev-stat-icon tone-coral"><icon name="send" /></span></div>
-            <span class="ev-stat-value">@Model.TotalSubmissions</span><span class="ev-stat-foot">Across all your links</span></div>
-        <div class="ev-card ev-stat"><div class="ev-stat-top"><span class="ev-stat-label">In progress</span><span class="ev-stat-icon tone-warning"><icon name="timer" /></span></div>
-            <span class="ev-stat-value">@Model.TotalInProgress</span><span class="ev-stat-foot">Students working now</span></div>
-        <div class="ev-card ev-stat"><div class="ev-stat-top"><span class="ev-stat-label">Average score</span><span class="ev-stat-icon tone-success"><icon name="percent" /></span></div>
-            <span class="ev-stat-value @(Model.OverallAverage is null ? "is-empty" : "")">@UiFormat.Percent(Model.OverallAverage)</span><span class="ev-stat-foot">Submitted attempts</span></div>
-    </div>
+    <dl class="ev-scoreboard">
+        <div class="ev-score"><dt>My assessments</dt><dd><span class="n">@Model.MyAssessments.Count</span><span class="sub">@openLinks open @(openLinks == 1 ? "link" : "links")</span></dd></div>
+        <div class="ev-score"><dt>Submissions</dt><dd><span class="n">@Model.TotalSubmissions</span><span class="sub">Across all your links</span></dd></div>
+        <div class="ev-score"><dt>In progress</dt><dd><span class="n">@Model.TotalInProgress</span><span class="sub">Students working now</span></dd></div>
+        <div class="ev-score"><dt>Average score</dt><dd><span class="n @(Model.OverallAverage is null ? "is-empty" : "")">@UiFormat.Percent(Model.OverallAverage)</span><span class="sub">Submitted attempts</span></dd></div>
+    </dl>
 </section>
 
 <div class="ev-grid ev-grid-main">
@@ -70,8 +66,8 @@
                                 <h3 id="a-@a.Id" class="ev-link-title">@a.Test.Title</h3>
                                 <p class="ev-small ev-muted">@a.Test.Subject.Name · @a.Test.Level.Name@(a.Test.TimeLimitMinutes is int m ? $" · {m} min" : "")</p>
                             </div>
-                            @if (a.IsOpen) { <span class="ev-badge ev-badge-success"><span class="dot"></span>Link open</span> }
-                            else { <span class="ev-badge ev-badge-neutral"><icon name="lock" /> Link closed</span> }
+                            @if (a.IsOpen) { <span class="ev-stamp is-open"><icon name="lock-open" class="sm" /> Link open</span> }
+                            else { <span class="ev-stamp is-closed"><icon name="lock" class="sm" /> Link closed</span> }
                         </div>
 
                         <div class="ev-mini-stats">
