@@ -24,7 +24,7 @@
 </header>
 
 <div class="ev-catalog-layout">
-    <section class="ev-stack" aria-labelledby="list-title" data-filter-scope="#catalog-list">
+    <section class="ev-stack" aria-labelledby="list-title" data-filter-scope="#catalog-list" data-tour="catalog-list">
         <div class="ev-shelf">
             <h2 id="list-title" class="h4">All levels <span class="ev-count">@Model.Levels.Count</span></h2>
             @if (Model.Levels.Count > 6)
@@ -77,7 +77,7 @@
     </section>
 
     <aside aria-labelledby="add-title">
-        <form method="post" asp-page-handler="Create" class="ev-card ev-card-brand is-sun ev-form-block ev-sticky-card" novalidate>
+        <form method="post" asp-page-handler="Create" class="ev-card ev-card-brand is-sun ev-form-block ev-sticky-card" novalidate data-tour="catalog-add">
             <div class="ev-card-head"><h2 id="add-title">Add a level</h2></div>
             <div class="ev-card-body ev-stack">
                 <div asp-validation-summary="ModelOnly" class="ev-validation-summary" role="alert"></div>

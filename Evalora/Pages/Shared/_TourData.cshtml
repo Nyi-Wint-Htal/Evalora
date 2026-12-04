@@ -1,0 +1,46 @@
+@using System.Text.Json
+@using Microsoft.AspNetCore.Identity
+@using Evalora.Models
+@using Evalora.Services.Onboarding
+@inject UserManager<ApplicationUser> UserManager
+@inject TourProgressService TourProgress
+@*
+    Tour definitions and progress for the signed-in staff member, read by
+    wwwroot/js/tour.js. "auto" names a tour to start now: the first of the
+    user's tours that they have never finished or skipped, and only on that
+    tour's first page, so a deep link never pulls anyone away.
+*@
+@{
+    var tours = TourCatalog.For(User);
+    var userId = UserManager.GetUserId(User);
+    if (tours.Count > 0 && userId is not null)
+    {
+        var progress = await TourProgress.GetAsync(userId, tours);
+        string Norm(string? p) => (p ?? "/").TrimEnd('/').ToLowerInvariant() is { Length: > 0 } s ? s : "/";
+        var here = Norm(Context.Request.Path.Value);
+        string? auto = null;
+        var payload = tours.Select(t =>
+        {
+            var steps = t.Steps.Select(s => new
+            {
+                url = s.Page is null ? null : Url.Page(s.Page, new { area = s.Area }),
+                targets = s.Targets,
+                title = s.Title,
+                body = s.Body
+            }).ToList();
+            var p = progress.GetValueOrDefault(t.Key);
+            if (auto is null && p is null && steps[0].url is string first && Norm(first) == here) auto = t.Key;
+            return new { key = t.Key, version = t.Version, title = t.Title, status = p?.Outcome.ToLowerInvariant() ?? "new", steps };
+        }).ToList();
+        var json = JsonSerializer.Serialize(new
+        {
+            record = Url.Page("/Help", "Record", new { area = "" }),
+            help = Url.Page("/Help", new { area = "" }),
+            auto,
+            tours = payload
+        });
+        <script type="application/json" id="ev-tour-data">@Html.Raw(json)</script>
+        <link rel="stylesheet" href="~/css/tour.css" asp-append-version="true" />
+        <script src="~/js/tour.js" asp-append-version="true" defer></script>
+    }
+}

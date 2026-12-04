@@ -15,7 +15,7 @@
     </div>
 </header>
 
-<nav class="ev-seg ev-seg-links" aria-label="Filter by area">
+<nav class="ev-seg ev-seg-links" aria-label="Filter by area" data-tour="activity-filters">
     <a asp-page="/Activity/Index" aria-current="@(Model.Area is null ? "page" : null)">All</a>
     @foreach (var (key, label) in Evalora.Areas.Admin.Pages.Activity.IndexModel.Areas)
     {
@@ -23,7 +23,7 @@
     }
 </nav>
 
-<section class="ev-card" aria-labelledby="log-title">
+<section class="ev-card" aria-labelledby="log-title" data-tour="activity-log">
     <div class="ev-card-head">
         <h2 id="log-title" class="sr-only">Activity entries</h2>
         <span class="ev-meta">@Model.Total @(Model.Total == 1 ? "entry" : "entries") · Times in @Clock.OffsetLabel</span>

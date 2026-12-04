@@ -51,6 +51,7 @@ public class EvaloraDbContext : IdentityDbContext<ApplicationUser>, IDataProtect
     public DbSet<ClassSession> ClassSessions => Set<ClassSession>();
     public DbSet<AttendanceAudit> AttendanceAudits => Set<AttendanceAudit>();
     public DbSet<SchoolClosure> SchoolClosures => Set<SchoolClosure>();
+    public DbSet<UserTourProgress> UserTourProgress => Set<UserTourProgress>();
 
     public const string Schema = "evalora";
 
@@ -376,6 +377,15 @@ public class EvaloraDbContext : IdentityDbContext<ApplicationUser>, IDataProtect
             s.Property(x => x.UserAgent).HasMaxLength(300);
             s.Property(x => x.RevokedReason).HasMaxLength(100);
             s.HasIndex(x => new { x.UserId, x.RevokedAt });
+        });
+
+        modelBuilder.Entity<UserTourProgress>(t =>
+        {
+            t.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            t.Property(x => x.TourKey).HasMaxLength(32);
+            t.Property(x => x.Outcome).HasMaxLength(16);
+            // One row per user, tour and version: no duplicates, even under races.
+            t.HasIndex(x => new { x.UserId, x.TourKey, x.Version }).IsUnique();
         });
 
         modelBuilder.Entity<AccountInvitation>(i =>

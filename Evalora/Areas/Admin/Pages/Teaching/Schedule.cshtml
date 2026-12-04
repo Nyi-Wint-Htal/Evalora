@@ -15,7 +15,7 @@
         <h1>Teaching <em>schedule</em></h1>
         <p class="ev-page-sub">Weekly classes repeat automatically. Add one-off classes for extra lessons, and mark school closures so nobody is counted absent on a holiday. Times are school time (@Model.Clock.OffsetLabel).</p>
     </div>
-    <div class="ev-page-actions">
+    <div class="ev-page-actions" data-tour="schedule-actions">
         <a class="ev-btn ev-btn-secondary" asp-page="/Teaching/OneOffClass" asp-route-teacher="@Model.TeacherId"><icon name="calendar-plus" class="sm" /> One-off class</a>
         <a class="ev-btn ev-btn-primary" asp-page="/Teaching/WeeklyClass" asp-route-teacher="@Model.TeacherId"><icon name="repeat" class="sm" /> Weekly class</a>
     </div>
@@ -40,7 +40,7 @@
     <div class="ev-card"><div class="ev-empty"><span class="ev-empty-art"><icon name="users" /></span><h3>No active teachers yet</h3><p>Add a teacher in <a asp-page="/Teachers/Index">Teachers</a> before building the schedule.</p></div></div>
 }
 
-<section class="ev-card" aria-labelledby="weekly-title">
+<section class="ev-card" aria-labelledby="weekly-title" data-tour="schedule-weekly">
     <div class="ev-card-head">
         <h2 id="weekly-title"><icon name="repeat" /> Weekly timetable <span class="ev-count">@Model.Weekly.Count</span></h2>
         <span class="ev-meta">Current and upcoming</span>
@@ -155,7 +155,7 @@
     }
 </section>
 
-<section class="ev-card" aria-labelledby="closures-title">
+<section class="ev-card" aria-labelledby="closures-title" data-tour="schedule-closures">
     <div class="ev-card-head">
         <h2 id="closures-title"><icon name="calendar-off" /> School closures</h2>
     </div>

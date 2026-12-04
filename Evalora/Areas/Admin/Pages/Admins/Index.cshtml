@@ -14,7 +14,7 @@
         <h1>Your <em>administrators</em></h1>
         <p class="ev-page-sub">Administrators manage assessments, the question bank, teachers and attendance. Only you can add, change or remove administrators.</p>
     </div>
-    <div class="ev-page-actions">
+    <div class="ev-page-actions" data-tour="admins-add">
         <a class="ev-btn ev-btn-primary" asp-page="/Admins/Add"><icon name="user-plus" class="sm" /> Add administrator</a>
     </div>
 </header>
@@ -24,7 +24,7 @@
     <partial name="_IssuedLink" model="Model.Issued" />
 }
 
-<section class="ev-card ev-admin-table-card" aria-labelledby="admins-title">
+<section class="ev-card ev-admin-table-card" aria-labelledby="admins-title" data-tour="admins-list">
     <div class="ev-card-head">
         <h2 id="admins-title"><icon name="users" /> Accounts <span class="ev-count">@Model.Admins.Count</span></h2>
     </div>
@@ -57,7 +57,7 @@
     <div class="ev-card-foot"><span class="ev-hint">The Super Admin account can't be deactivated, demoted or deleted. Change your own details in Account settings.</span></div>
 </section>
 
-<section class="ev-card ev-admin-table-card" aria-labelledby="inv-title">
+<section class="ev-card ev-admin-table-card" aria-labelledby="inv-title" data-tour="admins-invites">
     <div class="ev-card-head">
         <h2 id="inv-title"><icon name="mail-plus" /> Open invitations <span class="ev-count">@Model.Invitations.Count</span></h2>
     </div>

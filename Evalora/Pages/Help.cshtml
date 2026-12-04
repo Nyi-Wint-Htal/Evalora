@@ -1,0 +1,81 @@
+@page
+@model Evalora.Pages.HelpModel
+@{
+    ViewData["Title"] = "Help and tours";
+    ViewData["Crumbs"] = new List<Crumb> { new("Help and tours") };
+}
+
+<div class="ev-studio ev-stack-lg">
+<header class="ev-studio-head">
+    <div>
+        <p class="ev-studio-kicker"><span class="ev-studio-tile" aria-hidden="true"><icon name="circle-help" /></span><span class="ev-kicker">Help</span></p>
+        <h1>Help and <em>tours</em></h1>
+        <p class="ev-page-sub">Guided tours point out where things are on the real pages. Take one again whenever you like; it doesn't change any of your data.</p>
+    </div>
+</header>
+
+<section class="ev-stack" aria-labelledby="tours-title">
+    <h2 id="tours-title" class="h3">Your tours</h2>
+    <div class="ev-grid ev-grid-3">
+        @foreach (var t in Model.Tours)
+        {
+            var p = Model.Progress.GetValueOrDefault(t.Key);
+            <article class="ev-card ev-tourlist-card" aria-labelledby="tour-@t.Key" data-tour-card="@t.Key">
+                <div class="ev-card-body ev-stack-sm">
+                    <div class="ev-between" style="align-items:flex-start">
+                        <h3 id="tour-@t.Key" class="ev-link-title">@t.Title</h3>
+                        @if (p?.Outcome == Evalora.Models.TourOutcomes.Completed)
+                        {
+                            <span class="ev-stamp is-open" data-tour-status="completed"><icon name="circle-check" class="sm" /> Completed</span>
+                        }
+                        else if (p is not null)
+                        {
+                            <span class="ev-stamp is-draft" data-tour-status="skipped">Skipped</span>
+                        }
+                        else
+                        {
+                            <span class="ev-stamp is-pending" data-tour-status="new">Not taken yet</span>
+                        }
+                    </div>
+                    <p class="ev-small ev-muted">@t.Summary</p>
+                    <p class="ev-small ev-muted"><icon name="list-ordered" class="sm" /> @t.Steps.Count steps</p>
+                </div>
+                <div class="ev-card-foot">
+                    <span class="ev-small ev-muted">@(p?.CompletedAt is DateTime d ? "Finished " + UiFormat.Relative(d, DateTime.UtcNow) : "")</span>
+                    <button type="button" class="ev-btn ev-btn-primary ev-btn-sm" data-tour-start="@t.Key" disabled>
+                        <icon name="@(p is null ? "play" : "rotate-ccw")" class="sm" /> @(p is null ? "Start tour" : "Take it again")
+                    </button>
+                </div>
+            </article>
+        }
+    </div>
+    <noscript><p class="ev-hint">Tours need JavaScript. Everything else in Evalora works without it.</p></noscript>
+</section>
+
+@foreach (var t in Model.Tours)
+{
+    <section class="ev-card" aria-labelledby="guide-@t.Key">
+        <div class="ev-card-head"><h2 id="guide-@t.Key" class="ev-marker">Quick guide · @t.Title.Replace(" tour", "")</h2></div>
+        <ol class="ev-list ev-guide-list">
+            @for (var i = 0; i < t.Steps.Count; i++)
+            {
+                var s = t.Steps[i];
+                <li class="ev-list-item">
+                    <div class="ev-li-main">
+                        <span class="ev-li-title">@s.Title</span>
+                        <span class="ev-li-sub">@s.Body</span>
+                    </div>
+                    @if (s.Page is not null)
+                    {
+                        var newPage = i == 0 || t.Steps[i - 1].Page != s.Page || t.Steps[i - 1].Area != s.Area;
+                        <div class="ev-li-end ev-cluster">
+                            @if (newPage) { <a class="ev-btn ev-btn-ghost ev-btn-sm" href="@Url.Page(s.Page, new { area = s.Area })">Open page</a> }
+                            <button type="button" class="ev-btn ev-btn-secondary ev-btn-sm" data-tour-start="@t.Key" data-tour-step="@i" disabled aria-label="Show me: @s.Title"><icon name="play" class="sm" /> Show me</button>
+                        </div>
+                    }
+                </li>
+            }
+        </ol>
+    </section>
+}
+</div>

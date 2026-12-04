@@ -1089,6 +1089,48 @@ namespace Evalora.Migrations
                     b.ToTable("UserSessions", "evalora");
                 });
 
+            modelBuilder.Entity("Evalora.Models.UserTourProgress", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<int>("TimesCompleted")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TourKey")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "TourKey", "Version")
+                        .IsUnique();
+
+                    b.ToTable("UserTourProgress", "evalora");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
                 {
                     b.Property<int>("Id")
@@ -1541,6 +1583,17 @@ namespace Evalora.Migrations
                 });
 
             modelBuilder.Entity("Evalora.Models.UserSession", b =>
+                {
+                    b.HasOne("Evalora.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Evalora.Models.UserTourProgress", b =>
                 {
                     b.HasOne("Evalora.Models.ApplicationUser", "User")
                         .WithMany()

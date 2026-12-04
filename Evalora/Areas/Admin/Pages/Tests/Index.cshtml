@@ -23,14 +23,14 @@
             </ul>
         }
     </div>
-    <div class="ev-page-actions">
+    <div class="ev-page-actions" data-tour="tests-new">
         <a class="ev-btn ev-btn-primary" asp-page="/Tests/Create"><icon name="file-plus" class="sm" /> New assessment</a>
     </div>
 </header>
 
 @if (Model.Tests.Count == 0)
 {
-    <section class="ev-card">
+    <section class="ev-card" data-tour="tests-list">
         <div class="ev-empty">
             <mascot pose="empty" size="md" />
             <h2 class="h3">No assessments yet</h2>
@@ -57,7 +57,7 @@ else
             <span class="ev-shelf-count" data-filter-count data-filter-noun="shown" aria-live="polite">@Model.Tests.Count shown</span>
         </div>
 
-        <ul class="ev-tickets ev-test-tickets" id="tests-list" data-filter-empty="#tests-empty">
+        <ul class="ev-tickets ev-test-tickets" id="tests-list" data-filter-empty="#tests-empty" data-tour="tests-list">
             @foreach (var t in Model.Tests)
             {
                 <li class="ev-ticket @(t.IsPublished ? "is-published" : "is-draft")" data-search="@($"{t.Title} {t.Subject} {t.Level}".ToLowerInvariant())" data-status="@(t.IsPublished ? "published" : "draft")">
