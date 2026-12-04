@@ -25,7 +25,7 @@
 
 <section class="ev-card" aria-labelledby="log-title">
     <div class="ev-card-head">
-        <h2 id="log-title" class="sr-only">Entries</h2>
+        <h2 id="log-title" class="sr-only">Activity entries</h2>
         <span class="ev-meta">@Model.Total @(Model.Total == 1 ? "entry" : "entries") · Times in @Clock.OffsetLabel</span>
     </div>
     @if (Model.Rows.Count == 0)
@@ -34,7 +34,7 @@
     }
     else
     {
-        <div class="ev-table-wrap">
+        <div class="ev-table-wrap" role="region" aria-labelledby="log-title" tabindex="0">
             <table class="ev-table">
                 <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th><th scope="col">Details</th></tr></thead>
                 <tbody>

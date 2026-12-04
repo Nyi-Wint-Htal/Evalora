@@ -28,7 +28,7 @@
     <div class="ev-card-head">
         <h2 id="admins-title"><icon name="users" /> Accounts <span class="ev-count">@Model.Admins.Count</span></h2>
     </div>
-    <ul class="ev-list">
+    <ul class="ev-list ev-list-wrap">
         @foreach (var a in Model.Admins)
         {
             <li class="ev-list-item">
@@ -67,7 +67,7 @@
     }
     else
     {
-        <ul class="ev-list">
+        <ul class="ev-list ev-list-wrap">
             @foreach (var i in Model.Invitations)
             {
                 var expired = i.ExpiresAt <= Model.Now;

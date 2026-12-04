@@ -997,11 +997,12 @@ a.ev-ticket-stub:focus-visible { outline: 3px solid var(--c-focus); outline-offs
    Account settings (V4)
    ===================================================================== */
 .ev-settings { display: grid; grid-template-columns: 272px minmax(0, 1fr); gap: var(--sp-6); align-items: start; }
-.ev-settings-side { position: sticky; top: calc(var(--topbar-h, 64px) + var(--sp-4)); display: grid; gap: var(--sp-4); }
+.ev-settings-side { position: sticky; top: calc(var(--topbar-h, 64px) + var(--sp-4)); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); min-width: 0; }
+.ev-settings-nav { min-width: 0; }
 .ev-settings-me { display: flex; gap: 12px; align-items: center; padding: var(--sp-4); border: var(--bw) solid var(--c-line); border-radius: var(--r-md); background: var(--c-surface); min-width: 0; }
 .ev-settings-me > div { display: grid; gap: 2px; min-width: 0; justify-items: start; }
 .ev-settings-me b { font-size: var(--fs-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-.ev-settings-me span:not(.ev-badge) { font-size: var(--fs-sm); color: var(--c-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.ev-settings-me > div > span:not(.ev-badge) { font-size: var(--fs-sm); color: var(--c-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .ev-settings-me .ev-badge { margin-top: 4px; }
 .ev-avatar-lg { width: 52px; height: 52px; border-radius: 15px; font-size: 1.1rem; }
 
