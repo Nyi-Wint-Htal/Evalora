@@ -440,6 +440,13 @@ namespace Evalora.Migrations
                     b.Property<int>("AttemptQuestionId")
                         .HasColumnType("integer");
 
+                    b.Property<decimal>("AutoAwardedMarks")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)");
+
+                    b.Property<bool>("AutoIsCorrect")
+                        .HasColumnType("boolean");
+
                     b.Property<decimal>("AwardedMarks")
                         .HasPrecision(8, 2)
                         .HasColumnType("numeric(8,2)");
@@ -447,15 +454,35 @@ namespace Evalora.Migrations
                     b.Property<bool>("IsCorrect")
                         .HasColumnType("boolean");
 
+                    b.Property<decimal?>("ManualAwardedMarks")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)");
+
+                    b.Property<bool?>("ManualIsCorrect")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("ManuallyGradedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ManuallyGradedById")
+                        .HasColumnType("text");
+
                     b.Property<int>("TestAttemptId")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ManuallyGradedById");
+
                     b.HasIndex("TestAttemptId", "AttemptQuestionId")
                         .IsUnique();
 
-                    b.ToTable("SubmissionAnswers", "evalora");
+                    b.ToTable("SubmissionAnswers", "evalora", t =>
+                        {
+                            t.HasCheckConstraint("CK_SubmissionAnswers_ManualAwardedMarks_NonNegative", "\"ManualAwardedMarks\" IS NULL OR \"ManualAwardedMarks\" >= 0");
+
+                            t.HasCheckConstraint("CK_SubmissionAnswers_ManualGrade_Pair", "(\"ManualIsCorrect\" IS NULL) = (\"ManualAwardedMarks\" IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Evalora.Models.SystemSettings", b =>
@@ -1369,6 +1396,11 @@ namespace Evalora.Migrations
 
             modelBuilder.Entity("Evalora.Models.SubmissionAnswer", b =>
                 {
+                    b.HasOne("Evalora.Models.ApplicationUser", "ManuallyGradedBy")
+                        .WithMany()
+                        .HasForeignKey("ManuallyGradedById")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Evalora.Models.TestAttempt", "TestAttempt")
                         .WithMany("Answers")
                         .HasForeignKey("TestAttemptId")
@@ -1383,6 +1415,8 @@ namespace Evalora.Migrations
                         .IsRequired();
 
                     b.Navigation("AttemptQuestion");
+
+                    b.Navigation("ManuallyGradedBy");
 
                     b.Navigation("TestAttempt");
                 });

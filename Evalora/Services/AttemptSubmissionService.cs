@@ -80,8 +80,7 @@ public class AttemptSubmissionService
 
                 saved.AnswerDataJson = string.IsNullOrWhiteSpace(answerJson) ? null : answerJson;
                 // Autosaved answers remain ungraded until final submission.
-                saved.AwardedMarks = 0m;
-                saved.IsCorrect = false;
+                saved.SetAutomaticGrade(false, 0m);
             }
 
             // Touch the attempt row so the xmin concurrency token changes.
@@ -245,8 +244,7 @@ public class AttemptSubmissionService
             }
 
             existing.AnswerDataJson = string.IsNullOrWhiteSpace(answerJson) ? null : answerJson;
-            existing.IsCorrect = isCorrect;
-            existing.AwardedMarks = awardedMarks;
+            existing.SetAutomaticGrade(isCorrect, awardedMarks);
         }
 
         attempt.Score = totalScore;

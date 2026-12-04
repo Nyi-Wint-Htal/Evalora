@@ -321,6 +321,26 @@ public class EvaloraDbContext : IdentityDbContext<ApplicationUser>, IDataProtect
             .Property(a => a.AwardedMarks)
             .HasPrecision(8, 2);
 
+        // V6 manual grading: the automatic grade is kept beside an optional
+        // override. Reviewer deletion keeps the override (reviewer = null).
+        modelBuilder.Entity<SubmissionAnswer>(answer =>
+        {
+            answer.Property(a => a.AutoAwardedMarks).HasPrecision(8, 2);
+            answer.Property(a => a.ManualAwardedMarks).HasPrecision(8, 2);
+            answer.Ignore(a => a.HasManualOverride);
+            answer.HasOne(a => a.ManuallyGradedBy)
+                .WithMany()
+                .HasForeignKey(a => a.ManuallyGradedById)
+                .OnDelete(DeleteBehavior.SetNull);
+            answer.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_SubmissionAnswers_ManualGrade_Pair",
+                    "(\"ManualIsCorrect\" IS NULL) = (\"ManualAwardedMarks\" IS NULL)");
+                t.HasCheckConstraint("CK_SubmissionAnswers_ManualAwardedMarks_NonNegative",
+                    "\"ManualAwardedMarks\" IS NULL OR \"ManualAwardedMarks\" >= 0");
+            });
+        });
+
 // Result fields on TestAttempt
         modelBuilder.Entity<TestAttempt>()
             .Property(a => a.Score)

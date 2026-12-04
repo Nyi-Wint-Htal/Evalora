@@ -1,0 +1,8 @@
+@model Evalora.Areas.Teacher.Pages.AttemptReviewModel
+@* Returned to attempt-review.js after a grade change: the new summary and
+   the changed card, swapped in by id. *@
+<partial name="_AttemptReviewSummary" model="Model" />
+@foreach (var q in Model.Questions.Where(q => q.Saved != null || q.Error != null))
+{
+    <partial name="_AttemptReviewCard" model="new Evalora.Areas.Teacher.Pages.AttemptReviewModel.Card(Model.Attempt.Id, q)" />
+}
