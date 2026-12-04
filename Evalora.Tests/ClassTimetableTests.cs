@@ -336,4 +336,65 @@ public class ClassTimetableTests : IClassFixture<EvaloraFactory>
         Assert.Equal("Mondays, Wednesdays and Fridays", StudentClassService.DayList(new[] { DayOfWeek.Friday, DayOfWeek.Monday, DayOfWeek.Wednesday }));
         Assert.Equal("Tuesdays", StudentClassService.DayList(new[] { DayOfWeek.Tuesday, DayOfWeek.Tuesday }));
     }
+
+    [Fact]
+    public async Task Admin_changes_every_day_of_a_class_at_once_and_all_or_nothing()
+    {
+        var teacher = await TestStaff.CreateAsync(_factory, "All Days Teacher", Roles.Teacher);
+        var admin = await TestStaff.SignInSuperAdminAsync(_factory);
+        var from = Today().AddDays(1);
+        int other;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var sessions = scope.ServiceProvider.GetRequiredService<ClassSessionService>();
+            var (added, _) = await sessions.AddSchedulesAsync(teacher.Id, new[] { DayOfWeek.Monday, DayOfWeek.Wednesday, DayOfWeek.Friday },
+                new TimeOnly(13, 0), new TimeOnly(14, 0), "Algebra 2", null, from, null, teacher.Id);
+            Assert.True(added.Ok);
+            // A different class of the same teacher at the same time: never offered or changed.
+            other = (await sessions.AddScheduleAsync(teacher.Id, DayOfWeek.Tuesday, new TimeOnly(13, 0), new TimeOnly(14, 0), "Other class", null, from, null, teacher.Id)).Id!.Value;
+        }
+        var slots = await SchedulesOfAsync(teacher.Id);
+        var mon = slots.Single(s => s.DayOfWeek == DayOfWeek.Monday);
+        var wed = slots.Single(s => s.DayOfWeek == DayOfWeek.Wednesday);
+        var fri = slots.Single(s => s.DayOfWeek == DayOfWeek.Friday);
+        const string url = "/Admin/Teaching/WeeklyClass";
+
+        var page = await admin.GetStringAsync($"{url}?id={mon.Id}");
+        Assert.Contains("Also change", page);
+        Assert.Contains($"value=\"{wed.Id}\"", page);
+        Assert.Contains($"value=\"{fri.Id}\"", page);
+        Assert.DoesNotContain($"name=\"AlsoChange\" value=\"{other}\"", page);
+
+        List<KeyValuePair<string, string>> Edit(string start, string end, params int[] also)
+        {
+            var p = new List<KeyValuePair<string, string>>
+            {
+                new("Input.TeacherId", teacher.Id), new("Input.Day", "Monday"), new("Input.Start", start), new("Input.End", end),
+                new("Input.Label", "Algebra 2"), new("Input.From", from.ToString("yyyy-MM-dd"))
+            };
+            p.AddRange(also.Select(a => new KeyValuePair<string, string>("AlsoChange", a.ToString())));
+            return p;
+        }
+
+        // Monday and Wednesday move to 15:00 (the other class's id is ignored); Friday is left alone.
+        var ok = await PostPairsAsync(admin, $"{url}?id={mon.Id}", $"{url}?id={mon.Id}", Edit("15:00", "16:00", wed.Id, other));
+        Assert.Equal(HttpStatusCode.Redirect, ok.StatusCode);
+        var after = await SchedulesOfAsync(teacher.Id);
+        Assert.Equal(new TimeOnly(15, 0), after.Single(s => s.Id == mon.Id).StartTime);
+        Assert.Equal(new TimeOnly(15, 0), after.Single(s => s.Id == wed.Id).StartTime);
+        Assert.Equal(DayOfWeek.Wednesday, after.Single(s => s.Id == wed.Id).DayOfWeek);
+        Assert.Equal(new TimeOnly(13, 0), after.Single(s => s.Id == fri.Id).StartTime);
+        Assert.Equal(new TimeOnly(13, 0), after.Single(s => s.Id == other).StartTime);
+
+        // A clash on one of the days refuses the whole change: Wednesday 17:00 is taken.
+        using (var scope = _factory.Services.CreateScope())
+            Assert.True((await scope.ServiceProvider.GetRequiredService<ClassSessionService>()
+                .AddScheduleAsync(teacher.Id, DayOfWeek.Wednesday, new TimeOnly(17, 0), new TimeOnly(18, 0), "Blocker", null, from, null, teacher.Id)).Ok);
+        var refused = await PostPairsAsync(admin, $"{url}?id={mon.Id}", $"{url}?id={mon.Id}", Edit("17:00", "18:00", wed.Id));
+        Assert.Equal(HttpStatusCode.OK, refused.StatusCode);
+        Assert.Contains("Wednesday", await ClassSeed.PageTextAsync(refused));
+        var unchanged = await SchedulesOfAsync(teacher.Id);
+        Assert.Equal(new TimeOnly(15, 0), unchanged.Single(s => s.Id == mon.Id).StartTime);
+        Assert.Equal(new TimeOnly(15, 0), unchanged.Single(s => s.Id == wed.Id).StartTime);
+    }
 }

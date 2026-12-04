@@ -53,8 +53,15 @@ public class WeeklyClassModel : TeachingPageModel
     [BindProperty] public InputModel Input { get; set; } = new();
 
     public TeachingSchedule? Existing { get; private set; }
+
+    /// <summary>The same class on other days, offered under "Also change".</summary>
+    public List<TeachingSchedule> OtherDays { get; private set; } = new();
+
+    /// <summary>Other days to change together with this one.</summary>
+    [BindProperty] public List<int> AlsoChange { get; set; } = new();
     public bool HasStarted { get; private set; }
     public int RecordedClasses { get; private set; }
+    private List<string> ChangedOtherDays { get; set; } = new();
 
     private async Task<bool> LoadAsync(int? id)
     {
@@ -67,6 +74,7 @@ public class WeeklyClassModel : TeachingPageModel
         Existing = await _db.TeachingSchedules.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id);
         if (Existing is null || (Existing.EffectiveTo is DateOnly to && to < Clock.Today)) return false;
         HasStarted = Existing.EffectiveFrom <= Clock.Today;
+        OtherDays = await Sessions.OtherDaysAsync(Existing);
         RecordedClasses = await _db.ClassSessions.CountAsync(s => s.ScheduleId == id && s.Status != ClassStatus.Pending);
         // A teacher deactivated since stays selectable for this class only.
         if (Teachers.All(t => t.Id != Existing.TeacherId))
@@ -88,6 +96,7 @@ public class WeeklyClassModel : TeachingPageModel
                 Label = s.Label, Notes = s.Notes, To = s.EffectiveTo, StudentClassId = s.StudentClassId,
                 From = HasStarted ? Clock.Today : s.EffectiveFrom
             };
+            AlsoChange = OtherDays.Select(o => o.Id).ToList();
         }
         else
         {
@@ -110,11 +119,12 @@ public class WeeklyClassModel : TeachingPageModel
         if (Existing is not null && HasStarted && Input.From is DateOnly cf && cf < Clock.Today)
             ModelState.AddModelError("Input.From", "Changes can start today at the earliest, so past classes keep their details.");
         if (!ModelState.IsValid) return Page();
+        ChangedOtherDays = OtherDays.Where(o => AlsoChange.Contains(o.Id)).Select(o => o.DayOfWeek.ToString()).ToList();
 
         ServiceResult result = Existing is null
             ? (await Sessions.AddSchedulesAsync(Input.TeacherId!, Input.Days, Input.Start!.Value, Input.End!.Value,
                 Input.Label, Input.Notes, Input.From!.Value, Input.To, ActorId, Input.StudentClassId)).Result
-            : await Sessions.EditScheduleAsync(Existing.Id, Input.TeacherId!, Input.Day!.Value, Input.Start!.Value, Input.End!.Value,
+            : await Sessions.EditSchedulesAsync(Existing.Id, AlsoChange, Input.TeacherId!, Input.Day!.Value, Input.Start!.Value, Input.End!.Value,
                 Input.Label, Input.Notes, Input.From!.Value, Input.To, ActorId, Input.StudentClassId);
         if (!result.Ok)
         {
@@ -126,7 +136,8 @@ public class WeeklyClassModel : TeachingPageModel
             ? dayCount == 1
                 ? "Weekly class added. It now appears in Daily attendance on each matching day."
                 : $"Weekly classes added on {Services.StudentClassService.DayList(Input.Days)}. They now appear in Daily attendance on each matching day."
-            : HasStarted ? $"Weekly class changed from {Input.From:d MMM yyyy}. Earlier classes keep their original details." : "Weekly class updated.";
+            : (HasStarted ? $"Weekly class changed from {Input.From:d MMM yyyy}. Earlier classes keep their original details." : "Weekly class updated.") +
+              (ChangedOtherDays.Count > 0 ? $" Also changed: {string.Join(", ", ChangedOtherDays)}." : "");
         return RedirectToPage("/Teaching/Schedule");
     }
 }

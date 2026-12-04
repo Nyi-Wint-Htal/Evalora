@@ -121,6 +121,19 @@
                 <span asp-validation-for="Input.To" class="field-validation-error"></span>
             </div>
         </div>
+        @if (editing && Model.OtherDays.Count > 0)
+        {
+            <fieldset class="ev-fieldset ev-day-picker" aria-describedby="also-hint">
+                <legend class="ev-label">Also change</legend>
+                <div class="ev-day-options">
+                    @foreach (var o in Model.OtherDays)
+                    {
+                        <label class="ev-day-option"><input type="checkbox" name="AlsoChange" value="@o.Id" checked="@Model.AlsoChange.Contains(o.Id)" /> @o.DayOfWeek @TeachingPageModel.Range(o.StartTime, o.EndTime)</label>
+                    }
+                </div>
+                <span class="ev-hint" id="also-hint">The same class on other days. Ticked days get the same changes (time, class, name, notes and dates) and keep their own day. Untick a day to leave it as it is.</span>
+            </fieldset>
+        }
     </div>
     <div class="ev-card-foot">
         <a class="ev-btn ev-btn-ghost" asp-page="/Teaching/Schedule">Cancel</a>

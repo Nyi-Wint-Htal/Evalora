@@ -3,6 +3,7 @@ using Evalora.Models;
 using Evalora.Models.Teaching;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Evalora.Services.Teaching;
 
@@ -254,6 +255,70 @@ public class ClassSessionService
     }
 
     /// <summary>
+    /// A transaction this method owns, or a no-op scope when the caller already
+    /// started one (the caller then commits or rolls back everything together).
+    /// </summary>
+    private sealed class TxScope(IDbContextTransaction? owned) : IAsyncDisposable
+    {
+        public Task CommitAsync() => owned?.CommitAsync() ?? Task.CompletedTask;
+        public ValueTask DisposeAsync() => owned?.DisposeAsync() ?? ValueTask.CompletedTask;
+    }
+
+    private async Task<TxScope> JoinOrBeginAsync() =>
+        new(_db.Database.CurrentTransaction is null ? await _db.Database.BeginTransactionAsync() : null);
+
+    /// <summary>
+    /// The same class's running weekly slots on other days: same teacher and
+    /// times, and the same linked class (or, without one, the same name).
+    /// Used to change every day of a class at once.
+    /// </summary>
+    public async Task<List<TeachingSchedule>> OtherDaysAsync(TeachingSchedule s)
+    {
+        var today = _clock.Today;
+        if (s.StudentClassId is null && string.IsNullOrWhiteSpace(s.Label)) return new();
+        return await _db.TeachingSchedules.AsNoTracking()
+            .Where(x => x.Id != s.Id && x.DayOfWeek != s.DayOfWeek && x.TeacherId == s.TeacherId &&
+                        x.StartTime == s.StartTime && x.EndTime == s.EndTime &&
+                        (x.EffectiveTo == null || x.EffectiveTo >= today) &&
+                        !_db.TeachingSchedules.Any(y => y.ReplacesScheduleId == x.Id) &&
+                        (s.StudentClassId != null ? x.StudentClassId == s.StudentClassId : x.StudentClassId == null && x.Label == s.Label))
+            .OrderBy(x => ((int)x.DayOfWeek + 6) % 7)
+            .ToListAsync();
+    }
+
+    /// <summary>
+    /// Changes a weekly class and, with it, the same class on other days
+    /// (<paramref name="otherDayIds"/>, from <see cref="OtherDaysAsync"/>).
+    /// Each keeps its own day; everything else is applied to all. All or nothing.
+    /// </summary>
+    public async Task<ServiceResult> EditSchedulesAsync(int id, IReadOnlyCollection<int> otherDayIds, string teacherId, DayOfWeek day,
+        TimeOnly start, TimeOnly end, string? label, string? notes, DateOnly changeFrom, DateOnly? to, string actorId, int? studentClassId = null)
+    {
+        var primary = await _db.TeachingSchedules.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+        if (primary is null) return ServiceResult.Fail("That weekly class no longer exists.");
+        var allowed = (await OtherDaysAsync(primary)).Where(x => otherDayIds.Contains(x.Id)).ToList();
+
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        var result = await EditScheduleAsync(id, teacherId, day, start, end, label, notes, changeFrom, to, actorId, studentClassId);
+        if (result.Ok)
+        {
+            foreach (var other in allowed)
+            {
+                var r = await EditScheduleAsync(other.Id, teacherId, other.DayOfWeek, start, end, label, notes, changeFrom, to, actorId, studentClassId);
+                if (!r.Ok) { result = ServiceResult.Fail($"{other.DayOfWeek}: {r.Error}"); break; }
+            }
+        }
+        if (!result.Ok)
+        {
+            await tx.RollbackAsync();
+            _db.ChangeTracker.Clear();
+            return result;
+        }
+        await tx.CommitAsync();
+        return result;
+    }
+
+    /// <summary>
     /// Changes a weekly class from a given date. Earlier classes keep the old
     /// version, so past attendance is never rewritten. Only future classes
     /// that are still pending and have no history are replaced.
@@ -276,7 +341,7 @@ public class ClassSessionService
                        old.StudentClassId == studentClassId;
         if (await ScheduleConflictAsync(teacherId, day, start, end, changeFrom, to, old.Id) is string c) return ServiceResult.Fail(c);
 
-        await using var tx = await _db.Database.BeginTransactionAsync();
+        await using var tx = await JoinOrBeginAsync();
         if (changeFrom == old.EffectiveFrom)
         {
             // Not started yet (or changing from its first day): update in place,
