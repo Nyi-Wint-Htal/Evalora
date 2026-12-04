@@ -11,8 +11,13 @@
 {
     <div class="ev-journey">
         <section class="ev-card ev-journey-hero" aria-labelledby="start-title">
-            <p class="ev-eyebrow">@Model.Assessment.Subject.Name · @Model.Assessment.Level.Name</p>
-            <h1 id="start-title">@Model.Assessment.Title</h1>
+            <div class="ev-journey-top">
+                <div class="ev-stack-sm">
+                    <p class="ev-eyebrow ev-pill-eyebrow"><icon name="book-open" class="sm" /> @Model.Assessment.Subject.Name · @Model.Assessment.Level.Name</p>
+                    <h1 id="start-title">@Model.Assessment.Title</h1>
+                </div>
+                <mascot pose="@(Model.IsClosed ? "waiting" : "welcome")" size="md" eager="true" />
+            </div>
             @if (!string.IsNullOrWhiteSpace(Model.Assessment.Description))
             {
                 <p class="ev-text-2 ev-prewrap">@Model.Assessment.Description</p>

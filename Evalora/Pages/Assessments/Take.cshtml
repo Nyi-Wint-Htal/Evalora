@@ -81,6 +81,19 @@ else if (Model.Attempt != null)
                 </p>
             </header>
 
+            @* Progress journey: visual only (the navigator states the same count in text). *@
+            <div class="ev-quest" data-exam-journey aria-hidden="true" hidden>
+                <div class="ev-quest-track">
+                    <span class="ev-quest-fill"></span>
+                    <span class="ev-quest-you"></span>
+                    <span class="ev-quest-stone" data-at="25" style="left:25%"><icon name="flag" /></span>
+                    <span class="ev-quest-stone" data-at="50" style="left:50%"><icon name="star" /></span>
+                    <span class="ev-quest-stone" data-at="75" style="left:75%"><icon name="zap" /></span>
+                    <span class="ev-quest-stone" data-at="100" style="left:100%"><icon name="trophy" /></span>
+                </div>
+                <p class="ev-quest-label"><span data-quest-text>Let's go!</span></p>
+            </div>
+
             @if (!string.IsNullOrEmpty(Model.ResumeCode))
             {
                 <details class="ev-resume" id="resumeCodeNotice" open>
@@ -243,10 +256,13 @@ else if (Model.Attempt != null)
             }
 
             <section class="ev-card ev-exam-review ev-exam-step" id="exam-review" data-step="review" aria-labelledby="exam-review-title">
-                <div class="ev-stack-sm">
-                    <p class="ev-eyebrow">Finish</p>
-                    <h2 id="exam-review-title" tabindex="-1">Review and submit</h2>
-                    <p class="ev-text-2" data-review-summary>Check your answers, then submit. You can't change them after submitting.</p>
+                <div class="ev-review-head">
+                    <div class="ev-stack-sm">
+                        <p class="ev-eyebrow ev-pill-eyebrow"><icon name="flag" class="sm" /> Finish line</p>
+                        <h2 id="exam-review-title" tabindex="-1">Review and submit</h2>
+                        <p class="ev-text-2" data-review-summary>Check your answers, then submit. You can't change them after submitting.</p>
+                    </div>
+                    <mascot pose="encouraging" size="sm" />
                 </div>
 
                 <ul class="ev-review-list" data-review-list hidden></ul>
@@ -317,7 +333,7 @@ else if (Model.Attempt != null)
 
     <dialog class="ev-dialog" id="exam-confirm" aria-labelledby="exam-confirm-title" aria-describedby="exam-confirm-message">
         <form method="dialog" class="ev-dialog-inner">
-            <span class="ev-dialog-icon"><icon name="send" /></span>
+            <mascot pose="thinking" size="sm" class="ev-dialog-mascot" />
             <div class="ev-stack-sm">
                 <h2 id="exam-confirm-title">Submit your answers?</h2>
                 <p id="exam-confirm-message" class="ev-text-2">You won't be able to change your answers after submitting.</p>

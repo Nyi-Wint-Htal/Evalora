@@ -70,6 +70,7 @@ shield-check
 sliders-horizontal
 sparkles
 square-check
+star
 sun
 target
 text-cursor-input
@@ -78,9 +79,11 @@ toggle-left
 trash-2
 trending-up
 triangle-alert
+trophy
 user-check
 user-plus
 user-round
 user-x
 users
 x
+zap

@@ -58,7 +58,7 @@
     @if (Model.Questions.Count == 0)
     {
         <div class="ev-empty">
-            <span class="ev-empty-art"><icon name="@(filtered ? "search" : "library-big")" /></span>
+            <mascot pose="@(filtered ? "thinking" : "empty")" size="md" />
             @if (filtered)
             {
                 <h3>No questions match these filters</h3>

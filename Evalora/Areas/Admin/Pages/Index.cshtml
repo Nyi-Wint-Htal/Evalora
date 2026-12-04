@@ -13,17 +13,23 @@
     var drafts = Model.TestCount - Model.PublishedTestCount;
 }
 
-<header class="ev-page-head">
+<section class="ev-card ev-card-brand ev-welcome" aria-labelledby="welcome-title">
     <div>
         <p class="ev-eyebrow"><icon name="sparkles" class="sm" /> @DateTime.Now.ToString("dddd, d MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))</p>
-        <h1>@greeting, @firstName</h1>
+        <h1 id="welcome-title">@greeting, @firstName</h1>
         <p class="ev-page-sub">Here is what is happening across your assessments, question bank and teachers.</p>
+        <ul class="ev-welcome-facts" aria-label="At a glance">
+            <li><icon name="rocket" /> @Model.PublishedTestCount.ToString("N0") published</li>
+            <li><icon name="link" /> @Model.OpenLinkCount.ToString("N0") open student @(Model.OpenLinkCount == 1 ? "link" : "links")</li>
+            <li><icon name="timer" /> @Model.InProgressCount.ToString("N0") in progress now</li>
+        </ul>
+        <div class="ev-page-actions">
+            <a class="ev-btn ev-btn-on-brand" asp-page="/Tests/Create"><icon name="file-plus" class="sm" /> New assessment</a>
+            <a class="ev-btn ev-btn-glass" asp-page="/Questions/Create"><icon name="plus" class="sm" /> New question</a>
+        </div>
     </div>
-    <div class="ev-page-actions">
-        <a class="ev-btn ev-btn-secondary" asp-page="/Questions/Create"><icon name="plus" class="sm" /> New question</a>
-        <a class="ev-btn ev-btn-primary" asp-page="/Tests/Create"><icon name="file-plus" class="sm" /> New assessment</a>
-    </div>
-</header>
+    <mascot pose="working" size="lg" eager="true" />
+</section>
 
 <section aria-labelledby="stats-title">
     <h2 id="stats-title" class="sr-only">Key figures</h2>
@@ -44,7 +50,7 @@
             <span class="ev-stat-foot">@Model.OpenLinkCount.ToString("N0") open student @(Model.OpenLinkCount == 1 ? "link" : "links")</span>
         </a>
         <div class="ev-card ev-stat">
-            <div class="ev-stat-top"><span class="ev-stat-label">Total submissions</span><span class="ev-stat-icon tone-warning"><icon name="send" /></span></div>
+            <div class="ev-stat-top"><span class="ev-stat-label">Total submissions</span><span class="ev-stat-icon tone-coral"><icon name="send" /></span></div>
             <span class="ev-stat-value">@Model.SubmissionCount.ToString("N0")</span>
             <span class="ev-stat-foot">@Model.InProgressCount.ToString("N0") in progress now</span>
         </div>
@@ -55,7 +61,7 @@
     <section class="ev-card" aria-labelledby="trend-title">
         <div class="ev-card-head">
             <div>
-                <h2 id="trend-title">Submissions, last 14 days</h2>
+                <h2 id="trend-title" class="ev-marker">Submissions, last 14 days</h2>
                 <p class="ev-meta">@trendTotal.ToString("N0") submitted · average score @UiFormat.Percent(Model.AveragePercentage) across all time</p>
             </div>
         </div>
@@ -100,42 +106,26 @@
     </section>
 
     <section class="ev-card" aria-labelledby="actions-title">
-        <div class="ev-card-head"><h2 id="actions-title">Quick actions</h2></div>
-        <ul class="ev-list">
-            <li class="ev-list-item ev-li-link">
-                <span class="ev-li-icon tone-primary"><icon name="file-plus" /></span>
-                <div class="ev-li-main"><a class="ev-li-title ev-stretched" asp-page="/Tests/Create">Create an assessment</a><div class="ev-li-sub">Title, subject, level and time limit</div></div>
-                <icon name="chevron-right" class="sm ev-muted" />
-            </li>
-            <li class="ev-list-item ev-li-link">
-                <span class="ev-li-icon tone-primary"><icon name="plus" /></span>
-                <div class="ev-li-main"><a class="ev-li-title ev-stretched" asp-page="/Questions/Create">Add a question</a><div class="ev-li-sub">Six question formats supported</div></div>
-                <icon name="chevron-right" class="sm ev-muted" />
-            </li>
-            <li class="ev-list-item ev-li-link">
-                <span class="ev-li-icon tone-primary"><icon name="user-plus" /></span>
-                <div class="ev-li-main"><a class="ev-li-title ev-stretched" asp-page="/Teachers/Create">Invite a teacher</a><div class="ev-li-sub">@Model.TeacherCount.ToString("N0") @(Model.TeacherCount == 1 ? "teacher" : "teachers") on Evalora</div></div>
-                <icon name="chevron-right" class="sm ev-muted" />
-            </li>
-            <li class="ev-list-item ev-li-link">
-                <span class="ev-li-icon tone-primary"><icon name="book-open" /></span>
-                <div class="ev-li-main"><a class="ev-li-title ev-stretched" asp-page="/Subjects/Index">Subjects and levels</a><div class="ev-li-sub">@Model.SubjectCount subjects · @Model.LevelCount levels</div></div>
-                <icon name="chevron-right" class="sm ev-muted" />
-            </li>
-        </ul>
+        <div class="ev-card-head"><h2 id="actions-title" class="ev-marker">Quick actions</h2></div>
+        <div class="ev-quick">
+            <a class="ev-quick-tile" asp-page="/Tests/Create"><span class="ev-stat-icon"><icon name="file-plus" /></span><b>Create an assessment</b><span>Title, subject, level and time limit</span></a>
+            <a class="ev-quick-tile" asp-page="/Questions/Create"><span class="ev-stat-icon tone-success"><icon name="plus" /></span><b>Add a question</b><span>Six question formats supported</span></a>
+            <a class="ev-quick-tile" asp-page="/Teachers/Create"><span class="ev-stat-icon tone-coral"><icon name="user-plus" /></span><b>Invite a teacher</b><span>@Model.TeacherCount.ToString("N0") @(Model.TeacherCount == 1 ? "teacher" : "teachers") on Evalora</span></a>
+            <a class="ev-quick-tile" asp-page="/Subjects/Index"><span class="ev-stat-icon tone-warning"><icon name="book-open" /></span><b>Subjects and levels</b><span>@Model.SubjectCount subjects · @Model.LevelCount levels</span></a>
+        </div>
     </section>
 </div>
 
 <div class="ev-grid ev-grid-main">
     <section class="ev-card" aria-labelledby="recent-sub-title">
         <div class="ev-card-head">
-            <h2 id="recent-sub-title">Recent submissions</h2>
+            <h2 id="recent-sub-title" class="ev-marker">Recent submissions</h2>
             <a class="ev-btn ev-btn-ghost ev-btn-sm" asp-page="/Tests/Index">All assessments <icon name="arrow-right" class="sm" /></a>
         </div>
         @if (Model.RecentSubmissions.Count == 0)
         {
             <div class="ev-empty">
-                <span class="ev-empty-art"><icon name="inbox" /></span>
+                <mascot pose="empty" size="sm" />
                 <h3>No submissions yet</h3>
                 <p>Publish an assessment and ask a teacher to share its link with students. Completed attempts will be listed here.</p>
             </div>
@@ -164,7 +154,7 @@
 
     <section class="ev-card" aria-labelledby="types-title">
         <div class="ev-card-head">
-            <h2 id="types-title">Question bank mix</h2>
+            <h2 id="types-title" class="ev-marker">Question bank mix</h2>
             <a class="ev-btn ev-btn-ghost ev-btn-sm" asp-page="/Questions/Index">Open <icon name="arrow-right" class="sm" /></a>
         </div>
         <div class="ev-card-body">
@@ -206,7 +196,7 @@
 
 <div class="ev-grid ev-grid-2">
     <section class="ev-card" aria-labelledby="top-title">
-        <div class="ev-card-head"><h2 id="top-title">Assessment analytics</h2><span class="ev-meta">Most submitted</span></div>
+        <div class="ev-card-head"><h2 id="top-title" class="ev-marker">Assessment analytics</h2><span class="ev-meta">Most submitted</span></div>
         <div class="ev-card-body">
             @if (Model.TopAssessments.Count == 0)
             {
@@ -234,11 +224,11 @@
     </section>
 
     <section class="ev-card" aria-labelledby="activity-title">
-        <div class="ev-card-head"><h2 id="activity-title">Recent activity</h2><span class="ev-meta">Content changes</span></div>
+        <div class="ev-card-head"><h2 id="activity-title" class="ev-marker">Recent activity</h2><span class="ev-meta">Content changes</span></div>
         @if (Model.RecentActivity.Count == 0)
         {
             <div class="ev-empty">
-                <span class="ev-empty-art"><icon name="activity" /></span>
+                <mascot pose="empty" size="sm" />
                 <h3>Nothing has been created yet</h3>
                 <p>New and updated assessments and questions will show up here.</p>
             </div>

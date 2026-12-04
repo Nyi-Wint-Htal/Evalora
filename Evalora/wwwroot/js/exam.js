@@ -421,6 +421,8 @@
     const progressBar = form.querySelector("[data-exam-progress]");
     const reviewList = form.querySelector("[data-review-list]");
     const reviewSummary = form.querySelector("[data-review-summary]");
+    const journey = form.querySelector("[data-exam-journey]");
+    const journeyText = journey?.querySelector("[data-quest-text]");
     const storageKey = "evalora.exam." + (form.dataset.attempt || "") + ".step";
     const stateText = { done: ", answered", partial: ", partly answered", empty: ", not answered" };
     const total = cards.length;
@@ -431,6 +433,7 @@
     form.classList.add("is-paged");
     if (bar) bar.hidden = false;
     if (nav) nav.hidden = false;
+    if (journey) journey.hidden = false;
 
     function refreshStatus() {
         let answered = 0;
@@ -451,6 +454,19 @@
         });
         if (answeredLabel) answeredLabel.textContent = String(answered);
         if (progressBar) progressBar.style.width = Math.round(answered / total * 100) + "%";
+        if (journey) {
+            // Purely visual progress: counts answered questions, never correctness.
+            const pct = Math.round(answered / total * 100);
+            journey.style.setProperty("--answered", pct + "%");
+            journey.querySelectorAll("[data-at]").forEach(stone =>
+                stone.classList.toggle("is-reached", pct >= parseInt(stone.dataset.at, 10)));
+            if (journeyText) {
+                journeyText.textContent = answered === 0 ? "Let's go! " + total + " questions ahead"
+                    : answered === total ? "All " + total + " answered. Great work!"
+                    : pct >= 50 ? answered + " of " + total + " answered. Over halfway!"
+                    : answered + " of " + total + " answered. Keep going!";
+            }
+        }
         return answered;
     }
 
@@ -495,6 +511,7 @@
             if (nextLabel) nextLabel.textContent = index === last - 1 ? "Review" : "Next";
         }
         if (positionLabel) positionLabel.textContent = onReview ? "Review" : (index + 1) + " / " + total;
+        if (journey) journey.style.setProperty("--position", (onReview ? 100 : Math.round(index / Math.max(1, total - 1) * 100)) + "%");
         if (onReview) renderReview();
         try { sessionStorage.setItem(storageKey, String(index)); } catch (_) { /* private mode */ }
 
