@@ -58,11 +58,9 @@ public class StaffAccessTests : IClassFixture<EvaloraFactory>
         int testId;
         await using (var db = _factory.CreateDbContext())
         {
-            var link = await db.TeacherAssessments.SingleAsync(t => t.Id == seeded.TeacherAssessmentId);
-            link.TeacherId = teacherId;
-            testId = link.TestId;
-            await db.SaveChangesAsync();
+            testId = (await db.TeacherAssessments.SingleAsync(t => t.Id == seeded.TeacherAssessmentId)).TestId;
         }
+        await _factory.MoveLinkToTeacherAsync(seeded, teacherId);
 
         var student = _factory.CreateStudentClient();
         var attempt = await StartAsync(student, seeded.PublicId, studentEmail);

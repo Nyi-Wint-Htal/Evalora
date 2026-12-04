@@ -1,0 +1,134 @@
+@page
+@model Evalora.Areas.Teacher.Pages.Classes.IndexModel
+@using Evalora.Services
+@{
+    ViewData["Title"] = "Classes";
+    ViewData["Crumbs"] = new List<Crumb> { new("Workspace", Url.Page("/Index")), new("Classes") };
+    const string createId = "new-class";
+    var createFailed = Model.FailedFormId == 0;
+}
+
+<header class="ev-page-head">
+    <div>
+        <p class="ev-eyebrow"><icon name="users" class="sm" /> Teaching</p>
+        <h1>Classes</h1>
+        <p class="ev-page-sub">Students enter their class code when they start an assessment. One assessment link works for all of your classes, and results can be viewed class by class.</p>
+    </div>
+</header>
+
+<div class="ev-grid ev-grid-main">
+    <div class="ev-stack">
+        @if (Model.Rows.Count == 0)
+        {
+            <section class="ev-card">
+                <div class="ev-empty"><mascot pose="welcome" size="md" /><h2 class="h3">No classes yet</h2>
+                    <p>Create a class to get its code. Students need a class code to start any of your assessments.</p></div>
+            </section>
+        }
+        @foreach (var c in Model.Rows)
+        {
+            var codeId = $"code-{c.Id}";
+            var editOpen = Model.FailedFormId == c.Id;
+            var errId = $"edit-err-{c.Id}";
+            <section class="ev-card ev-card-pad ev-stack-sm ev-class-card @(c.IsActive ? "" : "is-inactive")" id="class-@c.Id" aria-labelledby="class-title-@c.Id">
+                <div class="ev-class-head">
+                    <div class="ev-stack-xs">
+                        <h2 class="h4" id="class-title-@c.Id">@c.Name</h2>
+                        <p class="ev-small ev-muted">
+                            @(c.LevelName ?? "Any level") · @c.Submissions @(c.Submissions == 1 ? "submission" : "submissions")
+                        </p>
+                    </div>
+                    @if (c.IsActive) { <span class="ev-badge ev-badge-success"><icon name="check" /> Active</span> }
+                    else { <span class="ev-badge ev-badge-neutral"><icon name="ban" /> Deactivated</span> }
+                </div>
+
+                <div class="ev-class-code">
+                    <span class="ev-small ev-muted">Class code</span>
+                    <span class="ev-cluster">
+                        <span class="ev-code ev-code-lg" id="@codeId" aria-label="Class code @string.Join(" ", StudentClassService.Format(c.Code).ToCharArray())">@StudentClassService.Format(c.Code)</span>
+                        <button type="button" class="ev-btn ev-btn-secondary ev-btn-sm" data-copy="#@codeId" data-copy-message="Class code copied"><icon name="copy" class="sm" /> Copy<span class="sr-only"> code for @c.Name</span></button>
+                    </span>
+                    <span class="ev-hint">@(c.IsActive ? "Students can start assessments with this code." : "This code no longer starts new attempts. Earlier submissions keep their class.") Code issued @UiFormat.Date(c.CodeChangedAt).</span>
+                </div>
+
+                <div class="ev-cluster ev-class-actions">
+                    <a class="ev-btn ev-btn-primary ev-btn-sm" asp-page="/Classes/Details" asp-route-id="@c.Id"><icon name="chart-column" class="sm" /> Submissions</a>
+                    <form method="post" asp-page-handler="Regenerate" asp-route-id="@c.Id"
+                          data-confirm="Students will need the new code to start assessments. The current code stops working immediately. Submissions already made stay in this class."
+                          data-confirm-title="New code for @c.Name?" data-confirm-action="Issue new code" data-confirm-tone="warning" data-confirm-icon="refresh-cw">
+                        <button type="submit" class="ev-btn ev-btn-secondary ev-btn-sm"><icon name="refresh-cw" class="sm" /> New code<span class="sr-only"> for @c.Name</span></button>
+                    </form>
+                    @if (c.IsActive)
+                    {
+                        <form method="post" asp-page-handler="Deactivate" asp-route-id="@c.Id"
+                              data-confirm="Its code will stop starting new attempts. Students who already started can still finish, and past submissions stay in this class. You can reactivate it later."
+                              data-confirm-title="Deactivate @c.Name?" data-confirm-action="Deactivate" data-confirm-tone="warning" data-confirm-icon="ban">
+                            <button type="submit" class="ev-btn ev-btn-quiet ev-btn-sm"><icon name="ban" class="sm" /> Deactivate<span class="sr-only"> @c.Name</span></button>
+                        </form>
+                    }
+                    else
+                    {
+                        <form method="post" asp-page-handler="Activate" asp-route-id="@c.Id">
+                            <button type="submit" class="ev-btn ev-btn-secondary ev-btn-sm"><icon name="power" class="sm" /> Reactivate<span class="sr-only"> @c.Name</span></button>
+                        </form>
+                    }
+                </div>
+
+                <details class="ev-class-edit" open="@editOpen">
+                    <summary class="ev-btn ev-btn-quiet ev-btn-sm"><icon name="pencil" class="sm" /> Edit details<span class="sr-only"> of @c.Name</span></summary>
+                    <form method="post" asp-page-handler="Update" asp-route-id="@c.Id" class="ev-form ev-class-form" novalidate>
+                        <div class="ev-field">
+                            <label class="ev-label" for="name-@c.Id">Class name</label>
+                            <input class="ev-input" id="name-@c.Id" name="Name" value="@(editOpen ? Model.Name : c.Name)" maxlength="@StudentClassService.NameMaxLength" required
+                                   aria-invalid="@(editOpen ? "true" : "false")" aria-describedby="@(editOpen ? errId : null)" />
+                            @if (editOpen) { <span class="ev-error-text" id="@errId">@Model.FormError</span> }
+                        </div>
+                        <div class="ev-field">
+                            <label class="ev-label" for="level-@c.Id">Level</label>
+                            @{ var selectedLevel = editOpen ? Model.LevelId : c.LevelId; }
+                            <select class="ev-select" id="level-@c.Id" name="LevelId" aria-describedby="level-hint-@c.Id">
+                                <option value="">Any level</option>
+                                @foreach (var l in Model.Levels) { <option value="@l.Id" selected="@(selectedLevel == l.Id)">@l.Name</option> }
+                            </select>
+                            <span class="ev-hint" id="level-hint-@c.Id">With a level set, the code only works for assessments of that level.</span>
+                        </div>
+                        <div class="ev-cluster"><button type="submit" class="ev-btn ev-btn-primary ev-btn-sm">Save</button></div>
+                    </form>
+                </details>
+            </section>
+        }
+    </div>
+
+    <aside class="ev-stack">
+        <section class="ev-card ev-card-pad" aria-labelledby="@createId-title">
+            <form method="post" asp-page-handler="Create" class="ev-form" novalidate>
+                <h2 class="h4" id="@createId-title">New class</h2>
+                <div class="ev-field">
+                    <label class="ev-label" for="@createId-name">Class name</label>
+                    <input class="ev-input" id="@createId-name" name="Name" value="@(createFailed ? Model.Name : null)" maxlength="@StudentClassService.NameMaxLength" required
+                           aria-invalid="@(createFailed ? "true" : "false")" aria-describedby="@(createFailed ? createId + "-err" : createId + "-name-hint")" />
+                    @if (createFailed) { <span class="ev-error-text" id="@createId-err">@Model.FormError</span> }
+                    else { <span class="ev-hint" id="@createId-name-hint">For example the group's room or timetable name.</span> }
+                </div>
+                <div class="ev-field">
+                    <label class="ev-label" for="@createId-level">Level <span class="ev-optional">(optional)</span></label>
+                    <select class="ev-select" id="@createId-level" name="LevelId" aria-describedby="@createId-level-hint">
+                        <option value="">Any level</option>
+                        @foreach (var l in Model.Levels) { <option value="@l.Id" selected="@(createFailed && Model.LevelId == l.Id)">@l.Name</option> }
+                    </select>
+                    <span class="ev-hint" id="@createId-level-hint">With a level set, the code only works for assessments of that level.</span>
+                </div>
+                <button type="submit" class="ev-btn ev-btn-primary ev-btn-block"><icon name="plus" class="sm" /> Create class</button>
+            </form>
+        </section>
+        <section class="ev-card ev-card-pad ev-stack-sm" aria-labelledby="how-title">
+            <h2 class="h5" id="how-title">How class codes work</h2>
+            <ul class="ev-rules">
+                <li><icon name="key-round" /><span>Each class has its own code. Codes are random and can't be guessed from the class name.</span></li>
+                <li><icon name="link" /><span>Students open your assessment link and enter their class code. The same link works for every class.</span></li>
+                <li><icon name="refresh-cw" /><span><strong>New code</strong> replaces a code that was shared too widely. Earlier submissions stay in the class.</span></li>
+                <li><icon name="ban" /><span><strong>Deactivate</strong> stops new attempts with the code without removing any results.</span></li>
+            </ul>
+        </section>
+    </aside>
+</div>

@@ -71,6 +71,13 @@ public class TestAttempt
     public ICollection<SubmissionAnswer> Answers { get; set; }
         = new List<SubmissionAnswer>();
     
+    // Class the student entered a code for when starting. Set once on the
+    // server from the validated code; null for attempts made before class
+    // codes existed (shown as "Unassigned").
+    public int? StudentClassId { get; set; }
+
+    public StudentClass? StudentClass { get; set; }
+
     public int? TeacherAssessmentId { get; set; }
 
     public TeacherAssessment? TeacherAssessment { get; set; }

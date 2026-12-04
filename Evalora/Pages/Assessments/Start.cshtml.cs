@@ -18,17 +18,20 @@ public class StartModel : PageModel
 {
     private readonly EvaloraDbContext _context;
     private readonly AttemptAccessService _access;
+    private readonly StudentClassService _classes;
     private readonly AssessmentOptions _options;
     private readonly ILogger<StartModel> _logger;
 
     public StartModel(
         EvaloraDbContext context,
         AttemptAccessService access,
+        StudentClassService classes,
         IOptions<AssessmentOptions> options,
         ILogger<StartModel> logger)
     {
         _context = context;
         _access = access;
+        _classes = classes;
         _options = options.Value;
         _logger = logger;
     }
@@ -52,6 +55,7 @@ public class StartModel : PageModel
         public string StudentName { get; set; } = string.Empty;
         public string StudentEmail { get; set; } = string.Empty;
         public string? ResumeCode { get; set; }
+        public string? ClassCode { get; set; }
     }
 
     public async Task<IActionResult> OnGetAsync(Guid publicId)
@@ -101,6 +105,13 @@ public class StartModel : PageModel
                 "Please enter a valid email address.");
         }
 
+        if (string.IsNullOrWhiteSpace(Input.ClassCode))
+        {
+            ModelState.AddModelError(
+                "Input.ClassCode",
+                StudentClassService.Message(StudentClassService.Problem.Missing));
+        }
+
         TeacherAssessment = await LoadTeacherAssessmentAsync(publicId);
         Assessment = TeacherAssessment?.Test;
 
@@ -144,6 +155,17 @@ public class StartModel : PageModel
             return await ResumeExistingAttemptAsync(publicId, existingAttempt);
         }
 
+        // The class comes only from the typed code, resolved against this
+        // link's teacher; no class or teacher id is accepted from the form.
+        var (studentClass, classProblem) = await _classes.ResolveForNewAttemptAsync(
+            Input.ClassCode, TeacherAssessment, Assessment);
+
+        if (studentClass == null)
+        {
+            ModelState.AddModelError("Input.ClassCode", StudentClassService.Message(classProblem));
+            return Page();
+        }
+
         var rules = await _context.TestFormatRules
             .Where(r =>
                 r.TestId == Assessment.Id &&
@@ -172,6 +194,7 @@ public class StartModel : PageModel
                 TestId = Assessment.Id,
                 TestVersionId = version.Id,
                 TeacherAssessmentId = TeacherAssessment.Id,
+                StudentClassId = studentClass.Id,
                 AttemptPublicId = Guid.NewGuid(),
 
                 StudentName = studentName,
@@ -350,6 +373,18 @@ public class StartModel : PageModel
             return Page();
         }
 
+        // The class can't change once an attempt has one: the code must be
+        // that class's. An attempt from before class codes takes the class
+        // of a valid code, but only once this browser has proven access.
+        var (studentClass, classProblem) = await _classes.ResolveForResumeAsync(
+            Input.ClassCode, existingAttempt, TeacherAssessment!, Assessment!);
+
+        if (studentClass == null)
+        {
+            ModelState.AddModelError("Input.ClassCode", StudentClassService.Message(classProblem));
+            return Page();
+        }
+
         var redirect = RedirectToPage(
             "./Take",
             new { publicId, attemptPublicId = existingAttempt.AttemptPublicId });
@@ -357,6 +392,23 @@ public class StartModel : PageModel
         // Same browser: continue directly.
         if (_access.HasAccess(Request, existingAttempt))
         {
+            if (existingAttempt.StudentClassId == null)
+            {
+                existingAttempt.StudentClassId = studentClass.Id;
+                try
+                {
+                    await _context.SaveChangesAsync();
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    ModelState.AddModelError(
+                        string.Empty,
+                        "Your attempt was being updated. Please try again.");
+
+                    return Page();
+                }
+            }
+
             return redirect;
         }
 
@@ -407,6 +459,8 @@ public class StartModel : PageModel
         var credentials = _access.RotateAccessToken(
             existingAttempt,
             AttemptAccessService.NormalizeResumeCode(Input.ResumeCode));
+
+        existingAttempt.StudentClassId ??= studentClass.Id;
 
         try
         {

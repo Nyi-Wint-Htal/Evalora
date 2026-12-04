@@ -22,6 +22,9 @@ public static class UiFormat
     public static string DateTime(DateTime utc) =>
         DateTime_(utc).ToString("dd MMM yyyy, HH:mm", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
 
+    public static string Date(DateTime utc) =>
+        DateTime_(utc).ToString("dd MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
+
     public static string Time(DateTime utc) =>
         DateTime_(utc).ToString("HH:mm", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
 

@@ -46,6 +46,7 @@ public class EvaloraDbContext : IdentityDbContext<ApplicationUser>, IDataProtect
     public DbSet<UserSession> UserSessions => Set<UserSession>();
     public DbSet<AccountInvitation> AccountInvitations => Set<AccountInvitation>();
     public DbSet<AdminActivity> AdminActivities => Set<AdminActivity>();
+    public DbSet<StudentClass> StudentClasses => Set<StudentClass>();
     public DbSet<SystemSettings> SystemSettings => Set<SystemSettings>();
     public DbSet<TeachingSchedule> TeachingSchedules => Set<TeachingSchedule>();
     public DbSet<ClassSession> ClassSessions => Set<ClassSession>();
@@ -320,6 +321,23 @@ public class EvaloraDbContext : IdentityDbContext<ApplicationUser>, IDataProtect
         modelBuilder.Entity<SubmissionAnswer>()
             .Property(a => a.AwardedMarks)
             .HasPrecision(8, 2);
+
+        // V6 class codes. Attempts keep their class by id; deleting a class
+        // that has attempts is refused (RESTRICT), and nothing cascades.
+        modelBuilder.Entity<StudentClass>(c =>
+        {
+            c.Property(x => x.Name).HasMaxLength(100).IsRequired();
+            c.Property(x => x.Code).HasMaxLength(16).IsRequired();
+            c.HasIndex(x => x.Code).IsUnique();
+            c.HasIndex(x => new { x.TeacherId, x.Name }).IsUnique();
+            c.HasOne(x => x.Teacher).WithMany().HasForeignKey(x => x.TeacherId).OnDelete(DeleteBehavior.Restrict);
+            c.HasOne(x => x.Level).WithMany().HasForeignKey(x => x.LevelId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<TestAttempt>()
+            .HasOne(a => a.StudentClass)
+            .WithMany(c => c.Attempts)
+            .HasForeignKey(a => a.StudentClassId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         // V6 manual grading: the automatic grade is kept beside an optional
         // override. Reviewer deletion keeps the override (reviewer = null).

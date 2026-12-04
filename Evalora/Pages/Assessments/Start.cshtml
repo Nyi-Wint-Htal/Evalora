@@ -78,6 +78,13 @@
                         <span asp-validation-for="Input.StudentEmail" class="ev-error-text"></span>
                     </div>
 
+                    <div class="ev-field">
+                        <label asp-for="Input.ClassCode" class="ev-label">Class code</label>
+                        <input asp-for="Input.ClassCode" class="ev-input ev-input-lg ev-mono-input" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16" required aria-required="true" aria-describedby="class-hint" />
+                        <span class="ev-hint" id="class-hint">Your teacher gives you this code. It links your answers to your class.</span>
+                        <span asp-validation-for="Input.ClassCode" class="ev-error-text"></span>
+                    </div>
+
                     @if (Model.ResumeCodeRequired)
                     {
                         <div class="ev-alert ev-alert-info">

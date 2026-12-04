@@ -18,6 +18,7 @@
     else if (User.IsInRole("Teacher"))
     {
         <a asp-area="Teacher" asp-page="/Index" aria-current="@Current(Active("/Teacher", true))"><icon name="house" /><span>Workspace</span></a>
+        <a asp-area="Teacher" asp-page="/Classes/Index" aria-current="@Current(Active("/Teacher/Classes"))"><icon name="users" /><span>Classes</span></a>
         <a asp-area="Identity" asp-page="/Account/Manage/Index" aria-current="@Current(Active("/Identity/Account/Manage"))"><icon name="user-round" /><span>Account</span></a>
     }
     <button type="button" data-drawer-open aria-controls="ev-sidebar" aria-expanded="false"><icon name="menu" /><span>Menu</span></button>

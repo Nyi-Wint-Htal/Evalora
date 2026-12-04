@@ -13,7 +13,7 @@ namespace Evalora.Tests;
 /// <summary>Submitted attempts for the V6 review tests (synthetic students only).</summary>
 public static class ReviewSeed
 {
-    public sealed record Submitted(int AttemptId, int TestId, int TeacherAssessmentId, int CorrectAnswerId, int WrongAnswerId, string StudentEmail);
+    public sealed record Submitted(int AttemptId, int TestId, int TeacherAssessmentId, int CorrectAnswerId, int WrongAnswerId, string StudentEmail, SeededAssessment Link);
 
     /// <summary>
     /// A 2-question, 1-mark-each assessment linked to <paramref name="teacherId"/>,
@@ -23,12 +23,7 @@ public static class ReviewSeed
     public static async Task<Submitted> SubmitAsync(EvaloraFactory factory, string teacherId, SeededAssessment? link = null)
     {
         link ??= await factory.SeedAssessmentAsync();
-        await using (var db = factory.CreateDbContext())
-        {
-            var ta = await db.TeacherAssessments.SingleAsync(t => t.Id == link.TeacherAssessmentId);
-            ta.TeacherId = teacherId;
-            await db.SaveChangesAsync();
-        }
+        await factory.MoveLinkToTeacherAsync(link, teacherId);
 
         var email = $"student-{Guid.NewGuid():N}@example.test";
         var student = factory.CreateStudentClient();
@@ -51,7 +46,7 @@ public static class ReviewSeed
         var right = row.Answers.Single(a => a.IsCorrect);
         var wrong = row.Answers.Single(a => !a.IsCorrect);
         Assert.Equal(1m, row.Score);
-        return new Submitted(row.Id, row.TestId, row.TeacherAssessmentId!.Value, right.Id, wrong.Id, email);
+        return new Submitted(row.Id, row.TestId, row.TeacherAssessmentId!.Value, right.Id, wrong.Id, email, link);
     }
 
     public static string ReviewUrl(int attemptId) => $"/Teacher/AttemptReview/{attemptId}";
@@ -423,13 +418,7 @@ public class SubmissionDeletionTests : IClassFixture<EvaloraFactory>
         var teacher = await TestStaff.CreateAsync(_factory, "Deleting Teacher", Roles.Teacher);
         var target = await ReviewSeed.SubmitAsync(_factory, teacher.Id);
         // A second student on the same link.
-        SeededAssessment sameLink;
-        await using (var db = _factory.CreateDbContext())
-        {
-            var ta = await db.TeacherAssessments.SingleAsync(t => t.Id == target.TeacherAssessmentId);
-            sameLink = new SeededAssessment(ta.Id, ta.PublicId);
-        }
-        var neighbour = await ReviewSeed.SubmitAsync(_factory, teacher.Id, sameLink);
+        var neighbour = await ReviewSeed.SubmitAsync(_factory, teacher.Id, target.Link);
         var client = await TestStaff.SignInAsync(_factory, teacher.UserName!);
         var before = await SharedCountsAsync();
 

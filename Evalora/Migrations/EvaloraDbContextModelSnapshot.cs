@@ -397,6 +397,53 @@ namespace Evalora.Migrations
                     b.ToTable("QuestionOptions", "evalora");
                 });
 
+            modelBuilder.Entity("Evalora.Models.StudentClass", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTime>("CodeChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("LevelId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("TeacherId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("LevelId");
+
+                    b.HasIndex("TeacherId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("StudentClasses", "evalora");
+                });
+
             modelBuilder.Entity("Evalora.Models.Subject", b =>
                 {
                     b.Property<int>("Id")
@@ -896,6 +943,9 @@ namespace Evalora.Migrations
                     b.Property<DateTime>("StartedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("StudentClassId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("StudentEmail")
                         .IsRequired()
                         .HasColumnType("text");
@@ -922,6 +972,8 @@ namespace Evalora.Migrations
 
                     b.HasIndex("AttemptPublicId")
                         .IsUnique();
+
+                    b.HasIndex("StudentClassId");
 
                     b.HasIndex("TeacherAssessmentId", "NormalizedEmail")
                         .IsUnique();
@@ -1394,6 +1446,24 @@ namespace Evalora.Migrations
                     b.Navigation("Question");
                 });
 
+            modelBuilder.Entity("Evalora.Models.StudentClass", b =>
+                {
+                    b.HasOne("Evalora.Models.Level", "Level")
+                        .WithMany()
+                        .HasForeignKey("LevelId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Evalora.Models.ApplicationUser", "Teacher")
+                        .WithMany()
+                        .HasForeignKey("TeacherId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Level");
+
+                    b.Navigation("Teacher");
+                });
+
             modelBuilder.Entity("Evalora.Models.SubmissionAnswer", b =>
                 {
                     b.HasOne("Evalora.Models.ApplicationUser", "ManuallyGradedBy")
@@ -1538,6 +1608,11 @@ namespace Evalora.Migrations
 
             modelBuilder.Entity("Evalora.Models.TestAttempt", b =>
                 {
+                    b.HasOne("Evalora.Models.StudentClass", "StudentClass")
+                        .WithMany("Attempts")
+                        .HasForeignKey("StudentClassId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Evalora.Models.TeacherAssessment", "TeacherAssessment")
                         .WithMany("TestAttempts")
                         .HasForeignKey("TeacherAssessmentId")
@@ -1555,6 +1630,8 @@ namespace Evalora.Migrations
                         .HasPrincipalKey("TestId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("StudentClass");
 
                     b.Navigation("TeacherAssessment");
 
@@ -1706,6 +1783,11 @@ namespace Evalora.Migrations
                     b.Navigation("Options");
 
                     b.Navigation("TestQuestions");
+                });
+
+            modelBuilder.Entity("Evalora.Models.StudentClass", b =>
+                {
+                    b.Navigation("Attempts");
                 });
 
             modelBuilder.Entity("Evalora.Models.Subject", b =>

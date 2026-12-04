@@ -1,0 +1,28 @@
+@* Per-group results statistics (per class, or per assessment).
+   Model: ClassStatsTable — rows with label, optional link, and stats. *@
+@model Evalora.Services.ClassStatsTable
+<div class="ev-table-wrap" role="region" aria-label="@Model.Caption" tabindex="0">
+    <table class="ev-table ev-table-stack ev-class-stats">
+        <caption class="sr-only">@Model.Caption</caption>
+        <thead><tr>
+            <th scope="col">@Model.GroupHeading</th><th scope="col" class="num">Submissions</th><th scope="col" class="num">Average</th>
+            <th scope="col" class="num">Median</th><th scope="col" class="num">Highest</th><th scope="col" class="num">Lowest</th>
+        </tr></thead>
+        <tbody>
+            @foreach (var r in Model.Rows)
+            {
+                <tr class="@(r.Selected ? "is-selected" : "")" aria-current="@(r.Selected ? "true" : null)">
+                    <th scope="row">
+                        @if (r.Href is not null) { <a href="@r.Href">@r.Label</a> } else { @r.Label }
+                        @if (r.Muted) { <span class="ev-cell-sub">Submitted without a class code</span> }
+                    </th>
+                    <td data-label="Submissions" class="num">@r.Stats.Count</td>
+                    <td data-label="Average" class="num"><strong>@UiFormat.Percent(r.Stats.Average)</strong></td>
+                    <td data-label="Median" class="num">@UiFormat.Percent(r.Stats.Median)</td>
+                    <td data-label="Highest" class="num">@UiFormat.Percent(r.Stats.Highest)</td>
+                    <td data-label="Lowest" class="num">@UiFormat.Percent(r.Stats.Lowest)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

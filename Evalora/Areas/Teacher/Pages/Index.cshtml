@@ -27,6 +27,18 @@
     <mascot pose="welcome" size="lg" eager="true" />
 </section>
 
+@if (Model.ActiveClassCount == 0)
+{
+    <div class="ev-alert ev-alert-warning" role="status">
+        <icon name="users" />
+        <div class="ev-alert-body">
+            <span class="ev-alert-title">Create a class before sharing a link</span>
+            <span>Students enter a class code when they start an assessment, so they can't begin until you have an active class.</span>
+            <span><a class="ev-btn ev-btn-secondary ev-btn-sm" asp-page="/Classes/Index"><icon name="plus" class="sm" /> Create a class</a></span>
+        </div>
+    </div>
+}
+
 <section aria-labelledby="t-stats" data-tour="teacher-stats"><h2 id="t-stats" class="sr-only">Summary</h2>
     <dl class="ev-scoreboard">
         <div class="ev-score"><dt>My assessments</dt><dd><span class="n">@Model.MyAssessments.Count</span><span class="sub">@openLinks open @(openLinks == 1 ? "link" : "links")</span></dd></div>

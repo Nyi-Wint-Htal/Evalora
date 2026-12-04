@@ -1,0 +1,84 @@
+@page "/Teacher/Classes/{id:int}"
+@model Evalora.Areas.Teacher.Pages.Classes.DetailsModel
+@using Evalora.Services
+@{
+    ViewData["Title"] = "Class · " + Model.Class.Name;
+    ViewData["Crumbs"] = new List<Crumb> { new("Workspace", Url.Page("/Index")), new("Classes", Url.Page("/Classes/Index")), new(Model.Class.Name) };
+    IReadOnlyList<decimal> percentages = Model.Rows.Select(r => r.Percentage).ToList();
+    var s = Model.Stats;
+    const string kCsv = "Csv";
+}
+
+<header class="ev-page-head">
+    <div>
+        <p class="ev-eyebrow"><icon name="users" class="sm" /> Class</p>
+        <h1>@Model.Class.Name</h1>
+        <p class="ev-page-sub">
+            @(Model.Class.Level?.Name ?? "Any level") · Code <span class="ev-code">@StudentClassService.Format(Model.Class.Code)</span>
+            @if (!Model.Class.IsActive) { <span class="ev-badge ev-badge-neutral"><icon name="ban" /> Deactivated</span> }
+        </p>
+    </div>
+    <div class="ev-cluster">
+        <a class="ev-btn ev-btn-secondary" asp-page="/Classes/Index" asp-fragment="class-@Model.Class.Id"><icon name="settings" class="sm" /> Manage class</a>
+        @if (Model.Rows.Count > 0)
+        {
+            <a class="ev-btn ev-btn-primary" asp-page-handler="@kCsv" asp-route-id="@Model.Class.Id" download><icon name="download" class="sm" /> Download CSV</a>
+        }
+    </div>
+</header>
+
+<div class="ev-grid ev-grid-4">
+    <div class="ev-card ev-stat"><div class="ev-stat-top"><span class="ev-stat-label">Submissions</span><span class="ev-stat-icon"><icon name="send" /></span></div>
+        <span class="ev-stat-value">@s.Count</span><span class="ev-stat-foot">Across @Model.ByAssessment.Count @(Model.ByAssessment.Count == 1 ? "assessment" : "assessments")</span></div>
+    <div class="ev-card ev-stat"><div class="ev-stat-top"><span class="ev-stat-label">Average</span><span class="ev-stat-icon tone-info"><icon name="percent" /></span></div>
+        <span class="ev-stat-value @(s.Average is null ? "is-empty" : "")">@UiFormat.Percent(s.Average)</span><span class="ev-stat-foot">@(s.Count == 0 ? "No submissions yet" : "All assessments")</span></div>
+    <div class="ev-card ev-stat"><div class="ev-stat-top"><span class="ev-stat-label">Median</span><span class="ev-stat-icon tone-warning"><icon name="target" /></span></div>
+        <span class="ev-stat-value @(s.Median is null ? "is-empty" : "")">@UiFormat.Percent(s.Median)</span><span class="ev-stat-foot">Middle score</span></div>
+    <div class="ev-card ev-stat"><div class="ev-stat-top"><span class="ev-stat-label">Highest</span><span class="ev-stat-icon tone-success"><icon name="trending-up" /></span></div>
+        <span class="ev-stat-value @(s.Highest is null ? "is-empty" : "")">@UiFormat.Percent(s.Highest)</span><span class="ev-stat-foot">Lowest @UiFormat.Percent(s.Lowest)</span></div>
+</div>
+
+@if (Model.Rows.Count == 0)
+{
+    <section class="ev-card">
+        <div class="ev-empty"><mascot pose="waiting" size="md" /><h2 class="h3">No submissions yet</h2>
+            <p>Give students the class code <span class="ev-code">@StudentClassService.Format(Model.Class.Code)</span> with your assessment link. Their submissions appear here.</p></div>
+    </section>
+}
+else
+{
+    <div class="ev-grid ev-grid-main">
+        <div class="ev-stack">
+            <section class="ev-card" aria-labelledby="by-assessment">
+                <div class="ev-card-head"><h2 id="by-assessment">By assessment</h2></div>
+                <partial name="_ClassStatsTable" model="@(new ClassStatsTable("Results of this class by assessment", "Assessment",
+                    Model.ByAssessment.Select(a => new ClassStatsTable.Line(a.Title, a.Stats, Url.Page("/Results", new { id = a.LinkId, @class = Model.Class.Id.ToString() }))).ToList()))" />
+            </section>
+            <section class="ev-card" aria-labelledby="subs">
+                <div class="ev-card-head"><h2 id="subs">Submissions</h2></div>
+                <div class="ev-table-wrap" role="region" aria-labelledby="subs" tabindex="0">
+                    <table class="ev-table ev-table-stack">
+                        <thead><tr><th scope="col">Student</th><th scope="col">Assessment</th><th scope="col" class="num">Score</th><th scope="col" class="num">Percent</th><th scope="col">Submitted</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+                        <tbody>
+                            @foreach (var r in Model.Rows.OrderByDescending(r => r.SubmittedAt))
+                            {
+                                <tr>
+                                    <td><div class="ev-cell-title">@r.StudentName</div><div class="ev-cell-sub">@r.StudentEmail</div></td>
+                                    <td data-label="Assessment">@r.Assessment</td>
+                                    <td data-label="Score" class="num ev-nowrap">@UiFormat.Marks(r.Score) / @UiFormat.Marks(r.MaxScore)</td>
+                                    <td data-label="Percent" class="num"><strong>@r.Percentage.ToString("0.#")%</strong></td>
+                                    <td data-label="Submitted" class="ev-nowrap">@UiFormat.DateTime(r.SubmittedAt)</td>
+                                    <td class="ev-actions-cell"><a class="ev-btn ev-btn-secondary ev-btn-sm" asp-page="/AttemptReview" asp-route-attemptId="@r.AttemptId">Review<span class="sr-only"> @r.StudentName</span></a></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+        <section class="ev-card" aria-labelledby="dist">
+            <div class="ev-card-head"><h2 id="dist">Score distribution</h2></div>
+            <div class="ev-card-body"><partial name="_ScoreBands" model="percentages" /></div>
+        </section>
+    </div>
+}

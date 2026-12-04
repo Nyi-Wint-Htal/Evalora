@@ -26,6 +26,9 @@ public class IndexModel : PageModel
 
     public string TeacherName { get; private set; } = string.Empty;
 
+    /// <summary>Active classes: students need one of their codes to start an assessment.</summary>
+    public int ActiveClassCount { get; private set; }
+
     // Per-link statistics, keyed by TeacherAssessment.Id. Built from one
     // grouped query over TestAttempts restricted to this teacher's links.
     public IReadOnlyDictionary<int, LinkStats> Stats { get; private set; } =
@@ -48,6 +51,8 @@ public class IndexModel : PageModel
         {
             return;
         }
+
+        ActiveClassCount = await _context.StudentClasses.CountAsync(c => c.TeacherId == teacherId && c.IsActive);
 
         // Official assessments that are published and not yet selected
         // by this teacher.
