@@ -1,0 +1,62 @@
+@page
+@model SessionsModel
+@inject Evalora.Services.Teaching.SchoolClock Clock
+@{
+    ViewData["Title"] = "Sessions · Account settings";
+    ViewData["Section"] = "Sessions";
+    ViewData["StatusMessage"] = Model.StatusMessage;
+    ViewData["StatusKind"] = Model.StatusKind;
+    var others = Model.Active.Count(s => s.Id != Model.CurrentId);
+    string Ago(DateTime utc)
+    {
+        var d = DateTime.UtcNow - utc;
+        return d.TotalMinutes < 5 ? "Active now" : d.TotalHours < 1 ? $"{(int)d.TotalMinutes} min ago" : d.TotalDays < 1 ? $"{(int)d.TotalHours} h ago" : $"{(int)d.TotalDays} d ago";
+    }
+}
+
+<section class="ev-card" aria-labelledby="sess-title">
+    <div class="ev-card-head">
+        <div class="ev-stack-xs">
+            <h2 id="sess-title"><icon name="monitor-smartphone" /> Where you're signed in</h2>
+            <p class="ev-hint">Each browser you sign in on. Names come from the browser's own description and may not be exact. Activity updates every few minutes.</p>
+        </div>
+        @if (others > 0)
+        {
+            <form method="post" asp-page-handler="RevokeOthers" data-confirm="Every other browser will need to sign in again. This browser stays signed in." data-confirm-title="Sign out of all other sessions?" data-confirm-action="Sign out others" data-confirm-tone="danger">
+                <button type="submit" class="ev-btn ev-btn-danger-ghost ev-btn-sm"><icon name="log-out" class="sm" /> Sign out all others</button>
+            </form>
+        }
+    </div>
+    <ul class="ev-list ev-session-list">
+        @foreach (var s in Model.Active)
+        {
+            var current = s.Id == Model.CurrentId;
+            var ua = Evalora.Services.Accounts.SessionService.Describe(s.UserAgent);
+            <li class="ev-list-item">
+                <span class="ev-li-icon" aria-hidden="true"><icon name="@(ua.Contains("iPhone") || ua.Contains("Android") ? "smartphone" : "monitor")" /></span>
+                <div class="ev-li-main">
+                    <span class="ev-li-title">@ua @if (current) { <span class="ev-badge ev-badge-success">This browser</span> }</span>
+                    <span class="ev-li-sub">
+                        Signed in <time datetime="@s.CreatedAt.ToString("o")">@Clock.Local(s.CreatedAt).ToString("d MMM yyyy, HH:mm") (@Clock.OffsetLabel)</time>
+                        · @Ago(s.LastSeenAt) · Network @Evalora.Services.Accounts.SessionService.MaskIp(s.IpAddress)
+                        @(s.IsPersistent ? " · Kept signed in" : "")
+                    </span>
+                </div>
+                <div class="ev-li-end">
+                    @if (current)
+                    {
+                        <form method="post" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="/">
+                            <button type="submit" class="ev-btn ev-btn-ghost ev-btn-sm"><icon name="log-out" class="sm" /> Sign out here</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <form method="post" asp-page-handler="Revoke" asp-route-id="@s.Id">
+                            <button type="submit" class="ev-btn ev-btn-secondary ev-btn-sm" aria-label="Sign out @ua, signed in @Clock.Local(s.CreatedAt).ToString("d MMM HH:mm")"><icon name="log-out" class="sm" /> Sign out</button>
+                        </form>
+                    }
+                </div>
+            </li>
+        }
+    </ul>
+</section>

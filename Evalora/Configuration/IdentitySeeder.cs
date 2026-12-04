@@ -50,6 +50,7 @@ public static class IdentitySeeder
             logger.LogInformation(
                 "InitialAdmin is not configured; skipping Admin bootstrap.");
             await EnsureSuperAdminAsync(userManager, configuration, logger);
+            await AssignUsernamesAsync(userManager, logger);
             return;
         }
 
@@ -112,6 +113,32 @@ public static class IdentitySeeder
         }
     
         await EnsureSuperAdminAsync(userManager, configuration, logger);
+        await AssignUsernamesAsync(userManager, logger);
+    }
+
+    /// <summary>
+    /// Accounts created before V4 used their email address as the username.
+    /// Give each a separate username based on the display name. Sign-in by
+    /// email keeps working, and the security stamp is left alone so nobody is
+    /// signed out. Runs only for usernames that still equal the email.
+    /// </summary>
+    private static async Task AssignUsernamesAsync(UserManager<ApplicationUser> userManager, ILogger logger)
+    {
+        var legacy = userManager.Users
+            .Where(u => u.NormalizedUserName != null && u.NormalizedUserName == u.NormalizedEmail)
+            .ToList();
+        var changed = 0;
+        foreach (var user in legacy)
+        {
+            var seed = string.IsNullOrWhiteSpace(user.FullName) ? user.Email! : user.FullName;
+            var username = await Evalora.Services.Accounts.UsernameRules.SuggestAsync(userManager, seed);
+            user.UserName = username;
+            user.NormalizedUserName = userManager.NormalizeName(username);
+            var result = await userManager.UpdateAsync(user);
+            if (result.Succeeded) changed++;
+            else logger.LogWarning("Could not assign a username to account {UserId}.", user.Id);
+        }
+        if (changed > 0) logger.LogInformation("Assigned usernames to {Count} accounts that used their email as username.", changed);
     }
 
     /// <summary>

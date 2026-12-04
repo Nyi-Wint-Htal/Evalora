@@ -59,6 +59,7 @@ builder.Services.AddSingleton<IAppEmailSender, SmtpEmailSender>();
 builder.Services.AddScoped<SessionService>();
 builder.Services.AddScoped<ActivityLog>();
 builder.Services.AddScoped<AccountEmails>();
+builder.Services.AddScoped<Evalora.Services.Teaching.SchoolClock>();
 
 // ---------------------------------------------------------------------
 // Data Protection: keys persisted in PostgreSQL so authentication and

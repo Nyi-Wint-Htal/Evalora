@@ -36,19 +36,37 @@
         if ((store.get("evalora-theme") || "system") === "system") applyTheme("system");
     });
 
+    // Signed-in staff: the theme is also saved to the account, so it follows
+    // them to other devices. Failure is harmless (the browser keeps it).
+    const themeSaveUrl = $('meta[name="ev-theme-save"]')?.content;
+    const csrf = $('meta[name="ev-csrf"]')?.content;
+    function saveTheme(pref) {
+        store.set("evalora-theme", pref);
+        applyTheme(pref);
+        if (!themeSaveUrl || !csrf) return;
+        fetch(themeSaveUrl, {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "RequestVerificationToken": csrf, "Content-Type": "application/x-www-form-urlencoded" },
+            body: "theme=" + encodeURIComponent(pref)
+        }).catch(() => { /* offline: kept locally */ });
+    }
+
     document.addEventListener("click", e => {
         const choice = e.target.closest("[data-theme-choice]");
         if (choice) {
-            store.set("evalora-theme", choice.dataset.themeChoice);
-            applyTheme(choice.dataset.themeChoice);
+            saveTheme(choice.dataset.themeChoice);
             return;
         }
         const toggle = e.target.closest("[data-theme-toggle]");
         if (toggle) {
-            const next = root.dataset.theme === "dark" ? "light" : "dark";
-            store.set("evalora-theme", next);
-            applyTheme(next);
+            saveTheme(root.dataset.theme === "dark" ? "light" : "dark");
         }
+    });
+    // Preferences page: preview the theme as soon as a radio is chosen.
+    document.addEventListener("change", e => {
+        const radio = e.target.closest("[data-theme-radio]");
+        if (radio && radio.checked) { store.set("evalora-theme", radio.value); applyTheme(radio.value); }
     });
 
     // ------------------------------------------------------------------
@@ -437,4 +455,105 @@
     if ($$("[data-valmsg-for]").length) {
         new MutationObserver(syncFieldErrors).observe(document.body, { subtree: true, childList: true, characterData: true });
     }
+
+    // ------------------------------------------------------------------
+    // Single-use links keep their token in the URL fragment (never sent to
+    // the server or logged). Copy it into the form, then remove it from the
+    // address bar and history.
+    // ------------------------------------------------------------------
+    $$("[data-fragment-form]").forEach(form => {
+        const params = new URLSearchParams(location.hash.replace(/^#/, ""));
+        $$("[data-fragment-key]", form).forEach(input => {
+            const value = params.get(input.dataset.fragmentKey);
+            if (value) input.value = value;
+        });
+        $$("[data-fragment-show]", form).forEach(el => {
+            const value = params.get(el.dataset.fragmentShow);
+            if (value) { el.textContent = value; el.hidden = false; }
+        });
+        if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+        if ($$("[data-fragment-key]", form).some(input => !input.value)) {
+            form.hidden = true;
+            const missing = form.parentElement.querySelector("[data-fragment-missing]");
+            if (missing) missing.hidden = false;
+        }
+    });
+
+    // ------------------------------------------------------------------
+    // Username availability while typing: <input data-username-check="url">
+    // ------------------------------------------------------------------
+    $$("[data-username-check]").forEach(input => {
+        const status = document.getElementById((input.getAttribute("aria-describedby") || "").split(/\s+/).find(id => id.endsWith("-status")) || "");
+        if (!status) return;
+        const initial = input.value;
+        let timer = 0, seq = 0;
+        input.addEventListener("input", () => {
+            clearTimeout(timer);
+            status.textContent = "";
+            status.dataset.state = "";
+            const value = input.value.trim();
+            if (!value || value === initial) return;
+            timer = setTimeout(async () => {
+                const mine = ++seq;
+                status.dataset.state = "checking";
+                status.textContent = "Checking…";
+                try {
+                    const url = new URL(input.dataset.usernameCheck, location.href);
+                    url.searchParams.set("value", value);
+                    const res = await fetch(url, { credentials: "same-origin", headers: { "Accept": "application/json" } });
+                    if (mine !== seq) return;
+                    if (!res.ok) { status.textContent = ""; status.dataset.state = ""; return; }
+                    const data = await res.json();
+                    status.dataset.state = data.available ? "ok" : "bad";
+                    status.textContent = data.message;
+                } catch (_) {
+                    if (mine === seq) { status.textContent = ""; status.dataset.state = ""; }
+                }
+            }, 400);
+        });
+    });
+
+    // ------------------------------------------------------------------
+    // New-password checklist: <input data-password-meter="#rules-id">
+    // The server enforces the same rules; this only gives early feedback.
+    // ------------------------------------------------------------------
+    $$("[data-password-meter]").forEach(input => {
+        const box = $(input.dataset.passwordMeter);
+        if (!box) return;
+        const meter = $("[data-meter]", box);
+        const fill = $(".ev-pw-meter-fill", box);
+        const label = $("[data-meter-label]", box);
+        const rules = {
+            length: v => v.length >= 8,
+            upper: v => /[A-Z]/.test(v),
+            lower: v => /[a-z]/.test(v),
+            digit: v => /[0-9]/.test(v)
+        };
+        const update = () => {
+            const v = input.value;
+            let met = 0;
+            $$("[data-rule]", box).forEach(li => {
+                const ok = rules[li.dataset.rule]?.(v) ?? false;
+                li.dataset.met = String(ok);
+                if (ok) met++;
+            });
+            if (!meter) return;
+            meter.hidden = v.length === 0;
+            // Strength: the four rules, plus length and character variety beyond them.
+            let score = met;
+            if (met === 4 && v.length >= 12) score++;
+            if (met === 4 && /[^A-Za-z0-9]/.test(v)) score++;
+            const levels = ["Too weak", "Too weak", "Weak", "Weak", "Fair", "Good", "Strong"];
+            const pct = Math.round(score / 6 * 100);
+            fill.style.width = pct + "%";
+            meter.dataset.level = score >= 5 ? "strong" : score === 4 ? "fair" : "weak";
+            label.textContent = "Strength: " + levels[score] + (met < 4 ? " (requirements not met yet)" : "");
+        };
+        input.addEventListener("input", update);
+        update();
+    });
+
+    // Bring a settings status message into view and focus after a save.
+    const status = $("[data-autofocus-status]");
+    if (status) status.focus({ preventScroll: false });
 })();

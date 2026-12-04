@@ -1,0 +1,69 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Profile · Account settings";
+    ViewData["Section"] = "Profile";
+    ViewData["StatusMessage"] = Model.StatusMessage;
+    ViewData["StatusKind"] = Model.StatusKind;
+    var u = Model.CurrentUser;
+}
+
+<form method="post" class="ev-card ev-form-card" novalidate aria-labelledby="profile-title">
+    <div class="ev-card-head">
+        <div class="ev-stack-xs">
+            <h2 id="profile-title"><icon name="user-round" /> Profile</h2>
+            <p class="ev-hint">How you appear in Evalora and the name you can sign in with.</p>
+        </div>
+    </div>
+    <div class="ev-card-body ev-stack-lg">
+        <div asp-validation-summary="ModelOnly" class="ev-validation-summary" role="alert"></div>
+        <div class="ev-form-grid">
+            <div class="ev-field">
+                <label asp-for="Input.DisplayName" class="ev-label">Display name</label>
+                <input asp-for="Input.DisplayName" class="ev-input" maxlength="100" autocomplete="name" aria-describedby="dn-hint" />
+                <span class="ev-hint" id="dn-hint">Shown in the top bar, on assessments and in reports.</span>
+                <span asp-validation-for="Input.DisplayName" class="field-validation-error"></span>
+            </div>
+            <div class="ev-field">
+                <label asp-for="Input.Username" class="ev-label">Username</label>
+                <div class="ev-input-group ev-input-prefix">
+                    <span aria-hidden="true">@@</span>
+                    <input asp-for="Input.Username" class="ev-input" maxlength="64" autocomplete="username" autocapitalize="none" spellcheck="false"
+                           aria-describedby="un-hint un-status" data-username-check="@Url.Page("./Index", "CheckUsername")" />
+                </div>
+                <span class="ev-hint" id="un-hint">@UsernameRules.Hint You can sign in with your username or your email.</span>
+                <span class="ev-live-check" id="un-status" role="status" aria-live="polite"></span>
+                <span asp-validation-for="Input.Username" class="field-validation-error"></span>
+            </div>
+            <div class="ev-field">
+                <label asp-for="Input.Phone" class="ev-label">Phone <span class="ev-optional">(optional)</span></label>
+                <input asp-for="Input.Phone" class="ev-input" type="tel" maxlength="24" autocomplete="tel" inputmode="tel" aria-describedby="ph-hint" />
+                <span class="ev-hint" id="ph-hint">Only administrators can see it. It isn't used for sign-in or messages.</span>
+                <span asp-validation-for="Input.Phone" class="field-validation-error"></span>
+            </div>
+            <div class="ev-field">
+                <span class="ev-label" id="em-label">Email</span>
+                <div class="ev-readonly" aria-labelledby="em-label">
+                    <span class="ev-truncate">@u.Email</span>
+                    @if (u.EmailConfirmed)
+                    {
+                        <span class="ev-badge ev-badge-success"><icon name="badge-check" /> Verified</span>
+                    }
+                    else
+                    {
+                        <span class="ev-badge ev-badge-warning"><icon name="circle-alert" /> Not verified</span>
+                    }
+                </div>
+                <a class="ev-hint ev-link" asp-page="./Email">Change or verify your email</a>
+            </div>
+        </div>
+    </div>
+    <div class="ev-card-foot">
+        <span class="ev-hint">Your display name, username and email are separate. Changing them doesn't affect your assessments or results.</span>
+        <button type="submit" class="ev-btn ev-btn-primary"><icon name="check" class="sm" /> Save profile</button>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

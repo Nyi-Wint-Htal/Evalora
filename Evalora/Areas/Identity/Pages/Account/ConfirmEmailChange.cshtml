@@ -1,0 +1,48 @@
+@page
+@model ConfirmEmailChangeModel
+@{
+    ViewData["Title"] = "Confirm email";
+    ViewData["Bootstrap"] = false;
+    Layout = "/Pages/Shared/_AuthLayout.cshtml";
+}
+
+@if (Model.Outcome == "ok")
+{
+    <div class="ev-stack-sm" role="status">
+        <h1>Email confirmed</h1>
+        <p class="ev-muted">Your Evalora email is now <b>@Model.NewEmail</b>. Other signed-in browsers were signed out.</p>
+    </div>
+    <a class="ev-btn ev-btn-primary ev-btn-lg ev-btn-block" href="@(Model.SignedIn ? Url.Page("/Account/Manage/Email", new { area = "Identity" }) : Url.Page("/Account/Login", new { area = "Identity" }))">
+        @(Model.SignedIn ? "Back to Account settings" : "Sign in")
+    </a>
+}
+else if (Model.Outcome is "invalid" or "taken")
+{
+    <div class="ev-stack-sm" role="alert">
+        <h1>This link didn't work</h1>
+        <p class="ev-muted">
+            @(Model.Outcome == "taken"
+                ? "That email address is now used by another account, so it can't be added to yours."
+                : "It may have expired, been used already, or been replaced by a newer link. Your email address hasn't changed.")
+        </p>
+    </div>
+    <a class="ev-btn ev-btn-secondary ev-btn-block" asp-page="/Account/Manage/Email">Request a new link in Account settings</a>
+}
+else
+{
+    <div class="ev-stack-sm">
+        <h1>Confirm your new email</h1>
+        <p class="ev-muted">Select the button to finish changing the email for your Evalora account.</p>
+    </div>
+    <form method="post" class="ev-form" data-fragment-form>
+        <input type="hidden" name="uid" data-fragment-key="uid" />
+        <input type="hidden" name="email" data-fragment-key="email" />
+        <input type="hidden" name="token" data-fragment-key="token" />
+        <p class="ev-readonly" data-fragment-show="email" hidden></p>
+        <button type="submit" class="ev-btn ev-btn-primary ev-btn-lg ev-btn-block"><icon name="check" class="sm" /> Confirm email</button>
+    </form>
+    <div class="ev-alert ev-alert-error" data-fragment-missing hidden role="alert">
+        <icon name="circle-alert" /><div class="ev-alert-body">This link is incomplete. Open it again from the email, or copy the whole link into the address bar.</div>
+    </div>
+    <noscript><p class="ev-alert ev-alert-warning">Turn on JavaScript to confirm your email. The confirmation code is kept in the link and never sent to the server until you confirm.</p></noscript>
+}

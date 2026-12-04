@@ -1,0 +1,74 @@
+@page
+@model NotificationsModel
+@{
+    ViewData["Title"] = "Notifications · Account settings";
+    ViewData["Section"] = "Notifications";
+    ViewData["StatusMessage"] = Model.StatusMessage;
+    ViewData["StatusKind"] = Model.StatusKind;
+    var off = !Model.CanSend;
+}
+
+<form method="post" class="ev-card ev-form-card" aria-labelledby="notif-title">
+    <div class="ev-card-head">
+        <div class="ev-stack-xs">
+            <h2 id="notif-title"><icon name="bell" /> Email notifications</h2>
+            <p class="ev-hint">Evalora notifies you by email only. There are no in-app or push notifications.</p>
+        </div>
+    </div>
+    <div class="ev-card-body ev-stack-lg">
+        @if (off)
+        {
+            <div class="ev-alert ev-alert-warning" role="note">
+                <icon name="triangle-alert" />
+                <div class="ev-alert-body">
+                    <span class="ev-alert-title">Email delivery isn't set up</span>
+                    <span>No notification emails are sent right now. These settings will take effect once an administrator configures email.</span>
+                </div>
+            </div>
+        }
+        <ul class="ev-pref-list">
+            <li>
+                <div>
+                    <b id="n-account">Account and security</b>
+                    <p class="ev-hint">When your password, email address or username changes.</p>
+                </div>
+                <label class="ev-switch">
+                    <input type="checkbox" name="AccountEmails" value="true" checked="@Model.AccountEmails" disabled="@off" aria-labelledby="n-account" />
+                    <span class="track" aria-hidden="true"></span>
+                </label>
+            </li>
+            <li>
+                <div>
+                    <b id="n-assess">Assessments</b>
+                    <p class="ev-hint">
+                        @(Model.IsTeacher ? "When an administrator publishes a new assessment you can add to your workspace."
+                                          : "Sent to teachers when an assessment is published. Administrators don't receive these.")
+                    </p>
+                </div>
+                @if (Model.IsTeacher)
+                {
+                    <label class="ev-switch">
+                        <input type="checkbox" name="AssessmentEmails" value="true" checked="@Model.AssessmentEmails" disabled="@off" aria-labelledby="n-assess" />
+                        <span class="track" aria-hidden="true"></span>
+                    </label>
+                }
+                else
+                {
+                    <span class="ev-badge ev-badge-neutral">Teachers only</span>
+                }
+            </li>
+            <li>
+                <div>
+                    <b>Announcements</b>
+                    <p class="ev-hint">Evalora doesn't have announcements yet, so there's nothing to send.</p>
+                </div>
+                <span class="ev-badge ev-badge-neutral">Not available</span>
+            </li>
+        </ul>
+        <p class="ev-hint">Password reset links and email confirmations are always sent, whatever you choose here.</p>
+    </div>
+    <div class="ev-card-foot">
+        <span></span>
+        <button type="submit" class="ev-btn ev-btn-primary" disabled="@off"><icon name="check" class="sm" /> Save notifications</button>
+    </div>
+</form>
