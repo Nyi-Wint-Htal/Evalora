@@ -1,0 +1,98 @@
+@page
+@model Evalora.Areas.Admin.Pages.Teaching.WeeklyClassModel
+@using Evalora.Areas.Admin.Pages.Teaching
+@{
+    var editing = Model.Existing is not null;
+    ViewData["Title"] = editing ? "Change weekly class" : "Add weekly class";
+    ViewData["Crumbs"] = new List<Crumb> { new("Teaching schedule", Url.Page("/Teaching/Schedule")), new(editing ? "Change weekly class" : "Add weekly class") };
+}
+
+<div class="ev-studio is-mint ev-stack-lg">
+<header class="ev-studio-head">
+    <div>
+        <p class="ev-studio-kicker"><span class="ev-studio-tile" aria-hidden="true"><icon name="repeat" /></span><span class="ev-kicker">Teaching management</span></p>
+        <h1>@(editing ? "Change" : "Add") a <em>weekly class</em></h1>
+        <p class="ev-page-sub">
+            @if (editing && Model.HasStarted)
+            {
+                <text>Choose when the change starts. Classes before then keep their current details and recorded attendance@(Model.RecordedClasses > 0 ? $" ({Model.RecordedClasses} recorded so far)" : "").</text>
+            }
+            else
+            {
+                <text>The class repeats every week on the chosen day, from the first date until the last date (or until you end it).</text>
+            }
+        </p>
+    </div>
+</header>
+
+<form method="post" class="ev-card ev-form-card" novalidate aria-labelledby="form-title">
+    <div class="ev-card-head"><h2 id="form-title"><icon name="calendar-clock" /> Class details</h2></div>
+    <div class="ev-card-body ev-stack-lg">
+        <div asp-validation-summary="ModelOnly" class="ev-validation-summary" role="alert"></div>
+        <div class="ev-form-grid">
+            <div class="ev-field">
+                <label asp-for="Input.TeacherId" class="ev-label">Teacher</label>
+                <select asp-for="Input.TeacherId" class="ev-select">
+                    <option value="">Choose a teacher…</option>
+                    @foreach (var t in Model.Teachers)
+                    {
+                        <option value="@t.Id" selected="@(t.Id == Model.Input.TeacherId)">@t.FullName@(t.IsActive ? "" : " (deactivated)")</option>
+                    }
+                </select>
+                <span asp-validation-for="Input.TeacherId" class="field-validation-error"></span>
+            </div>
+            <div class="ev-field">
+                <label asp-for="Input.Day" class="ev-label">Day</label>
+                <select asp-for="Input.Day" class="ev-select">
+                    <option value="">Choose a day…</option>
+                    @foreach (var d in TeachingPageModel.Week)
+                    {
+                        <option value="@d" selected="@(d == Model.Input.Day)">@d</option>
+                    }
+                </select>
+                <span asp-validation-for="Input.Day" class="field-validation-error"></span>
+            </div>
+            <div class="ev-field">
+                <label asp-for="Input.Start" class="ev-label">Starts at</label>
+                <input asp-for="Input.Start" type="time" class="ev-input" asp-format="{0:HH:mm}" />
+                <span asp-validation-for="Input.Start" class="field-validation-error"></span>
+            </div>
+            <div class="ev-field">
+                <label asp-for="Input.End" class="ev-label">Ends at</label>
+                <input asp-for="Input.End" type="time" class="ev-input" asp-format="{0:HH:mm}" />
+                <span asp-validation-for="Input.End" class="field-validation-error"></span>
+            </div>
+            <div class="ev-field span-2">
+                <label asp-for="Input.Label" class="ev-label">Class name <span class="ev-optional">(optional)</span></label>
+                <input asp-for="Input.Label" class="ev-input" maxlength="100" placeholder="e.g. Grade 8 Mathematics" />
+                <span asp-validation-for="Input.Label" class="field-validation-error"></span>
+            </div>
+            <div class="ev-field span-2">
+                <label asp-for="Input.Notes" class="ev-label">Notes <span class="ev-optional">(optional)</span></label>
+                <textarea asp-for="Input.Notes" class="ev-textarea" rows="2" maxlength="500" placeholder="Room, group or anything else admins should know"></textarea>
+                <span asp-validation-for="Input.Notes" class="field-validation-error"></span>
+            </div>
+            <div class="ev-field">
+                <label asp-for="Input.From" class="ev-label">@(editing && Model.HasStarted ? "Change starts on" : "First date")</label>
+                <input asp-for="Input.From" type="date" class="ev-input" asp-format="{0:yyyy-MM-dd}" min="@(editing && Model.HasStarted ? TeachingPageModel.Iso(Model.Clock.Today) : null)" aria-describedby="from-hint" />
+                <span class="ev-hint" id="from-hint">@(editing && Model.HasStarted ? "Today or later." : "It can be in the past to record attendance for earlier weeks.")</span>
+                <span asp-validation-for="Input.From" class="field-validation-error"></span>
+            </div>
+            <div class="ev-field">
+                <label asp-for="Input.To" class="ev-label">Last date <span class="ev-optional">(optional)</span></label>
+                <input asp-for="Input.To" type="date" class="ev-input" asp-format="{0:yyyy-MM-dd}" aria-describedby="to-hint" />
+                <span class="ev-hint" id="to-hint">Leave empty to keep it running, for example until the end of term.</span>
+                <span asp-validation-for="Input.To" class="field-validation-error"></span>
+            </div>
+        </div>
+    </div>
+    <div class="ev-card-foot">
+        <a class="ev-btn ev-btn-ghost" asp-page="/Teaching/Schedule">Cancel</a>
+        <button type="submit" class="ev-btn ev-btn-primary"><icon name="check" class="sm" /> @(editing ? "Save changes" : "Add weekly class")</button>
+    </div>
+</form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -574,4 +574,20 @@
         form.addEventListener("change", e => { if (e.target.matches("[data-mode-radio]")) sync(); });
         sync();
     });
+
+    // Filters that apply as soon as they change: <select data-autosubmit>,
+    // <input type="date|month" data-autosubmit>. Dates wait briefly so typing
+    // a date segment by segment doesn't reload the page part-way through.
+    $$("[data-autosubmit]").forEach(el => {
+        let timer;
+        el.addEventListener("change", () => {
+            const form = el.form;
+            if (!form) return;
+            clearTimeout(timer);
+            if (el.tagName === "SELECT") { form.requestSubmit(); return; }
+            const year = parseInt((el.value || "").slice(0, 4), 10);
+            if (!el.value || !(year >= 2000 && year <= 2200)) return;
+            timer = setTimeout(() => form.requestSubmit(), 700);
+        });
+    });
 })();

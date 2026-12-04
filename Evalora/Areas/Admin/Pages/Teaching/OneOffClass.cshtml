@@ -1,0 +1,67 @@
+@page
+@model Evalora.Areas.Admin.Pages.Teaching.OneOffClassModel
+@{
+    ViewData["Title"] = "Add one-off class";
+    ViewData["Crumbs"] = new List<Crumb> { new("Teaching schedule", Url.Page("/Teaching/Schedule")), new("Add one-off class") };
+}
+
+<div class="ev-studio is-mint ev-stack-lg">
+<header class="ev-studio-head">
+    <div>
+        <p class="ev-studio-kicker"><span class="ev-studio-tile" aria-hidden="true"><icon name="calendar-plus" /></span><span class="ev-kicker">Teaching management</span></p>
+        <h1>Add a <em>one-off class</em></h1>
+        <p class="ev-page-sub">An extra lesson on a single date. To move an existing class, use Reschedule in Daily attendance instead, so the two stay linked.</p>
+    </div>
+</header>
+
+<form method="post" class="ev-card ev-form-card" novalidate aria-labelledby="form-title">
+    <div class="ev-card-head"><h2 id="form-title"><icon name="calendar-clock" /> Class details</h2></div>
+    <div class="ev-card-body ev-stack-lg">
+        <div asp-validation-summary="ModelOnly" class="ev-validation-summary" role="alert"></div>
+        <div class="ev-form-grid">
+            <div class="ev-field">
+                <label asp-for="Input.TeacherId" class="ev-label">Teacher</label>
+                <select asp-for="Input.TeacherId" class="ev-select">
+                    <option value="">Choose a teacher…</option>
+                    @foreach (var t in Model.Teachers)
+                    {
+                        <option value="@t.Id" selected="@(t.Id == Model.Input.TeacherId)">@t.FullName</option>
+                    }
+                </select>
+                <span asp-validation-for="Input.TeacherId" class="field-validation-error"></span>
+            </div>
+            <div class="ev-field">
+                <label asp-for="Input.Date" class="ev-label">Date</label>
+                <input asp-for="Input.Date" type="date" class="ev-input" asp-format="{0:yyyy-MM-dd}" />
+                <span asp-validation-for="Input.Date" class="field-validation-error"></span>
+            </div>
+            <div class="ev-field">
+                <label asp-for="Input.Start" class="ev-label">Starts at</label>
+                <input asp-for="Input.Start" type="time" class="ev-input" asp-format="{0:HH:mm}" />
+                <span asp-validation-for="Input.Start" class="field-validation-error"></span>
+            </div>
+            <div class="ev-field">
+                <label asp-for="Input.End" class="ev-label">Ends at</label>
+                <input asp-for="Input.End" type="time" class="ev-input" asp-format="{0:HH:mm}" />
+                <span asp-validation-for="Input.End" class="field-validation-error"></span>
+            </div>
+            <div class="ev-field span-2">
+                <label asp-for="Input.Label" class="ev-label">Class name <span class="ev-optional">(optional)</span></label>
+                <input asp-for="Input.Label" class="ev-input" maxlength="100" placeholder="e.g. Exam revision" />
+            </div>
+            <div class="ev-field span-2">
+                <label asp-for="Input.Notes" class="ev-label">Notes <span class="ev-optional">(optional)</span></label>
+                <textarea asp-for="Input.Notes" class="ev-textarea" rows="2" maxlength="500"></textarea>
+            </div>
+        </div>
+    </div>
+    <div class="ev-card-foot">
+        <a class="ev-btn ev-btn-ghost" asp-page="/Teaching/Schedule">Cancel</a>
+        <button type="submit" class="ev-btn ev-btn-primary"><icon name="check" class="sm" /> Add class</button>
+    </div>
+</form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

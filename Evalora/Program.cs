@@ -61,6 +61,8 @@ builder.Services.AddScoped<ActivityLog>();
 builder.Services.AddScoped<AccountEmails>();
 builder.Services.AddScoped<StaffAccounts>();
 builder.Services.AddScoped<Evalora.Services.Teaching.SchoolClock>();
+builder.Services.AddScoped<Evalora.Services.Teaching.ClassSessionService>();
+builder.Services.AddScoped<Evalora.Services.Teaching.AttendanceReportService>();
 
 // ---------------------------------------------------------------------
 // Data Protection: keys persisted in PostgreSQL so authentication and

@@ -1,0 +1,222 @@
+@page
+@model Evalora.Areas.Admin.Pages.Teaching.AttendanceModel
+@using Evalora.Areas.Admin.Pages.Teaching
+@using Evalora.Models.Teaching
+@{
+    ViewData["Title"] = "Daily attendance";
+    ViewData["Crumbs"] = new List<Crumb> { new("Command center", Url.Page("/Index")), new("Daily attendance") };
+    var o = Model.Overview;
+    var t = o.Totals;
+    var d = Model.Date;
+    var iso = TeachingPageModel.Iso(d);
+    var isFuture = d > Model.Today;
+    var withClasses = o.Teachers.Count(x => x.Totals.Classes > 0);
+    var quick = new[] { ClassStatus.Conducted, ClassStatus.TeacherAbsent, ClassStatus.TeacherCancelled, ClassStatus.SchoolCancelled };
+}
+
+<div class="ev-studio is-mint ev-stack-lg">
+<header class="ev-studio-head">
+    <div>
+        <p class="ev-studio-kicker"><span class="ev-studio-tile" aria-hidden="true"><icon name="clipboard-check" /></span><span class="ev-kicker">Teaching management</span></p>
+        <h1>Daily <em>attendance</em></h1>
+        <p class="ev-page-sub">Record what happened to each class. Every change is kept in the class history with who made it and why.</p>
+    </div>
+    <div class="ev-page-actions">
+        <a class="ev-btn ev-btn-secondary" asp-page="/Teaching/Reports" asp-route-view="daily" asp-route-date="@iso" asp-route-teacher="@Model.TeacherId"><icon name="chart-no-axes-column" class="sm" /> Day report</a>
+        <a class="ev-btn ev-btn-secondary" asp-page="/Teaching/OneOffClass" asp-route-date="@iso" asp-route-teacher="@Model.TeacherId"><icon name="calendar-plus" class="sm" /> One-off class</a>
+    </div>
+</header>
+
+<div class="ev-toolbar ev-day-bar">
+    <nav class="ev-cluster" aria-label="Change day">
+        <a class="ev-btn ev-btn-secondary ev-btn-sm" asp-route-date="@TeachingPageModel.Iso(d.AddDays(-1))" asp-route-teacher="@Model.TeacherId" aria-label="Previous day"><icon name="chevron-left" class="sm" /></a>
+        <h2 class="ev-day-title" aria-live="polite">@d.ToString("dddd d MMMM yyyy")@(d == Model.Today ? " · Today" : "")</h2>
+        <a class="ev-btn ev-btn-secondary ev-btn-sm" asp-route-date="@TeachingPageModel.Iso(d.AddDays(1))" asp-route-teacher="@Model.TeacherId" aria-label="Next day"><icon name="chevron-right" class="sm" /></a>
+        @if (d != Model.Today) { <a class="ev-btn ev-btn-ghost ev-btn-sm" asp-route-teacher="@Model.TeacherId">Today</a> }
+    </nav>
+    <form method="get" class="ev-cluster ev-day-form" role="search" aria-label="Choose day and teacher">
+        <label class="sr-only" for="pick-date">Date</label>
+        <input id="pick-date" name="date" type="date" class="ev-input" value="@iso" max="@TeachingPageModel.Iso(Model.Today.AddDays(Evalora.Services.Teaching.ClassSessionService.HorizonDays))" data-autosubmit />
+        <label class="sr-only" for="pick-teacher">Teacher</label>
+        <select id="pick-teacher" name="teacher" class="ev-select" data-autosubmit>
+            <option value="">All teachers</option>
+            @foreach (var x in Model.Teachers)
+            {
+                <option value="@x.Id" selected="@(x.Id == Model.TeacherId)">@x.FullName</option>
+            }
+        </select>
+        <noscript><button type="submit" class="ev-btn ev-btn-secondary">Show</button></noscript>
+    </form>
+</div>
+
+@if (o.Closure is SchoolClosure closure)
+{
+    <div class="ev-alert ev-alert-info" role="note"><icon name="calendar-off" /><div><b>School closed: @closure.Name.</b> Classes this day are school cancellations and don't count against teachers.</div></div>
+}
+
+<section aria-labelledby="totals-title">
+    <h2 id="totals-title" class="sr-only">Totals for the day</h2>
+    <div class="ev-grid ev-grid-5 ev-att-stats">
+        <div class="ev-card ev-stat"><div class="ev-stat-top"><span class="ev-stat-label">Classes</span><span class="ev-stat-icon" aria-hidden="true"><icon name="calendar-days" /></span></div><span class="ev-stat-value @(t.Classes == 0 ? "is-empty" : null)">@t.Classes</span><span class="ev-stat-foot">@withClasses of @o.Teachers.Count teachers teaching@(t.Rescheduled > 0 ? $" · {t.Rescheduled} moved away" : "")</span></div>
+        <div class="ev-card ev-stat"><div class="ev-stat-top"><span class="ev-stat-label">Conducted</span><span class="ev-stat-icon tone-success" aria-hidden="true"><icon name="circle-check" /></span></div><span class="ev-stat-value @(t.Conducted == 0 ? "is-empty" : null)">@t.Conducted</span><span class="ev-stat-foot">Completion @t.CompletionText</span></div>
+        <div class="ev-card ev-stat"><div class="ev-stat-top"><span class="ev-stat-label">Missed by teacher</span><span class="ev-stat-icon tone-coral" aria-hidden="true"><icon name="user-x" /></span></div><span class="ev-stat-value @(t.Missed == 0 ? "is-empty" : null)">@t.Missed</span><span class="ev-stat-foot">@t.TeacherAbsent absent · @t.TeacherCancelled cancelled</span></div>
+        <div class="ev-card ev-stat"><div class="ev-stat-top"><span class="ev-stat-label">School cancelled</span><span class="ev-stat-icon tone-info" aria-hidden="true"><icon name="calendar-off" /></span></div><span class="ev-stat-value @(t.SchoolCancelled == 0 ? "is-empty" : null)">@t.SchoolCancelled</span><span class="ev-stat-foot">Not counted against teachers</span></div>
+        <div class="ev-card ev-stat"><div class="ev-stat-top"><span class="ev-stat-label">Pending</span><span class="ev-stat-icon tone-warning" aria-hidden="true"><icon name="hourglass" /></span></div><span class="ev-stat-value @(t.Pending == 0 ? "is-empty" : null)">@t.Pending</span><span class="ev-stat-foot">@(t.Classes == 0 ? "Nothing to record" : isFuture ? "Upcoming" : t.Pending == 0 ? "All recorded" : "Still to record")</span></div>
+    </div>
+</section>
+
+@if (o.Teachers.Count == 0)
+{
+    <div class="ev-card"><div class="ev-empty"><span class="ev-empty-art"><icon name="users" /></span><h3>No teachers to show</h3><p>Add teachers in <a asp-page="/Teachers/Index">Teachers</a>, then give them classes in the <a asp-page="/Teaching/Schedule">Teaching schedule</a>.</p></div></div>
+}
+
+<div class="ev-stack">
+@foreach (var day in o.Teachers)
+{
+    var teacher = day.Teacher;
+    var tt = day.Totals;
+    <section class="ev-card ev-att-teacher" aria-labelledby="t-@teacher.Id" id="teacher-@teacher.Id">
+        <div class="ev-card-head">
+            <h2 id="t-@teacher.Id" class="h3">
+                <span class="ev-avatar tone-3" aria-hidden="true">@UiFormat.Initials(teacher.FullName)</span>
+                @teacher.FullName
+                @if (!teacher.IsActive) { <span class="ev-badge ev-badge-neutral">Deactivated</span> }
+            </h2>
+            <span class="ev-meta">
+                @if (!day.HasClasses) { <text>No classes scheduled</text> }
+                else { <text>@tt.Classes @(tt.Classes == 1 ? "class" : "classes")@(tt.Rescheduled > 0 ? $" · {tt.Rescheduled} moved to another day" : "")@(tt.Pending > 0 ? $" · {tt.Pending} pending" : "")</text> }
+            </span>
+        </div>
+        @if (!day.HasClasses)
+        {
+            <p class="ev-card-body ev-hint ev-att-none"><icon name="circle-pause" class="sm" /> No classes scheduled for @teacher.FullName on this day. Nothing to record.</p>
+        }
+        else
+        {
+            <ol class="ev-att-list">
+            @foreach (var s in day.Sessions)
+            {
+                var history = Model.History.GetValueOrDefault(s.Id);
+                var moved = s.Status == ClassStatus.Rescheduled;
+                var classFuture = s.Date > Model.Today;
+                <li class="ev-att-class @(moved ? "is-moved" : null)" id="class-@s.Id">
+                    <div class="ev-att-when">
+                        <span class="ev-att-time ev-num">@TeachingPageModel.Range(s.StartTime, s.EndTime)</span>
+                        <span class="ev-badge ev-badge-neutral">@TeachingPageModel.OriginLabel(s.Origin)</span>
+                    </div>
+                    <div class="ev-att-what">
+                        <b>@(s.Label ?? "Class")</b>
+                        @if (s.Notes != null) { <span class="ev-hint">@s.Notes</span> }
+                        @if (s.RescheduledFrom is ClassSession from)
+                        {
+                            <span class="ev-hint"><icon name="repeat" class="sm" /> Replaces the class on <a asp-route-date="@TeachingPageModel.Iso(from.Date)" asp-route-teacher="@Model.TeacherId" asp-fragment="class-@from.Id">@from.Date.ToString("ddd d MMM") at @TeachingPageModel.Hm(from.StartTime)</a></span>
+                        }
+                        @if (s.RescheduledTo is ClassSession to)
+                        {
+                            <span class="ev-hint"><icon name="repeat" class="sm" /> Moved to <a asp-route-date="@TeachingPageModel.Iso(to.Date)" asp-route-teacher="@Model.TeacherId" asp-fragment="class-@to.Id">@to.Date.ToString("ddd d MMM") at @TeachingPageModel.Range(to.StartTime, to.EndTime)</a> · @TeachingPageModel.StatusLabel(to.Status)</span>
+                        }
+                        @if (s.StatusNote != null && !moved) { <span class="ev-att-note"><icon name="message-square" class="sm" /> @s.StatusNote</span> }
+                    </div>
+                    <div class="ev-att-status">
+                        <span class="ev-stamp @TeachingPageModel.StampClass(s.Status)"><icon name="@TeachingPageModel.StatusIcon(s.Status)" class="sm" /> @TeachingPageModel.StatusLabel(s.Status)</span>
+                        @if (s.StatusChangedAt is DateTime changed)
+                        {
+                            <span class="ev-hint">@(Model.Names.GetValueOrDefault(s.StatusChangedById ?? "") ?? "An administrator") · @Model.Clock.Local(changed).ToString("d MMM, HH:mm")</span>
+                        }
+                    </div>
+
+                    <div class="ev-att-actions">
+                        @if (moved)
+                        {
+                            @if (s.RescheduledTo is { Status: ClassStatus.Pending })
+                            {
+                                <form method="post" asp-page-handler="Undo" asp-route-id="@s.Id" asp-route-date="@iso" asp-route-teacher="@Model.TeacherId"
+                                      data-confirm="The replacement class is removed and this class becomes pending again. Both changes stay in the history." data-confirm-title="Undo the reschedule?" data-confirm-action="Undo reschedule" data-confirm-icon="undo-2">
+                                    <button type="submit" class="ev-btn ev-btn-secondary ev-btn-sm"><icon name="undo-2" class="sm" /> Undo reschedule</button>
+                                </form>
+                            }
+                        }
+                        else if (s.Status == ClassStatus.Pending)
+                        {
+                            <form method="post" asp-page-handler="Status" asp-route-id="@s.Id" asp-route-date="@iso" asp-route-teacher="@Model.TeacherId" class="ev-att-record">
+                                <input type="hidden" name="version" value="@s.Version" />
+                                <fieldset>
+                                    <legend class="sr-only">Record outcome for @(s.Label ?? "the class") at @TeachingPageModel.Hm(s.StartTime), @teacher.FullName</legend>
+                                    <div class="ev-att-buttons">
+                                        @foreach (var q in quick)
+                                        {
+                                            var disabled = classFuture && q is ClassStatus.Conducted or ClassStatus.TeacherAbsent;
+                                            <button type="submit" name="status" value="@q" class="ev-btn ev-btn-sm ev-att-btn is-@q.ToString().ToLowerInvariant()" disabled="@disabled" title="@(disabled ? "Available on the day of the class" : null)">
+                                                <icon name="@TeachingPageModel.StatusIcon(q)" class="sm" /> @TeachingPageModel.StatusLabel(q)
+                                            </button>
+                                        }
+                                    </div>
+                                    <label class="sr-only" for="note-@s.Id">Note (optional)</label>
+                                    <input id="note-@s.Id" name="note" class="ev-input ev-input-sm" maxlength="500" placeholder="Note (optional), e.g. reason for absence" />
+                                </fieldset>
+                            </form>
+                            <details class="ev-pop">
+                                <summary class="ev-btn ev-btn-ghost ev-btn-sm"><icon name="calendar-clock" class="sm" /> Reschedule</summary>
+                                <form method="post" asp-page-handler="Reschedule" asp-route-id="@s.Id" asp-route-date="@iso" asp-route-teacher="@Model.TeacherId" class="ev-pop-body ev-stack-sm">
+                                    <p class="ev-hint">The class is moved; this one stays in the record as "Rescheduled" and links to the new one.</p>
+                                    <div class="ev-field"><label class="ev-label" for="rd-@s.Id">New date</label><input id="rd-@s.Id" name="newDate" type="date" class="ev-input" required value="@iso" max="@TeachingPageModel.Iso(Model.Today.AddDays(Evalora.Services.Teaching.ClassSessionService.HorizonDays))" /></div>
+                                    <div class="ev-cluster">
+                                        <div class="ev-field"><label class="ev-label" for="rs-@s.Id">Starts</label><input id="rs-@s.Id" name="start" type="time" class="ev-input" required value="@TeachingPageModel.Hm(s.StartTime)" /></div>
+                                        <div class="ev-field"><label class="ev-label" for="re-@s.Id">Ends</label><input id="re-@s.Id" name="end" type="time" class="ev-input" required value="@TeachingPageModel.Hm(s.EndTime)" /></div>
+                                    </div>
+                                    <div class="ev-field"><label class="ev-label" for="rn-@s.Id">Reason <span class="ev-optional">(optional)</span></label><input id="rn-@s.Id" name="note" class="ev-input" maxlength="300" /></div>
+                                    <button type="submit" class="ev-btn ev-btn-primary ev-btn-sm"><icon name="repeat" class="sm" /> Move class</button>
+                                </form>
+                            </details>
+                        }
+                        else
+                        {
+                            <details class="ev-pop">
+                                <summary class="ev-btn ev-btn-ghost ev-btn-sm"><icon name="pencil" class="sm" /> Correct</summary>
+                                <form method="post" asp-page-handler="Status" asp-route-id="@s.Id" asp-route-date="@iso" asp-route-teacher="@Model.TeacherId" class="ev-pop-body ev-stack-sm">
+                                    <input type="hidden" name="version" value="@s.Version" />
+                                    <div class="ev-field">
+                                        <label class="ev-label" for="cs-@s.Id">Correct outcome</label>
+                                        <select id="cs-@s.Id" name="status" class="ev-select" required>
+                                            @foreach (var q in Evalora.Services.Teaching.ClassSessionService.RecordableStatuses.Where(x => x != s.Status))
+                                            {
+                                                if (classFuture && q is ClassStatus.Conducted or ClassStatus.TeacherAbsent) { continue; }
+                                                <option value="@q">@(q == ClassStatus.Pending ? "Pending (clear the outcome)" : TeachingPageModel.StatusLabel(q))</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="ev-field">
+                                        <label class="ev-label" for="cn-@s.Id">Why is it being corrected?</label>
+                                        <input id="cn-@s.Id" name="note" class="ev-input" maxlength="500" required aria-describedby="ch-@s.Id" />
+                                        <span class="ev-hint" id="ch-@s.Id">Required. The previous outcome stays in the history.</span>
+                                    </div>
+                                    <button type="submit" class="ev-btn ev-btn-primary ev-btn-sm"><icon name="check" class="sm" /> Save correction</button>
+                                </form>
+                            </details>
+                        }
+                        @if (history is { Count: > 0 })
+                        {
+                            <details class="ev-pop ev-pop-wide">
+                                <summary class="ev-btn ev-btn-ghost ev-btn-sm"><icon name="history" class="sm" /> History (@history.Count)</summary>
+                                <ol class="ev-pop-body ev-att-history">
+                                    @foreach (var h in history)
+                                    {
+                                        <li>
+                                            <span><b>@TeachingPageModel.StatusLabel(h.From)</b> → <b>@TeachingPageModel.StatusLabel(h.To)</b></span>
+                                            <span class="ev-hint">@h.Who · <time datetime="@h.At.ToString("o")">@Model.Clock.Local(h.At).ToString("d MMM yyyy, HH:mm")</time></span>
+                                            @if (h.Note != null) { <span>“@h.Note”</span> }
+                                        </li>
+                                    }
+                                </ol>
+                            </details>
+                        }
+                    </div>
+                </li>
+            }
+            </ol>
+        }
+    </section>
+}
+</div>
+<p class="ev-hint">Times are school time (@Model.Clock.TimeZoneLabel). Teachers with no classes on a day are never counted absent.</p>
+</div>
