@@ -98,6 +98,38 @@ public class EvaloraFactory : WebApplicationFactory<Program>, IAsyncLifetime
         return services.BuildServiceProvider();
     }
 
+    // Every seeded link gets one active class of its teacher, so the student
+    // helpers can start attempts (a class code is required).
+    private static async Task<SeededAssessment> AddClassAsync(EvaloraDbContext context, TeacherAssessment link, string teacherId, string suffix)
+    {
+        var cls = new StudentClass
+        {
+            TeacherId = teacherId,
+            Name = "Class " + suffix,
+            Code = TestCode(), CodeDisplay = "",
+            CreatedAt = DateTime.UtcNow,
+            CodeChangedAt = DateTime.UtcNow
+        };
+        context.StudentClasses.Add(cls);
+        await context.SaveChangesAsync();
+        StudentFlow.ClassCodes[link.PublicId] = cls.Code;
+        return new SeededAssessment(link.Id, link.PublicId, cls.Id, cls.Code);
+    }
+
+    /// <summary>A unique synthetic class code (the school's codes are entered by teachers in the app).</summary>
+    public static string TestCode() => "T" + Guid.NewGuid().ToString("N")[..9].ToUpperInvariant();
+
+    /// <summary>Gives a seeded link, and its class, to another teacher.</summary>
+    public async Task MoveLinkToTeacherAsync(SeededAssessment link, string teacherId)
+    {
+        await using var db = CreateDbContext();
+        var ta = await db.TeacherAssessments.SingleAsync(t => t.Id == link.TeacherAssessmentId);
+        ta.TeacherId = teacherId;
+        var cls = await db.StudentClasses.SingleAsync(c => c.Id == link.ClassId);
+        cls.TeacherId = teacherId;
+        await db.SaveChangesAsync();
+    }
+
     public HttpClient CreateStudentClient() =>
         CreateClient(new WebApplicationFactoryClientOptions
         {
@@ -177,7 +209,7 @@ public class EvaloraFactory : WebApplicationFactory<Program>, IAsyncLifetime
         context.TeacherAssessments.Add(teacherAssessment);
         await context.SaveChangesAsync();
 
-        return new SeededAssessment(teacherAssessment.Id, teacherAssessment.PublicId);
+        return await AddClassAsync(context, teacherAssessment, teacher.Id, suffix);
     }
 
     // One question of every supported format (1 mark each), so the exam
@@ -265,16 +297,19 @@ public class EvaloraFactory : WebApplicationFactory<Program>, IAsyncLifetime
         var teacherAssessment = new TeacherAssessment { TestId = test.Id, TeacherId = teacher.Id };
         context.TeacherAssessments.Add(teacherAssessment);
         await context.SaveChangesAsync();
-        return new SeededAssessment(teacherAssessment.Id, teacherAssessment.PublicId);
+        return await AddClassAsync(context, teacherAssessment, teacher.Id, suffix);
     }
 }
 
-public record SeededAssessment(int TeacherAssessmentId, Guid PublicId);
+public record SeededAssessment(int TeacherAssessmentId, Guid PublicId, int ClassId = 0, string ClassCode = "");
 
 public record StartedAttempt(string TakeUrl, Guid AttemptPublicId, List<int> QuestionIds, string Token, string ResumeCode);
 
 public static class StudentFlow
 {
+    /// <summary>Class code of each seeded link, sent by the helpers unless a test passes its own.</summary>
+    public static readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, string> ClassCodes = new();
+
     private static readonly Regex TokenRegex =
         new("name=\"__RequestVerificationToken\" type=\"hidden\" value=\"([^\"]+)\"", RegexOptions.Compiled);
 
@@ -292,7 +327,7 @@ public static class StudentFlow
     }
 
     public static async Task<HttpResponseMessage> PostStartAsync(
-        HttpClient client, Guid publicId, string email, string? resumeCode = null)
+        HttpClient client, Guid publicId, string email, string? resumeCode = null, string? classCode = null)
     {
         var startUrl = $"/Assessments/Start/{publicId}";
         var page = await client.GetStringAsync(startUrl);
@@ -302,7 +337,8 @@ public static class StudentFlow
             ["__RequestVerificationToken"] = ExtractToken(page),
             ["publicId"] = publicId.ToString(),
             ["Input.StudentName"] = "Student " + email,
-            ["Input.StudentEmail"] = email
+            ["Input.StudentEmail"] = email,
+            ["Input.ClassCode"] = classCode ?? ClassCodes.GetValueOrDefault(publicId, "")
         };
 
         if (resumeCode != null)

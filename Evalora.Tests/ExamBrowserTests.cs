@@ -102,6 +102,7 @@ public class ExamBrowserTests : IClassFixture<BrowserFixture>, IAsyncLifetime
             throw new Xunit.Sdk.XunitException($"Start page not usable: {nav?.Status} {page.Url}\n{(await page.ContentAsync())[..Math.Min(1500, (await page.ContentAsync()).Length)]}");
         await page.FillAsync("[name='Input.StudentName']", "Browser Student");
         await page.FillAsync("[name='Input.StudentEmail']", email);
+        await page.FillAsync("[name='Input.ClassCode']", StudentFlow.ClassCodes[publicId]);
         await page.RunAndWaitForNavigationAsync(() =>
             page.Locator("main form[method='post'] button[type='submit']").First.ClickAsync());
         await Assertions.Expect(page).ToHaveURLAsync(new Regex("/Assessments/Take/"));

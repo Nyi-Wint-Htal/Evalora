@@ -1,6 +1,9 @@
 @page "{id:int}"
 @model Evalora.Areas.Teacher.Pages.ResultsModel
+@using Evalora.Services
 @{
+    const string kCsv = "Csv";
+    var filtered = !string.IsNullOrEmpty(Model.ClassFilter);
     ViewData["Title"] = "Results · " + (Model.Assessment?.Title ?? "Assessment");
     ViewData["Crumbs"] = new List<Crumb> { new("Workspace", Url.Page("/Index")), new(Model.Assessment?.Title ?? "Results") };
     IReadOnlyList<decimal> percentages = Model.AllStudentResults.Select(r => r.Percentage).ToList();
@@ -15,7 +18,36 @@
         <h1>@Model.Assessment?.Title</h1>
         <p class="ev-page-sub">@Model.Assessment?.Subject.Name · @Model.Assessment?.Level.Name. Only attempts made through your link are shown.</p>
     </div>
+    @if (Model.AllSubmissionsCount > 0)
+    {
+        <div class="ev-cluster">
+            <a class="ev-btn ev-btn-secondary" asp-page-handler="@kCsv" asp-route-id="@Model.TeacherAssessmentId" asp-route-class="@Model.ClassFilter" download>
+                <icon name="download" class="sm" /> Download CSV@(filtered ? $" ({Model.SelectedClassLabel})" : "")</a>
+        </div>
+    }
 </header>
+
+<form method="get" class="ev-card ev-card-pad ev-class-filter" data-clean-get aria-label="Filter by class">
+    <div class="ev-field">
+        <label for="class-filter" class="ev-label">Class</label>
+        <select id="class-filter" name="class" class="ev-select" data-autosubmit>
+            <option value="">All classes</option>
+            @foreach (var (key, label) in Model.ClassOptions)
+            {
+                <option value="@key" selected="@(Model.ClassFilter == key)">@label</option>
+            }
+        </select>
+    </div>
+    <p class="ev-small ev-muted" aria-live="polite">
+        @if (filtered) { <span>Showing <b class="ev-num">@Model.TotalSubmissions</b> of @Model.AllSubmissionsCount submissions: <b>@Model.SelectedClassLabel</b>.</span> }
+        else { <span>Showing all <b class="ev-num">@Model.AllSubmissionsCount</b> submissions.</span> }
+        @if (Model.ClassOptions.Count == 0) { <span>Create classes on the <a asp-page="/Classes/Index">Classes</a> page.</span> }
+    </p>
+    <div class="ev-cluster">
+        @if (filtered) { <a class="ev-btn ev-btn-quiet ev-btn-sm" asp-route-id="@Model.TeacherAssessmentId"><icon name="x" class="sm" /> All classes</a> }
+        <button type="submit" class="ev-btn ev-btn-secondary ev-btn-sm" data-no-busy><icon name="filter" class="sm" /> Apply</button>
+    </div>
+</form>
 
 @if (issued is not null)
 {
@@ -42,6 +74,16 @@
         <span class="ev-stat-value @(Model.HighestPercentage is null ? "is-empty" : "")">@UiFormat.Percent(Model.HighestPercentage)</span><span class="ev-stat-foot">Lowest @UiFormat.Percent(Model.LowestPercentage)</span></div>
 </div>
 
+@if (Model.ClassGroups.Count > 0)
+{
+    <section class="ev-card" aria-labelledby="by-class">
+        <div class="ev-card-head"><h2 id="by-class">By class</h2></div>
+        <partial name="_ClassStatsTable" model="@(new ClassStatsTable("Results by class", "Class",
+            Model.ClassGroups.Select(g => new ClassStatsTable.Line(g.Label, g.Stats,
+                Url.Page("/Results", new { id = Model.TeacherAssessmentId, @class = g.Key }), Model.ClassFilter == g.Key, g.IsUnassigned)).ToList()))" />
+    </section>
+}
+
 <div class="ev-grid ev-grid-main">
     <section class="ev-card" aria-label="Attempts">
         <div class="ev-card-head" style="padding-bottom:0;border-bottom:0">
@@ -53,7 +95,12 @@
         </div>
 
         <div class="ev-tabpanel" role="tabpanel" id="panel-all" aria-labelledby="tab-all">
-            @if (Model.AllStudentResults.Count == 0)
+            @if (Model.AllStudentResults.Count == 0 && filtered)
+            {
+                <div class="ev-empty ev-empty-sm"><span class="ev-empty-art"><icon name="users" /></span><h3>No submissions from this class</h3><p>No student of @Model.SelectedClassLabel has submitted this assessment yet.</p>
+                    <div class="ev-cluster"><a class="ev-btn ev-btn-secondary" asp-route-id="@Model.TeacherAssessmentId">Show all classes</a></div></div>
+            }
+            else if (Model.AllStudentResults.Count == 0)
             {
                 <div class="ev-empty"><mascot pose="waiting" size="md" /><h3>No submissions yet</h3><p>Share the student link from your workspace. Results appear here as soon as students submit.</p>
                     <div class="ev-cluster"><a class="ev-btn ev-btn-secondary" asp-page="/Index"><icon name="link" class="sm" /> Get the student link</a></div></div>
@@ -62,12 +109,13 @@
             {
                 <div class="ev-table-wrap" role="region" aria-label="Submitted attempts" tabindex="0">
                     <table class="ev-table ev-table-stack">
-                        <thead><tr><th scope="col">Student</th><th scope="col" class="num">Score</th><th scope="col" class="num">Percent</th><th scope="col">Sharing</th><th scope="col">Submitted</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+                        <thead><tr><th scope="col">Student</th><th scope="col">Class</th><th scope="col" class="num">Score</th><th scope="col" class="num">Percent</th><th scope="col">Sharing</th><th scope="col">Submitted</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
                         <tbody>
                             @foreach (var r in Model.AllStudentResults.OrderByDescending(r => r.SubmittedAt))
                             {
                                 <tr>
                                     <td><div class="ev-cell-title">@r.StudentName</div><div class="ev-cell-sub">@r.StudentEmail</div></td>
+                                    <td data-label="Class">@if (r.ClassName is null) { <span class="ev-badge ev-badge-neutral">Unassigned</span> } else { @r.ClassName }</td>
                                     <td data-label="Score" class="num ev-nowrap">@UiFormat.Marks(r.Score) / @UiFormat.Marks(r.MaxScore)</td>
                                     <td data-label="Percent" class="num"><strong>@r.Percentage.ToString("0.#")%</strong></td>
                                     <td data-label="Sharing">@if (r.ScoreSharingConsent) { <span class="ev-badge ev-badge-success"><icon name="check" /> Consented</span> } else { <span class="ev-badge ev-badge-neutral">Private</span> }</td>
@@ -111,13 +159,14 @@
             {
                 <div class="ev-table-wrap" role="region" aria-label="Unfinished attempts" tabindex="0">
                     <table class="ev-table ev-table-stack">
-                        <thead><tr><th scope="col">Student</th><th scope="col">Started</th><th scope="col">Time</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+                        <thead><tr><th scope="col">Student</th><th scope="col">Class</th><th scope="col">Started</th><th scope="col">Time</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
                         <tbody>
                             @foreach (var a in Model.InProgressAttempts)
                             {
                                 var expired = a.DeadlineAt is DateTime d && d <= now;
                                 <tr>
                                     <td><div class="ev-cell-title">@a.StudentName</div><div class="ev-cell-sub">@a.StudentEmail</div></td>
+                                    <td data-label="Class">@if (a.ClassName is null) { <span class="ev-badge ev-badge-neutral">Unassigned</span> } else { @a.ClassName }</td>
                                     <td data-label="Started" class="ev-nowrap">@UiFormat.DateTime(a.StartedAt)</td>
                                     <td data-label="Time">
                                         @if (a.DeadlineAt is null) { <span class="ev-badge ev-badge-neutral">No limit</span> }
@@ -142,7 +191,7 @@
     </section>
 
     <section class="ev-card" aria-labelledby="dist">
-        <div class="ev-card-head"><h2 id="dist">Score distribution</h2></div>
+        <div class="ev-card-head"><h2 id="dist">Score distribution</h2>@if (filtered) { <span class="ev-small ev-muted">@Model.SelectedClassLabel</span> }</div>
         <div class="ev-card-body"><partial name="_ScoreBands" model="percentages" /></div>
     </section>
 </div>

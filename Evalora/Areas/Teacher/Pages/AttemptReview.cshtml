@@ -10,44 +10,62 @@
     ViewData["Crumbs"] = isAdmin
         ? new List<Crumb> { new("Assessments", Url.Page("/Tests/Index", new { area = "Admin" })), new(a.Test.Title, backUrl), new(a.StudentName) }
         : new List<Crumb> { new("Workspace", Url.Page("/Index", new { area = "Teacher" })), new(a.Test.Title, backUrl), new(a.StudentName) };
-    decimal? pct = a.Score is decimal s && a.MaxScore is decimal m && m > 0 ? s * 100m / m : null;
-    var correct = Model.Questions.Count(q => q.IsCorrect == true);
+    var submitted = a.SubmittedAt is DateTime sub ? UiFormat.DateTime(sub) : "";
 }
 
 <header class="ev-page-head">
     <div>
         <p class="ev-eyebrow"><icon name="file-check" class="sm" /> Submitted attempt</p>
         <h1>@a.StudentName</h1>
-        <p class="ev-page-sub">@a.StudentEmail · @a.Test.Title · submitted @(a.SubmittedAt is DateTime sub ? UiFormat.DateTime(sub) : "")</p>
+        <p class="ev-page-sub">@a.StudentEmail · @a.Test.Title · submitted @submitted</p>
     </div>
-    <div class="ev-page-actions"><a class="ev-btn ev-btn-secondary" href="@backUrl"><icon name="arrow-left" class="sm" /> Back to results</a></div>
+    <div class="ev-page-actions ev-review-actions" role="group" aria-label="Submission actions">
+        <a class="ev-btn ev-btn-secondary" href="@backUrl"><icon name="arrow-left" class="sm" /> Back to results</a>
+        <a class="ev-btn ev-btn-danger-ghost" href="?confirm=delete#delete-dialog" data-dialog-open="delete-dialog" aria-haspopup="dialog"><icon name="trash-2" class="sm" /> Delete submission</a>
+    </div>
 </header>
 
-<div class="ev-grid ev-grid-4">
-    <div class="ev-card ev-stat"><span class="ev-stat-label">Score</span><span class="ev-stat-value">@UiFormat.Marks(a.Score ?? 0)<small class="ev-muted ev-small"> / @UiFormat.Marks(a.MaxScore ?? 0)</small></span></div>
-    <div class="ev-card ev-stat"><span class="ev-stat-label">Percentage</span><span class="ev-stat-value @(pct is null ? "is-empty" : "")">@UiFormat.Percent(pct)</span></div>
-    <div class="ev-card ev-stat"><span class="ev-stat-label">Correct answers</span><span class="ev-stat-value">@correct<small class="ev-muted ev-small"> / @Model.Questions.Count</small></span></div>
-    <div class="ev-card ev-stat"><span class="ev-stat-label">Score sharing</span><span class="ev-stat-value" style="font-size:var(--fs-xl)">@(a.ScoreSharingConsent ? "Consented" : "Private")</span></div>
-</div>
+<partial name="_AttemptReviewSummary" model="Model" />
 
 <section class="ev-stack" aria-labelledby="answers-title">
-    <h2 id="answers-title">Answers</h2>
+    <div class="ev-shelf ev-between">
+        <h2 id="answers-title">Answers</h2>
+        <p class="ev-small ev-muted">Automatic grades can be overridden per answer. The original grade is always kept.</p>
+    </div>
+    <p class="sr-only" aria-live="polite" id="review-live"></p>
     @foreach (var q in Model.Questions)
     {
-        var tone = q.IsCorrect == true ? "is-correct" : q.IsCorrect == false ? "is-wrong" : "is-pending";
-        <article class="ev-card ev-review @tone" aria-labelledby="rq-@q.QuestionNumber">
-            <div class="ev-q-head">
-                <span class="ev-q-num">Question @q.QuestionNumber</span>
-                <span class="ev-chip"><icon name="@UiFormat.QuestionTypeIcon(q.QuestionType)" /> @UiFormat.QuestionTypeLabel(q.QuestionType)</span>
-                <span class="ev-q-marks">
-                    @if (q.IsCorrect == true) { <span class="ev-badge ev-badge-success"><icon name="check" /> Correct</span> }
-                    else if (q.IsCorrect == false) { <span class="ev-badge ev-badge-error"><icon name="x" /> Incorrect</span> }
-                    else { <span class="ev-badge ev-badge-neutral">Not graded</span> }
-                    <span class="ev-num" style="margin-left:8px">@UiFormat.Marks(q.MarksAwarded) / @UiFormat.Marks(q.MarksAvailable)</span>
-                </span>
-            </div>
-            <h3 class="ev-q-text" id="rq-@q.QuestionNumber">@q.QuestionText</h3>
-            <div class="ev-review-answer"><span class="ev-label">Student answer</span><p class="ev-break">@q.Answer</p></div>
-        </article>
+        <partial name="_AttemptReviewCard" model="new Evalora.Areas.Teacher.Pages.AttemptReviewModel.Card(a.Id, q)" />
     }
 </section>
+
+<dialog class="ev-dialog ev-delete-dialog" id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-warning" open="@Model.ShowDeleteDialog">
+    <form method="post" asp-page-handler="Delete" asp-route-attemptId="@a.Id" class="ev-dialog-inner" data-no-busy>
+        <span class="ev-dialog-icon tone-danger" aria-hidden="true"><icon name="triangle-alert" /></span>
+        <h2 id="delete-title">Delete this submission?</h2>
+        <dl class="ev-dl">
+            <div><dt>Student</dt><dd>@a.StudentName</dd></div>
+            @if (!string.IsNullOrWhiteSpace(a.StudentEmail)) { <div><dt>Email</dt><dd class="ev-break">@a.StudentEmail</dd></div> }
+            <div><dt>Assessment</dt><dd>@a.Test.Title</dd></div>
+            <div><dt>Submitted</dt><dd>@submitted</dd></div>
+        </dl>
+        <div class="ev-alert ev-alert-error" id="delete-warning">
+            <icon name="circle-alert" />
+            <div class="ev-alert-body"><span class="ev-alert-title">This is permanent and can't be undone.</span>The submission, its answers and its score are deleted and leave every list, dashboard and report. The assessment and its questions are not affected.</div>
+        </div>
+        <label class="ev-check">
+            <input type="checkbox" name="confirmDelete" value="delete" required data-delete-confirm />
+            <span class="ev-check-text">I understand this submission will be permanently deleted</span>
+        </label>
+        <input type="hidden" name="testId" value="@a.TestId" />
+        <input type="hidden" name="teacherAssessmentId" value="@a.TeacherAssessmentId" />
+        <div class="ev-dialog-actions">
+            <button type="submit" formmethod="dialog" formnovalidate class="ev-btn ev-btn-secondary" data-dialog-cancel>Cancel</button>
+            <button type="submit" class="ev-btn ev-btn-danger" data-delete-submit><icon name="trash-2" class="sm" /> Delete permanently</button>
+        </div>
+    </form>
+</dialog>
+
+@section Scripts {
+    <script src="~/js/attempt-review.js" asp-append-version="true" defer></script>
+}

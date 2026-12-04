@@ -46,6 +46,7 @@ public class EvaloraDbContext : IdentityDbContext<ApplicationUser>, IDataProtect
     public DbSet<UserSession> UserSessions => Set<UserSession>();
     public DbSet<AccountInvitation> AccountInvitations => Set<AccountInvitation>();
     public DbSet<AdminActivity> AdminActivities => Set<AdminActivity>();
+    public DbSet<StudentClass> StudentClasses => Set<StudentClass>();
     public DbSet<SystemSettings> SystemSettings => Set<SystemSettings>();
     public DbSet<TeachingSchedule> TeachingSchedules => Set<TeachingSchedule>();
     public DbSet<ClassSession> ClassSessions => Set<ClassSession>();
@@ -321,6 +322,46 @@ public class EvaloraDbContext : IdentityDbContext<ApplicationUser>, IDataProtect
             .Property(a => a.AwardedMarks)
             .HasPrecision(8, 2);
 
+        // V6 class codes. Attempts keep their class by id; deleting a class
+        // that has attempts is refused (RESTRICT), and nothing cascades.
+        modelBuilder.Entity<StudentClass>(c =>
+        {
+            c.Property(x => x.Name).HasMaxLength(100).IsRequired();
+            c.Property(x => x.Code).HasMaxLength(32).IsRequired();
+            c.Property(x => x.CodeDisplay).HasMaxLength(40).IsRequired();
+            // Codes are the school's own, so two teachers of the same class may
+            // share one; a code is only ever resolved within its teacher's classes.
+            c.HasIndex(x => new { x.TeacherId, x.Code }).IsUnique();
+            c.HasIndex(x => new { x.TeacherId, x.Name }).IsUnique();
+            c.HasOne(x => x.Teacher).WithMany().HasForeignKey(x => x.TeacherId).OnDelete(DeleteBehavior.Restrict);
+            c.HasOne(x => x.Level).WithMany().HasForeignKey(x => x.LevelId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<TestAttempt>()
+            .HasOne(a => a.StudentClass)
+            .WithMany(c => c.Attempts)
+            .HasForeignKey(a => a.StudentClassId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // V6 manual grading: the automatic grade is kept beside an optional
+        // override. Reviewer deletion keeps the override (reviewer = null).
+        modelBuilder.Entity<SubmissionAnswer>(answer =>
+        {
+            answer.Property(a => a.AutoAwardedMarks).HasPrecision(8, 2);
+            answer.Property(a => a.ManualAwardedMarks).HasPrecision(8, 2);
+            answer.Ignore(a => a.HasManualOverride);
+            answer.HasOne(a => a.ManuallyGradedBy)
+                .WithMany()
+                .HasForeignKey(a => a.ManuallyGradedById)
+                .OnDelete(DeleteBehavior.SetNull);
+            answer.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_SubmissionAnswers_ManualGrade_Pair",
+                    "(\"ManualIsCorrect\" IS NULL) = (\"ManualAwardedMarks\" IS NULL)");
+                t.HasCheckConstraint("CK_SubmissionAnswers_ManualAwardedMarks_NonNegative",
+                    "\"ManualAwardedMarks\" IS NULL OR \"ManualAwardedMarks\" >= 0");
+            });
+        });
+
 // Result fields on TestAttempt
         modelBuilder.Entity<TestAttempt>()
             .Property(a => a.Score)
@@ -435,6 +476,7 @@ public class EvaloraDbContext : IdentityDbContext<ApplicationUser>, IDataProtect
         {
             s.HasOne(x => x.Teacher).WithMany().HasForeignKey(x => x.TeacherId).OnDelete(DeleteBehavior.Restrict);
             s.HasOne(x => x.ReplacesSchedule).WithMany().HasForeignKey(x => x.ReplacesScheduleId).OnDelete(DeleteBehavior.Restrict);
+            s.HasOne(x => x.StudentClass).WithMany(c => c.Schedules).HasForeignKey(x => x.StudentClassId).OnDelete(DeleteBehavior.Restrict);
             s.Property(x => x.Label).HasMaxLength(100);
             s.Property(x => x.Notes).HasMaxLength(500);
             s.Property(x => x.CreatedById).HasMaxLength(450);

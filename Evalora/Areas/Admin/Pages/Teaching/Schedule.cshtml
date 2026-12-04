@@ -71,6 +71,10 @@
                                     <span class="ev-week-time ev-num">@TeachingPageModel.Range(s.StartTime, s.EndTime)</span>
                                     <b>@r.TeacherName</b>
                                     @if (s.Label != null) { <span>@s.Label</span> }
+                                    @if (s.StudentClassId != null)
+                                    {
+                                        <span class="ev-badge ev-badge-info"><icon name="users" /> @(s.CreatedById == s.TeacherId ? "Added by teacher" : "Linked class")</span>
+                                    }
                                     <span class="ev-hint">
                                         @(r.Upcoming ? $"Starts {s.EffectiveFrom:d MMM yyyy}" : $"Since {s.EffectiveFrom:d MMM yyyy}")@(s.EffectiveTo is DateOnly to ? $" · until {to:d MMM yyyy}" : "")
                                     </span>

@@ -1,0 +1,73 @@
+@model Evalora.Areas.Teacher.Pages.AttemptReviewModel.Card
+@{
+    var q = Model.Question;
+    var n = q.QuestionNumber;
+    var tone = q.IsCorrect == true ? "is-correct" : q.IsCorrect == false ? "is-wrong" : "is-pending";
+    var verdict = q.PostedVerdict ?? (q.IsCorrect == true ? "correct" : "incorrect");
+    var points = q.PostedPoints ?? q.MarksAwarded.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+    var max = UiFormat.Marks(q.MarksAvailable);
+    var maxInvariant = q.MarksAvailable.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+    string Verdict(bool? c) => c == true ? "Correct" : c == false ? "Incorrect" : "Not graded";
+}
+<article class="ev-card ev-review @tone @(q.IsManual ? "is-manual" : "")" id="q-@n" data-review-card="@q.AnswerId" aria-labelledby="rq-@n">
+    <div class="ev-q-head">
+        <span class="ev-q-num">Question @n</span>
+        <span class="ev-chip"><icon name="@UiFormat.QuestionTypeIcon(q.QuestionType)" /> @UiFormat.QuestionTypeLabel(q.QuestionType)</span>
+        <span class="ev-q-marks">
+            @if (q.IsCorrect == true) { <span class="ev-badge ev-badge-success"><icon name="check" /> Correct</span> }
+            else if (q.IsCorrect == false) { <span class="ev-badge ev-badge-error"><icon name="x" /> Incorrect</span> }
+            else { <span class="ev-badge ev-badge-neutral">Not graded</span> }
+            @if (q.IsManual) { <span class="ev-badge ev-badge-info"><icon name="pencil" /> Manual override</span> }
+            <span class="ev-num ev-review-points">@UiFormat.Marks(q.MarksAwarded) / @max <span class="sr-only">points</span></span>
+        </span>
+    </div>
+    <h3 class="ev-q-text" id="rq-@n">@q.QuestionText</h3>
+    <div class="ev-review-answer"><span class="ev-label">Student answer</span><p class="ev-break">@q.Answer</p></div>
+
+    @if (q.AnswerId is int answerId)
+    {
+        <div class="ev-review-grade">
+            <p class="ev-small ev-muted ev-review-origin">
+                @if (q.IsManual)
+                {
+                    <span>Automatic grade: @Verdict(q.AutoIsCorrect), @UiFormat.Marks(q.AutoMarks) / @max.</span>
+                    <span>Changed@(q.GradedBy != null ? $" by {q.GradedBy}" : "")@(q.GradedAt is DateTime g ? $" on {UiFormat.DateTime(g)}" : "").</span>
+                }
+                else
+                {
+                    <span><icon name="sparkles" class="sm" /> Graded automatically.</span>
+                }
+                @if (q.Saved != null) { <span class="ev-review-saved" role="status"><icon name="circle-check" class="sm" /> @q.Saved</span> }
+            </p>
+            <details class="ev-grade" open="@q.EditorOpen" data-grade>
+                <summary class="ev-btn ev-btn-secondary ev-btn-sm" aria-label="Edit grade for question @n"><icon name="pencil" class="sm" /> Edit grade</summary>
+                <form method="post" asp-page-handler="Grade" asp-route-attemptId="@Model.AttemptId" class="ev-grade-form" data-grade-form novalidate>
+                    <input type="hidden" name="answerId" value="@answerId" />
+                    <fieldset class="ev-grade-verdict">
+                        <legend class="ev-label">Result</legend>
+                        <label class="ev-grade-option is-correct"><input type="radio" name="verdict" value="correct" checked="@(verdict == "correct")" data-full="@maxInvariant" /><span><icon name="check" class="sm" /> Correct</span></label>
+                        <label class="ev-grade-option is-wrong"><input type="radio" name="verdict" value="incorrect" checked="@(verdict == "incorrect")" /><span><icon name="x" class="sm" /> Incorrect</span></label>
+                    </fieldset>
+                    <div class="ev-field ev-grade-points">
+                        <label class="ev-label" for="points-@answerId">Points awarded</label>
+                        <div class="ev-input-group">
+                            <input class="ev-input" id="points-@answerId" name="points" type="number" inputmode="decimal" min="0" max="@maxInvariant" step="0.01"
+                                   value="@points" required aria-describedby="points-hint-@answerId@(q.Error != null ? $" points-error-{answerId}" : "")" aria-invalid="@(q.Error != null ? "true" : null)" />
+                            <span class="ev-input-addon ev-muted ev-small" aria-hidden="true" style="padding-right:10px">/ @max</span>
+                        </div>
+                        <span class="ev-hint" id="points-hint-@answerId">Between 0 and @max.</span>
+                        @if (q.Error != null) { <span class="ev-error-text" id="points-error-@answerId" role="alert">@q.Error</span> }
+                    </div>
+                    <div class="ev-grade-actions">
+                        <button type="submit" class="ev-btn ev-btn-primary ev-btn-sm"><icon name="check" class="sm" /> Save grade</button>
+                        <button type="button" class="ev-btn ev-btn-quiet ev-btn-sm" data-grade-cancel>Cancel</button>
+                        @if (q.IsManual)
+                        {
+                            <button type="submit" class="ev-btn ev-btn-ghost ev-btn-sm ev-grade-reset" asp-page-handler="ResetGrade" asp-route-attemptId="@Model.AttemptId" formnovalidate><icon name="rotate-ccw" class="sm" /> Restore automatic grade</button>
+                        }
+                    </div>
+                </form>
+            </details>
+        </div>
+    }
+</article>

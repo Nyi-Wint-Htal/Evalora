@@ -1,0 +1,209 @@
+@page
+@model Evalora.Areas.Teacher.Pages.Classes.IndexModel
+@using Evalora.Services
+@using Evalora.Areas.Admin.Pages.Teaching
+@{
+    var today = TeachingPageModel.Iso(Model.Clock.Today);
+    ViewData["Title"] = "Classes";
+    ViewData["Crumbs"] = new List<Crumb> { new("Workspace", Url.Page("/Index")), new("Classes") };
+    const string createId = "new-class";
+    var createFailed = Model.FailedFormId == 0;
+    var nameFailed = createFailed && Model.FormError is not null && Model.FormErrorField == StudentClassService.FieldName;
+    var codeFailed = createFailed && Model.FormError is not null && Model.FormErrorField == StudentClassService.FieldCode;
+    var levelFailed = createFailed && Model.FormError is not null && Model.FormErrorField == StudentClassService.FieldLevel;
+    var createTimeFailed = createFailed && Model.CreateTimeError is not null;
+}
+
+<header class="ev-page-head">
+    <div>
+        <p class="ev-eyebrow"><icon name="users" class="sm" /> Teaching</p>
+        <h1>Classes</h1>
+        <p class="ev-page-sub">Students enter their class code when they start an assessment. One assessment link works for all of your classes, and results can be viewed class by class.</p>
+    </div>
+</header>
+
+<div class="ev-grid ev-grid-main">
+    <div class="ev-stack">
+        @if (Model.Rows.Count == 0)
+        {
+            <section class="ev-card">
+                <div class="ev-empty"><mascot pose="welcome" size="md" /><h2 class="h3">No classes yet</h2>
+                    <p>Create a class with the class code your school uses. Students need a class code to start any of your assessments.</p></div>
+            </section>
+        }
+        @foreach (var c in Model.Rows)
+        {
+            var codeId = $"code-{c.Id}";
+            var editOpen = Model.FailedFormId == c.Id;
+            var errId = $"edit-err-{c.Id}";
+            bool EditErr(string field) => editOpen && Model.FormError is not null && Model.FormErrorField == field;
+            <section class="ev-card ev-card-pad ev-stack-sm ev-class-card @(c.IsActive ? "" : "is-inactive")" id="class-@c.Id" aria-labelledby="class-title-@c.Id">
+                <div class="ev-class-head">
+                    <div class="ev-stack-xs">
+                        <h2 class="h4" id="class-title-@c.Id">@c.Name</h2>
+                        <p class="ev-small ev-muted">
+                            @(c.LevelName ?? "Any level") · @c.Submissions @(c.Submissions == 1 ? "submission" : "submissions")
+                        </p>
+                    </div>
+                    @if (c.IsActive) { <span class="ev-badge ev-badge-success"><icon name="check" /> Active</span> }
+                    else { <span class="ev-badge ev-badge-neutral"><icon name="ban" /> Deactivated</span> }
+                </div>
+
+                <div class="ev-class-code">
+                    <span class="ev-small ev-muted">Class code</span>
+                    <span class="ev-cluster">
+                        <span class="ev-code ev-code-lg" id="@codeId" >@c.ShownCode</span>
+                        <button type="button" class="ev-btn ev-btn-secondary ev-btn-sm" data-copy="#@codeId" data-copy-message="Class code copied"><icon name="copy" class="sm" /> Copy<span class="sr-only"> code for @c.Name</span></button>
+                    </span>
+                    <span class="ev-hint">@(c.IsActive ? "Students can start assessments with this code." : "This code no longer starts new attempts. Earlier submissions keep their class.") Code set @UiFormat.Date(c.CodeChangedAt).</span>
+                </div>
+
+                <div class="ev-cluster ev-class-actions">
+                    <a class="ev-btn ev-btn-primary ev-btn-sm" asp-page="/Classes/Details" asp-route-id="@c.Id"><icon name="chart-column" class="sm" /> Submissions</a>
+                    @if (c.IsActive)
+                    {
+                        <form method="post" asp-page-handler="Deactivate" asp-route-id="@c.Id"
+                              data-confirm="Its code will stop starting new attempts. Students who already started can still finish, and past submissions stay in this class. You can reactivate it later."
+                              data-confirm-title="Deactivate @c.Name?" data-confirm-action="Deactivate" data-confirm-tone="warning" data-confirm-icon="ban">
+                            <button type="submit" class="ev-btn ev-btn-quiet ev-btn-sm"><icon name="ban" class="sm" /> Deactivate<span class="sr-only"> @c.Name</span></button>
+                        </form>
+                    }
+                    else
+                    {
+                        <form method="post" asp-page-handler="Activate" asp-route-id="@c.Id">
+                            <button type="submit" class="ev-btn ev-btn-secondary ev-btn-sm"><icon name="power" class="sm" /> Reactivate<span class="sr-only"> @c.Name</span></button>
+                        </form>
+                    }
+                </div>
+
+                @{
+                    var times = Model.WeeklyTimes.GetValueOrDefault(c.Id) ?? new();
+                    var timeOpen = Model.FailedTimeFormId == c.Id;
+                    var tId = $"time-{c.Id}";
+                }
+                <div class="ev-class-times" aria-labelledby="@tId-title">
+                    <h3 class="ev-small ev-muted ev-class-times-title" id="@tId-title"><icon name="calendar-clock" class="sm" /> Weekly lessons</h3>
+                    @if (times.Count == 0)
+                    {
+                        <p class="ev-hint">Not in the teaching timetable yet. Add the weekly lesson times so attendance is tracked automatically.</p>
+                    }
+                    else
+                    {
+                        <ul class="ev-class-time-list">
+                            @foreach (var t in times)
+                            {
+                                var canRemove = StudentClassService.CanTeacherRemove(t, Model.Clock.Today);
+                                <li>
+                                    <span><b>@(t.DayOfWeek)s</b> <span class="ev-num">@TeachingPageModel.Range(t.StartTime, t.EndTime)</span></span>
+                                    <span class="ev-hint">@(StudentClassService.FirstLesson(t) is var first && first > Model.Clock.Today ? $"First lesson {first:d MMM yyyy}" : $"Since {first:d MMM yyyy}")@(t.EffectiveTo is DateOnly to ? $" · until {to:d MMM yyyy}" : "")</span>
+                                    @if (canRemove)
+                                    {
+                                        <form method="post" asp-page-handler="RemoveTime" asp-route-id="@c.Id" asp-route-scheduleId="@t.Id"
+                                              data-confirm="It is removed from the teaching timetable before its first lesson." data-confirm-title="Remove this weekly lesson?"
+                                              data-confirm-action="Remove" data-confirm-tone="danger" data-confirm-icon="calendar-x">
+                                            <button type="submit" class="ev-btn ev-btn-quiet ev-btn-sm"><icon name="x" class="sm" /> Remove<span class="sr-only"> @(t.DayOfWeek) lesson of @c.Name</span></button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="ev-hint">An admin can change or end it.</span>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    }
+                    <details class="ev-class-edit" open="@timeOpen">
+                        <summary class="ev-btn ev-btn-quiet ev-btn-sm"><icon name="plus" class="sm" /> Add weekly lesson<span class="sr-only"> for @c.Name</span></summary>
+                        <form method="post" asp-page-handler="AddTime" asp-route-id="@c.Id" class="ev-form ev-class-form" novalidate>
+                            <partial name="_WeeklyTimeFields" model="@(new Evalora.Areas.Teacher.Pages.Classes.WeeklyTimeFields(tId, today,
+                                timeOpen ? Model.Day : null, timeOpen ? Model.Start : null, timeOpen ? Model.End : null, timeOpen ? Model.From : null, timeOpen))" />
+                            @if (timeOpen) { <span class="ev-error-text" role="alert">@Model.TimeError</span> }
+                            <div class="ev-cluster"><button type="submit" class="ev-btn ev-btn-primary ev-btn-sm">Add to timetable</button></div>
+                        </form>
+                    </details>
+                </div>
+
+                <details class="ev-class-edit" open="@editOpen">
+                    <summary class="ev-btn ev-btn-quiet ev-btn-sm"><icon name="pencil" class="sm" /> Edit details<span class="sr-only"> of @c.Name</span></summary>
+                    <form method="post" asp-page-handler="Update" asp-route-id="@c.Id" class="ev-form ev-class-form" novalidate>
+                        <div class="ev-field">
+                            <label class="ev-label" for="name-@c.Id">Class name</label>
+                            <input class="ev-input" id="name-@c.Id" name="Name" value="@(editOpen ? Model.Name : c.Name)" maxlength="@StudentClassService.NameMaxLength" required
+                                   aria-invalid="@(EditErr(StudentClassService.FieldName) ? "true" : "false")" aria-describedby="@(EditErr(StudentClassService.FieldName) ? errId : null)" />
+                            @if (EditErr(StudentClassService.FieldName)) { <span class="ev-error-text" id="@errId">@Model.FormError</span> }
+                        </div>
+                        <div class="ev-field">
+                            <label class="ev-label" for="code-in-@c.Id">Class code</label>
+                            <input class="ev-input ev-mono-input" id="code-in-@c.Id" name="Code" value="@(editOpen ? Model.Code : c.ShownCode)" maxlength="@StudentClassService.CodeDisplayMaxLength" required
+                                   autocomplete="off" spellcheck="false" autocapitalize="characters"
+                                   aria-invalid="@(EditErr(StudentClassService.FieldCode) ? "true" : "false")" aria-describedby="code-hint-@c.Id@(EditErr(StudentClassService.FieldCode) ? " " + errId + "-code" : "")" />
+                            <span class="ev-hint" id="code-hint-@c.Id">Changing it stops the old code from starting new attempts. Earlier submissions stay in this class.</span>
+                            @if (EditErr(StudentClassService.FieldCode)) { <span class="ev-error-text" id="@errId-code">@Model.FormError</span> }
+                        </div>
+                        <div class="ev-field">
+                            <label class="ev-label" for="level-@c.Id">Level</label>
+                            @{ var selectedLevel = editOpen ? Model.LevelId : c.LevelId; }
+                            <select class="ev-select" id="level-@c.Id" name="LevelId" aria-describedby="level-hint-@c.Id">
+                                <option value="">Any level</option>
+                                @foreach (var l in Model.Levels) { <option value="@l.Id" selected="@(selectedLevel == l.Id)">@l.Name</option> }
+                            </select>
+                            <span class="ev-hint" id="level-hint-@c.Id">With a level set, the code only works for assessments of that level.</span>
+                            @if (EditErr(StudentClassService.FieldLevel)) { <span class="ev-error-text">@Model.FormError</span> }
+                        </div>
+                        <div class="ev-cluster"><button type="submit" class="ev-btn ev-btn-primary ev-btn-sm">Save</button></div>
+                    </form>
+                </details>
+            </section>
+        }
+    </div>
+
+    <aside class="ev-stack">
+        <section class="ev-card ev-card-pad" aria-labelledby="@createId-title">
+            <form method="post" asp-page-handler="Create" class="ev-form" novalidate>
+                <h2 class="h4" id="@createId-title">New class</h2>
+                <div class="ev-field">
+                    <label class="ev-label" for="@createId-name">Class name</label>
+                    <input class="ev-input" id="@createId-name" name="Name" value="@(createFailed ? Model.Name : null)" maxlength="@StudentClassService.NameMaxLength" required
+                           aria-invalid="@(nameFailed ? "true" : "false")" aria-describedby="@(nameFailed ? createId + "-err" : createId + "-name-hint")" />
+                    @if (nameFailed) { <span class="ev-error-text" id="@createId-err">@Model.FormError</span> }
+                    else { <span class="ev-hint" id="@createId-name-hint">For example the group's room or timetable name.</span> }
+                </div>
+                <div class="ev-field">
+                    <label class="ev-label" for="@createId-code">Class code</label>
+                    <input class="ev-input ev-mono-input" id="@createId-code" name="Code" value="@(createFailed ? Model.Code : null)" maxlength="@StudentClassService.CodeDisplayMaxLength" required
+                           autocomplete="off" spellcheck="false" autocapitalize="characters"
+                           aria-invalid="@(codeFailed ? "true" : "false")" aria-describedby="@createId-code-hint@(codeFailed ? " " + createId + "-code-err" : "")" />
+                    <span class="ev-hint" id="@createId-code-hint">The code your school already uses for this class. Students type it in; capitals, spaces and punctuation don't matter.</span>
+                    @if (codeFailed) { <span class="ev-error-text" id="@createId-code-err">@Model.FormError</span> }
+                </div>
+                <div class="ev-field">
+                    <label class="ev-label" for="@createId-level">Level <span class="ev-optional">(optional)</span></label>
+                    <select class="ev-select" id="@createId-level" name="LevelId" aria-describedby="@createId-level-hint">
+                        <option value="">Any level</option>
+                        @foreach (var l in Model.Levels) { <option value="@l.Id" selected="@(createFailed && Model.LevelId == l.Id)">@l.Name</option> }
+                    </select>
+                    <span class="ev-hint" id="@createId-level-hint">With a level set, the code only works for assessments of that level.</span>
+                    @if (levelFailed) { <span class="ev-error-text">@Model.FormError</span> }
+                </div>
+                <fieldset class="ev-fieldset ev-class-time" aria-describedby="@createId-time-hint@(createTimeFailed ? " " + createId + "-time-err" : "")">
+                    <legend class="ev-label">Weekly lesson <span class="ev-optional">(optional)</span></legend>
+                    <span class="ev-hint" id="@createId-time-hint">Adds the class to the teaching timetable, so its lessons appear in attendance. You can add more times later.</span>
+                    <partial name="_WeeklyTimeFields" model="@(new Evalora.Areas.Teacher.Pages.Classes.WeeklyTimeFields(createId, today,
+                        createFailed ? Model.Day : null, createFailed ? Model.Start : null, createFailed ? Model.End : null, createFailed ? Model.From : null, createTimeFailed))" />
+                    @if (createTimeFailed) { <span class="ev-error-text" id="@createId-time-err">@Model.CreateTimeError</span> }
+                </fieldset>
+                <button type="submit" class="ev-btn ev-btn-primary ev-btn-block"><icon name="plus" class="sm" /> Create class</button>
+            </form>
+        </section>
+        <section class="ev-card ev-card-pad ev-stack-sm" aria-labelledby="how-title">
+            <h2 class="h5" id="how-title">How class codes work</h2>
+            <ul class="ev-rules">
+                <li><icon name="key-round" /><span>Each class uses your school's own class code. Students type it in, and capitals, spaces and punctuation don't matter (<span class="ev-nowrap">m3-1</span> matches <span class="ev-nowrap">M.3/1</span>).</span></li>
+                <li><icon name="link" /><span>Students open your assessment link and enter their class code. The same link works for every class.</span></li>
+                <li><icon name="pencil" /><span><strong>Edit details</strong> changes the code if your school changes it. The old code stops working, and earlier submissions stay in the class.</span></li>
+                <li><icon name="ban" /><span><strong>Deactivate</strong> stops new attempts with the code without removing any results.</span></li>
+                <li><icon name="calendar-clock" /><span><strong>Weekly lessons</strong> go straight into the school's teaching timetable for attendance. Once a lesson has started, admins change or end it.</span></li>
+            </ul>
+        </section>
+    </aside>
+</div>

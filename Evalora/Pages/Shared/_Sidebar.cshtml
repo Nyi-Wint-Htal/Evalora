@@ -75,6 +75,9 @@
             <a class="ev-sb-link" aria-current="@Current(Active("/Teacher", true))" asp-area="Teacher" asp-page="/Index">
                 <span class="ev-sb-tab" style="--tab:var(--c-mint)" aria-hidden="true"></span><icon name="house" /><span class="ev-sb-label">Workspace</span>
             </a>
+            <a class="ev-sb-link" aria-current="@Current(Active("/Teacher/Classes"))" asp-area="Teacher" asp-page="/Classes/Index">
+                <span class="ev-sb-tab" style="--tab:var(--c-blue)" aria-hidden="true"></span><icon name="users" /><span class="ev-sb-label">Classes</span>
+            </a>
             @if (Active("/Teacher/Results") || Active("/Teacher/AttemptReview"))
             {
                 <a class="ev-sb-link" aria-current="page" href="@path@Context.Request.QueryString">

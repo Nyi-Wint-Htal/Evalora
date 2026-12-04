@@ -50,6 +50,8 @@ builder.Services.Configure<AssessmentOptions>(
 
 builder.Services.AddScoped<AttemptAccessService>();
 builder.Services.AddScoped<AttemptSubmissionService>();
+builder.Services.AddScoped<AttemptReviewService>();
+builder.Services.AddScoped<StudentClassService>();
 
 builder.Services.AddSingleton(TimeProvider.System);
 

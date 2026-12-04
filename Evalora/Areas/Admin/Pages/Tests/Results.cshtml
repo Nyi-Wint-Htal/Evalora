@@ -1,6 +1,9 @@
 @page
 @model Evalora.Areas.Admin.Pages.Tests.ResultsModel
+@using Evalora.Services
 @{
+    const string kCsv = "Csv";
+    var filtered = !string.IsNullOrEmpty(Model.ClassFilter);
     ViewData["Title"] = "Results · " + (Model.Assessment?.Title ?? "Assessment");
     ViewData["Crumbs"] = new List<Crumb> { new("Assessments", Url.Page("/Tests/Index")), new(Model.Assessment?.Title ?? "Assessment", Model.Assessment is null ? null : Url.Page("/Tests/Configure", new { id = Model.Assessment.Id })), new("Results") };
     IReadOnlyList<decimal> percentages = Model.AllStudentResults.Select(r => r.Percentage).ToList();
@@ -11,9 +14,41 @@
     <div>
         <p class="ev-studio-kicker"><span class="ev-studio-tile" aria-hidden="true"><icon name="chart-column" /></span><span class="ev-kicker">Assessments · Results</span></p>
         <h1>@Model.Assessment?.Title</h1>
-        <p class="ev-page-sub">All submitted attempts, from every teacher link. Scores are only shown publicly for students who consented.</p>
+        <p class="ev-page-sub">All submitted attempts, from every teacher link and class. Scores are only shown publicly for students who consented.</p>
     </div>
+    @if (Model.AllSubmissionsCount > 0)
+    {
+        <div class="ev-cluster">
+            <a class="ev-btn ev-btn-secondary" asp-page-handler="@kCsv" asp-route-id="@Model.Assessment?.Id" asp-route-class="@Model.ClassFilter" download>
+                <icon name="download" class="sm" /> Download CSV@(filtered ? " (this class)" : "")</a>
+        </div>
+    }
 </header>
+
+@if (Model.ClassOptions.Count > 0)
+{
+    <form method="get" class="ev-card ev-card-pad ev-class-filter" data-clean-get aria-label="Filter by class">
+        <input type="hidden" name="id" value="@Model.Assessment?.Id" />
+        <div class="ev-field">
+            <label for="class-filter" class="ev-label">Class</label>
+            <select id="class-filter" name="class" class="ev-select" data-autosubmit>
+                <option value="">All classes</option>
+                @foreach (var (key, label) in Model.ClassOptions)
+                {
+                    <option value="@key" selected="@(Model.ClassFilter == key)">@label</option>
+                }
+            </select>
+        </div>
+        <p class="ev-small ev-muted" aria-live="polite">
+            @if (filtered) { <span>Showing <b class="ev-num">@Model.TotalSubmissions</b> of @Model.AllSubmissionsCount submissions: <b>@Model.SelectedClassLabel</b>.</span> }
+            else { <span>Showing all <b class="ev-num">@Model.AllSubmissionsCount</b> submissions.</span> }
+        </p>
+        <div class="ev-cluster">
+            @if (filtered) { <a class="ev-btn ev-btn-quiet ev-btn-sm" asp-route-id="@Model.Assessment?.Id"><icon name="x" class="sm" /> All classes</a> }
+            <button type="submit" class="ev-btn ev-btn-secondary ev-btn-sm" data-no-busy><icon name="filter" class="sm" /> Apply</button>
+        </div>
+    </form>
+}
 
 <section aria-labelledby="r-stats"><h2 id="r-stats" class="sr-only">Summary</h2>
     <dl class="ev-scoreboard">
@@ -26,8 +61,17 @@
 
 <div class="ev-stack-lg">
 
+    @if (Model.ClassGroups.Count > 0)
+    {
+        <section class="ev-card" aria-labelledby="by-class">
+            <div class="ev-card-head"><h2 id="by-class">By class</h2></div>
+            <partial name="_ClassStatsTable" model="@(new ClassStatsTable("Results by class", "Class",
+                Model.ClassGroups.Select(g => new ClassStatsTable.Line(g.Label, g.Stats,
+                    Url.Page("/Tests/Results", new { id = Model.Assessment?.Id, @class = g.Key }), Model.ClassFilter == g.Key, g.IsUnassigned)).ToList()))" />
+        </section>
+    }
     <section class="ev-card" aria-labelledby="all-title">
-        <div class="ev-card-head"><h2 id="all-title">Submissions</h2><span class="ev-meta">@Model.TotalSubmissions total</span></div>
+        <div class="ev-card-head"><h2 id="all-title">Submissions</h2><span class="ev-meta">@Model.TotalSubmissions @(filtered ? "in this class" : "total")</span></div>
         @if (Model.AllStudentResults.Count == 0)
         {
             <div class="ev-empty">
@@ -40,12 +84,13 @@
         {
             <div class="ev-table-wrap" role="region" aria-labelledby="all-title" tabindex="0">
                 <table class="ev-table ev-table-stack">
-                    <thead><tr><th scope="col">Student</th><th scope="col" class="num">Score</th><th scope="col" class="num">Percent</th><th scope="col">Sharing</th><th scope="col">Submitted</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+                    <thead><tr><th scope="col">Student</th><th scope="col">Class</th><th scope="col" class="num">Score</th><th scope="col" class="num">Percent</th><th scope="col">Sharing</th><th scope="col">Submitted</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
                     <tbody>
                         @foreach (var r in Model.AllStudentResults.OrderByDescending(r => r.SubmittedAt))
                         {
                             <tr>
                                 <td><div class="ev-cell-title">@r.StudentName</div><div class="ev-cell-sub ev-break">@r.StudentEmail</div></td>
+                                <td data-label="Class">@if (r.ClassName is null) { <span class="ev-badge ev-badge-neutral">Unassigned</span> } else { @r.ClassName }</td>
                                 <td data-label="Score" class="num ev-nowrap">@UiFormat.Marks(r.Score) / @UiFormat.Marks(r.MaxScore)</td>
                                 <td data-label="Percent" class="num"><span class="ev-pct"><strong>@r.Percentage.ToString("0.#")%</strong><span class="ev-pct-bar" aria-hidden="true"><span style="width:@(Math.Clamp(r.Percentage, 0, 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></span></span></span></td>
                                 <td data-label="Sharing">
