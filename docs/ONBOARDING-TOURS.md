@@ -70,3 +70,8 @@ Results are written with a single `INSERT … ON CONFLICT DO UPDATE`, so concurr
 - **Teacher tour (v2):** three new steps on `/Teacher/Classes` (`classes-create`, `classes-weekly`, `classes-how`): creating classes with the school's codes, weekly lessons on one or more days, and editing, deactivating or deleting. The old "ask an administrator" timetable step was replaced. The submissions step mentions results by class.
 - **Administrator tour (v2):** the schedule step mentions ticking several days; a new step on `schedule-weekly` explains teacher-added classes, Deactivate/Reactivate and Delete.
 - Both versions were bumped, so people who finished the earlier version are offered the updated tour again. "Guide to this page" in the Help menu picks up the new steps automatically.
+
+## Tour updates: class results and compact class list (version 3)
+
+- **Teacher tour (v3):** a new step on `classes-list` explains the compact class list (one row per class, search, deactivated classes folded away). The `classes-how` step now describes the Manage panel.
+- **Administrator tour (v3):** a new step on `/Admin/Classes` (`admin-classes`) covers the class list and per-class results. The assessments step mentions filtering results by teacher and class.

@@ -26,7 +26,7 @@ public static class TourCatalog
 
     private const string HelpTarget = "[data-tour=\"help-menu\"]";
 
-    public static readonly Tour TeacherTour = new(Teacher, 2, "Teacher tour",
+    public static readonly Tour TeacherTour = new(Teacher, 3, "Teacher tour",
         "Your workspace, classes and class codes, weekly lessons, student links and results.", "Teacher",
     [
         new("Teacher", "/Index", ["[data-tour=\"teacher-welcome\"]"],
@@ -53,15 +53,18 @@ public static class TourCatalog
         new("Teacher", "/Classes/Index", ["[data-tour=\"classes-weekly\"]"],
             "Weekly lessons",
             "Add when the class meets. Tick every day it meets at the same time, for example Saturday and Sunday. The lessons go straight into the school's teaching timetable, so attendance is tracked without an administrator entering them."),
+        new("Teacher", "/Classes/Index", ["[data-tour=\"classes-list\"]"],
+            "Your class list",
+            "Each class is one row with its code, weekly lessons and a Results button. Use the search box to find a class when you have many. Deactivated classes are folded away at the bottom."),
         new("Teacher", "/Classes/Index", ["[data-tour=\"classes-how\"]"],
             "Edit, deactivate or delete",
-            "Each class card lets you copy its code, see its submissions, change its details and add lessons. Deactivate stops the code and ends its weekly lessons after today; Delete removes a class no student has used yet."),
+            "Manage on a class opens its options: change its details, add or remove weekly lessons, deactivate or delete it. Deactivate stops the code and ends its weekly lessons after today; Delete removes a class no student has used yet."),
         new(null, null, [HelpTarget],
             "Help is always here",
             "Open Help to replay this tour or see a quick guide to any page. Your account settings are in the profile menu."),
     ]);
 
-    public static readonly Tour AdminTour = new(Admin, 2, "Administrator tour",
+    public static readonly Tour AdminTour = new(Admin, 3, "Administrator tour",
         "Subjects and levels, the question bank, assessments, teachers, schedules and attendance.", "Admin",
     [
         new("Admin", "/Index", ["[data-tour=\"admin-welcome\"]"],
@@ -87,10 +90,13 @@ public static class TourCatalog
             "Start with a title, subject, level and time limit. Then configure how many questions of each format each student gets."),
         new("Admin", "/Tests/Index", ["[data-tour=\"tests-list\"]"],
             "Configure, review and publish",
-            "Each assessment moves from Configure to Review & publish. Teachers can only use published assessments. Preview as student and Results are in the ⋯ menu."),
+            "Each assessment moves from Configure to Review & publish. Teachers can only use published assessments. Preview as student and Results are in the ⋯ menu; results can be filtered by teacher and class."),
         new("Admin", "/Teachers/Index", ["[data-tour=\"teachers-list\"]"],
             "Teacher accounts",
             "Add teachers, edit their details, send activation or password reset links, and deactivate accounts. Passwords are never shown to anyone."),
+        new("Admin", "/Classes/Index", ["[data-tour=\"admin-classes\"]"],
+            "Classes and their results",
+            "Every teacher's classes, with submissions and average score. Filter by teacher or search, then open a class to see its results in every assessment and download them as CSV."),
         new("Admin", "/Teaching/Schedule", ["[data-tour=\"schedule-actions\"]"],
             "Teaching schedule",
             "Add weekly classes that repeat automatically (tick several days for a class that meets more than once a week), or one-off classes for extra lessons. Editing a weekly class starts a new version from a date you choose."),

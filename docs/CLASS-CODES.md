@@ -61,8 +61,21 @@ On the teacher results page (`/Teacher/Results/{id}`) and the admin results page
 - A **Class** filter (All classes, each class, "Unassigned (before class codes)"), carried in `?class=`. It applies to the stats cards, the score distribution, the lists and the CSV.
 - A **Class** column in the submission and in-progress lists.
 - A **By class** table: submissions, average, median, highest and lowest per class. Each row links to the filtered view.
-- **Download CSV**: the current filter, with student, email, class, score, max score, percent, submission time and sharing. Files are UTF-8 with BOM, and text that a spreadsheet would treat as a formula is neutralised.
+- **Download CSV**: the current filter, with student, email, class, score, max score, percent and submission time. Files are UTF-8 with BOM, and text that a spreadsheet would treat as a formula is neutralised.
 - Admins and Super Admins see every teacher's classes, labelled "Class · Teacher". Teachers see only their own link's submissions; a filter value for someone else's class is ignored.
+- On the admin page there is also a **Teacher** filter (`?teacher=`): teachers who issued a link for the assessment or have submissions in it. With a teacher chosen, the class list, statistics, By class table and CSV cover only that teacher's classes. The class filter is shown before anyone has submitted, and the By class table lists classes without submissions too (with 0), so admins can see which classes haven't started.
+
+## Admin: Classes
+
+**Classes** (`/Admin/Classes`, in the sidebar under People) lists every teacher's classes with code, submissions, number of assessments, average score and last submission. Filter by teacher and status (active, deactivated, all) or search by class, teacher or code. Opening a class (`/Admin/Classes/{id}`) shows its results in every assessment: summary, a By assessment table (each row opens the assessment's results filtered to the class), all submissions with Review answers, the score distribution and a CSV download. These pages are read-only; teachers manage their own classes.
+
+## Teacher: the class list
+
+`/Teacher/Classes` shows one compact row per class: name, level and submissions, the code with a copy button, its weekly lessons (for example "Sat, Sun 09:00–10:30") and a Results button. **Manage** opens the rest: deactivate, reactivate or delete, the weekly lessons with Remove and Add weekly lesson, and Edit details. With more than four classes a search box filters by name, code or level as you type. Deactivated classes are folded into a section at the bottom. A failed form reopens its class, and links to `#class-{id}` (for example "Manage class" on a class's results page) open that class.
+
+## Score sharing consent (retired)
+
+Students are no longer asked whether their score may be shared publicly: the app never published scores, and teachers and admins always see every score. The checkbox, the Sharing columns, the Shared tab and average, and the CSV column were removed. The database columns (`ScoreSharingConsent`, `ConsentUpdatedAt`) are kept unchanged so past attempts keep what was recorded; new attempts leave them empty. No migration is needed.
 
 Statistics come from the stored effective score (`TestAttempt.Score / MaxScore`), so manual grade overrides are included.
 

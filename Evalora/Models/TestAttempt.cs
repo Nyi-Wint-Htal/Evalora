@@ -55,7 +55,8 @@ public class TestAttempt
 
     public decimal? MaxScore { get; set; }
 
-    // Score-sharing consent
+    // Retired: score-sharing consent is no longer asked. Kept so past
+    // attempts keep their recorded answer; new attempts leave it false.
     public bool ScoreSharingConsent { get; set; }
 
     public DateTime? ConsentUpdatedAt { get; set; }

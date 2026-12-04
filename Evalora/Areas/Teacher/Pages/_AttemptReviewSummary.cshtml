@@ -1,8 +1,7 @@
 @model Evalora.Areas.Teacher.Pages.AttemptReviewModel
 @{ var a = Model.Attempt; }
-<div class="ev-grid ev-grid-4" id="review-summary">
+<div class="ev-grid ev-grid-3" id="review-summary">
     <div class="ev-card ev-stat"><span class="ev-stat-label">Score</span><span class="ev-stat-value" data-summary="score">@UiFormat.Marks(a.Score ?? 0)<small class="ev-muted ev-small"> / @UiFormat.Marks(a.MaxScore ?? 0)</small></span></div>
     <div class="ev-card ev-stat"><span class="ev-stat-label">Percentage</span><span class="ev-stat-value @(Model.Percentage is null ? "is-empty" : "")" data-summary="percent">@UiFormat.Percent(Model.Percentage)</span></div>
     <div class="ev-card ev-stat"><span class="ev-stat-label">Correct answers</span><span class="ev-stat-value">@Model.CorrectCount<small class="ev-muted ev-small"> / @Model.Questions.Count</small></span></div>
-    <div class="ev-card ev-stat"><span class="ev-stat-label">Score sharing</span><span class="ev-stat-value" style="font-size:var(--fs-xl)">@(a.ScoreSharingConsent ? "Consented" : "Private")</span></div>
 </div>

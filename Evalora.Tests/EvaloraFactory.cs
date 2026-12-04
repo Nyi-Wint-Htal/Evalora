@@ -372,13 +372,12 @@ public static class StudentFlow
     }
 
     public static FormUrlEncodedContent AnswerForm(
-        StartedAttempt attempt, string answer, bool autoSubmit = false, bool consent = false)
+        StartedAttempt attempt, string answer, bool autoSubmit = false)
     {
         var fields = new Dictionary<string, string>
         {
             ["__RequestVerificationToken"] = attempt.Token,
-            ["AutoSubmit"] = autoSubmit ? "true" : "false",
-            ["ScoreSharingConsent"] = consent ? "true" : "false"
+            ["AutoSubmit"] = autoSubmit ? "true" : "false"
         };
 
         foreach (var id in attempt.QuestionIds)

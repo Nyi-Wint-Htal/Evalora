@@ -104,8 +104,7 @@ public class AttemptSubmissionService
     public async Task<SubmitOutcome> SubmitAsync(
         int attemptId,
         IDictionary<int, string> postedAnswers,
-        bool autoSubmit,
-        bool scoreSharingConsent)
+        bool autoSubmit)
     {
         try
         {
@@ -142,7 +141,6 @@ public class AttemptSubmissionService
             Complete(
                 attempt,
                 acceptPosted ? postedAnswers : new Dictionary<int, string>(),
-                scoreSharingConsent,
                 now);
 
             await _context.SaveChangesAsync();
@@ -180,7 +178,7 @@ public class AttemptSubmissionService
             if (!IsBeyondGrace(attempt, now))
                 return false;
 
-            Complete(attempt, new Dictionary<int, string>(), scoreSharingConsent: false, now);
+            Complete(attempt, new Dictionary<int, string>(), now);
 
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();
@@ -212,7 +210,6 @@ public class AttemptSubmissionService
     private static void Complete(
         TestAttempt attempt,
         IDictionary<int, string> latestAnswers,
-        bool scoreSharingConsent,
         DateTime submittedAt)
     {
         decimal totalScore = 0m;
@@ -252,7 +249,5 @@ public class AttemptSubmissionService
         attempt.SubmittedAt = submittedAt;
         attempt.CompletedAt = submittedAt;
         attempt.IsCompleted = true;
-        attempt.ScoreSharingConsent = scoreSharingConsent;
-        attempt.ConsentUpdatedAt = scoreSharingConsent ? submittedAt : null;
     }
 }

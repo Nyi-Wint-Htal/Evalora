@@ -627,7 +627,7 @@ public class ClassResultsTests : IClassFixture<EvaloraFactory>
     public void Statistics_are_computed_per_group()
     {
         ClassResults.Row R(int id, int? cls, decimal score) =>
-            new(id, "S", "s@example.test", cls, cls is null ? null : $"C{cls}", null, score, 2m, DateTime.UtcNow, false);
+            new(id, "S", "s@example.test", cls, cls is null ? null : $"C{cls}", null, score, 2m, DateTime.UtcNow);
         var groups = ClassResults.Group([R(1, 1, 2), R(2, 1, 1), R(3, 2, 0), R(4, null, 2)]);
         Assert.Equal(["1", "2", ClassResults.Unassigned], groups.Select(g => g.Key));
         var c1 = groups[0].Stats;
@@ -642,7 +642,7 @@ public class ClassResultsTests : IClassFixture<EvaloraFactory>
     [Fact]
     public void Csv_neutralises_formulas_in_student_text()
     {
-        var row = new ClassResults.Row(1, "=HYPERLINK(\"x\")", "s@example.test", null, null, null, 1, 2, DateTime.UtcNow, false);
+        var row = new ClassResults.Row(1, "=HYPERLINK(\"x\")", "s@example.test", null, null, null, 1, 2, DateTime.UtcNow);
         var text = Encoding.UTF8.GetString(ClassResults.ToCsv([row], includeAssessment: false));
         Assert.Contains("\"'=HYPERLINK(\"\"x\"\")\"", text);
     }

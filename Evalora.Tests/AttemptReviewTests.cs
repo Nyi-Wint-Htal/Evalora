@@ -32,7 +32,6 @@ public static class ReviewSeed
         {
             ["__RequestVerificationToken"] = attempt.Token,
             ["AutoSubmit"] = "false",
-            ["ScoreSharingConsent"] = "false",
             [$"Answers[{attempt.QuestionIds[0]}]"] = JsonSerializer.Serialize("4"),
             [$"Answers[{attempt.QuestionIds[1]}]"] = JsonSerializer.Serialize("3")
         };

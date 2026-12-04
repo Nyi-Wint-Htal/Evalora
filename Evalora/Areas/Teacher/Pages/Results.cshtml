@@ -89,7 +89,6 @@
         <div class="ev-card-head" style="padding-bottom:0;border-bottom:0">
             <div class="ev-tabs" role="tablist" data-tabs aria-label="Attempt lists">
                 <button type="button" class="ev-tab" role="tab" id="tab-all" aria-controls="panel-all" aria-selected="@(issued is null ? "true" : "false")">Submitted <span class="ev-count">@Model.TotalSubmissions</span></button>
-                <button type="button" class="ev-tab" role="tab" id="tab-shared" aria-controls="panel-shared" aria-selected="false" tabindex="-1">Shared <span class="ev-count">@Model.ConsentedSubmissions</span></button>
                 <button type="button" class="ev-tab" role="tab" id="tab-progress" aria-controls="panel-progress" aria-selected="@(issued is null ? "false" : "true")" tabindex="-1">In progress <span class="ev-count">@Model.InProgressAttempts.Count</span></button>
             </div>
         </div>
@@ -109,7 +108,7 @@
             {
                 <div class="ev-table-wrap" role="region" aria-label="Submitted attempts" tabindex="0">
                     <table class="ev-table ev-table-stack">
-                        <thead><tr><th scope="col">Student</th><th scope="col">Class</th><th scope="col" class="num">Score</th><th scope="col" class="num">Percent</th><th scope="col">Sharing</th><th scope="col">Submitted</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+                        <thead><tr><th scope="col">Student</th><th scope="col">Class</th><th scope="col" class="num">Score</th><th scope="col" class="num">Percent</th><th scope="col">Submitted</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
                         <tbody>
                             @foreach (var r in Model.AllStudentResults.OrderByDescending(r => r.SubmittedAt))
                             {
@@ -118,7 +117,6 @@
                                     <td data-label="Class">@if (r.ClassName is null) { <span class="ev-badge ev-badge-neutral">Unassigned</span> } else { @r.ClassName }</td>
                                     <td data-label="Score" class="num ev-nowrap">@UiFormat.Marks(r.Score) / @UiFormat.Marks(r.MaxScore)</td>
                                     <td data-label="Percent" class="num"><strong>@r.Percentage.ToString("0.#")%</strong></td>
-                                    <td data-label="Sharing">@if (r.ScoreSharingConsent) { <span class="ev-badge ev-badge-success"><icon name="check" /> Consented</span> } else { <span class="ev-badge ev-badge-neutral">Private</span> }</td>
                                     <td data-label="Submitted" class="ev-nowrap">@UiFormat.DateTime(r.SubmittedAt)</td>
                                     <td class="ev-actions-cell"><a class="ev-btn ev-btn-secondary ev-btn-sm" asp-page="/AttemptReview" asp-route-attemptId="@r.AttemptId">Review</a></td>
                                 </tr>
@@ -126,27 +124,6 @@
                         </tbody>
                     </table>
                 </div>
-            }
-        </div>
-
-        <div class="ev-tabpanel" role="tabpanel" id="panel-shared" aria-labelledby="tab-shared" hidden>
-            <p class="ev-hint" style="padding:16px 24px 0">Students who agreed to have their score shared. Use this list if you display results to the class.</p>
-            @if (Model.StudentResults.Count == 0)
-            {
-                <div class="ev-empty ev-empty-sm"><span class="ev-empty-art"><icon name="eye-off" /></span><h3>No shareable results</h3><p>No student has consented to sharing their score yet.</p></div>
-            }
-            else
-            {
-                <ol class="ev-list ev-rank">
-                    @foreach (var r in Model.StudentResults.OrderByDescending(r => r.Percentage).ThenBy(r => r.SubmittedAt))
-                    {
-                        <li class="ev-list-item">
-                            <span class="ev-avatar is-soft" aria-hidden="true">@UiFormat.Initials(r.StudentName)</span>
-                            <div class="ev-li-main"><div class="ev-li-title">@r.StudentName</div><div class="ev-li-sub">@UiFormat.Marks(r.Score) / @UiFormat.Marks(r.MaxScore) marks</div></div>
-                            <strong class="ev-li-end ev-num">@r.Percentage.ToString("0.#")%</strong>
-                        </li>
-                    }
-                </ol>
             }
         </div>
 

@@ -1,0 +1,85 @@
+@page
+@model Evalora.Areas.Admin.Pages.Classes.IndexModel
+@using Evalora.Services
+@{
+    ViewData["Title"] = "Classes";
+    ViewData["Crumbs"] = new List<Crumb> { new("Overview", Url.Page("/Index")), new("Classes") };
+    var filtered = !string.IsNullOrEmpty(Model.TeacherFilter) || !string.IsNullOrWhiteSpace(Model.Search) || Model.Status != Evalora.Areas.Admin.Pages.Classes.IndexModel.Active;
+}
+
+<div class="ev-studio ev-stack-lg">
+<header class="ev-studio-head" data-tour="admin-classes">
+    <div>
+        <p class="ev-studio-kicker"><span class="ev-studio-tile" aria-hidden="true"><icon name="graduation-cap" /></span><span class="ev-kicker">People · Classes</span></p>
+        <h1>Classes</h1>
+        <p class="ev-page-sub">Every teacher's classes and how they are doing. Open a class to see its results in every assessment. Teachers create and manage their own classes.</p>
+    </div>
+</header>
+
+@if (Model.TotalClasses == 0)
+{
+    <section class="ev-card">
+        <div class="ev-empty"><mascot pose="waiting" size="md" /><h2 class="h3">No classes yet</h2>
+            <p>Teachers create classes on their Classes page. They appear here with their results.</p></div>
+    </section>
+}
+else
+{
+    <form method="get" class="ev-card ev-card-pad ev-class-filter" data-clean-get aria-label="Filter classes">
+        <div class="ev-field">
+            <label for="cls-teacher" class="ev-label">Teacher</label>
+            <select id="cls-teacher" name="teacher" class="ev-select" data-autosubmit>
+                <option value="">All teachers</option>
+                @foreach (var (tid, tname) in Model.TeacherOptions) { <option value="@tid" selected="@(Model.TeacherFilter == tid)">@tname</option> }
+            </select>
+        </div>
+        <div class="ev-field">
+            <label for="cls-status" class="ev-label">Status</label>
+            <select id="cls-status" name="status" class="ev-select" data-autosubmit>
+                <option value="active" selected="@(Model.Status == "active")">Active</option>
+                <option value="inactive" selected="@(Model.Status == "inactive")">Deactivated</option>
+                <option value="all" selected="@(Model.Status == "all")">All</option>
+            </select>
+        </div>
+        <div class="ev-field">
+            <label for="cls-q" class="ev-label">Search</label>
+            <input id="cls-q" name="q" type="search" class="ev-input" value="@Model.Search" placeholder="Class, teacher or code" />
+        </div>
+        <div class="ev-cluster">
+            @if (filtered) { <a class="ev-btn ev-btn-quiet ev-btn-sm" asp-page="/Classes/Index"><icon name="x" class="sm" /> Clear</a> }
+            <button type="submit" class="ev-btn ev-btn-secondary ev-btn-sm" data-no-busy><icon name="search" class="sm" /> Search</button>
+        </div>
+    </form>
+
+    <section class="ev-card" aria-labelledby="cls-title">
+        <div class="ev-card-head"><h2 id="cls-title">@(Model.Status switch { "inactive" => "Deactivated classes", "all" => "All classes", _ => "Active classes" })</h2><span class="ev-meta" aria-live="polite">@Model.Rows.Count @(Model.Rows.Count == 1 ? "class" : "classes")</span></div>
+        @if (Model.Rows.Count == 0)
+        {
+            <div class="ev-empty ev-empty-sm"><span class="ev-empty-art"><icon name="search" /></span><h3>No classes match</h3><p>Try another teacher, status or search.</p></div>
+        }
+        else
+        {
+            <div class="ev-table-wrap" role="region" aria-labelledby="cls-title" tabindex="0">
+                <table class="ev-table ev-table-stack">
+                    <thead><tr><th scope="col">Class</th><th scope="col">Teacher</th><th scope="col">Code</th><th scope="col" class="num">Submissions</th><th scope="col" class="num">Average</th><th scope="col">Last submission</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+                    <tbody>
+                        @foreach (var r in Model.Rows)
+                        {
+                            <tr>
+                                <td><div class="ev-cell-title"><a asp-page="/Classes/Details" asp-route-id="@r.Id">@r.Name</a></div>
+                                    <div class="ev-cell-sub">@(r.LevelName ?? "Any level")@if (!r.IsActive) { <text> · </text><span class="ev-badge ev-badge-neutral"><icon name="ban" /> Deactivated</span> }</div></td>
+                                <td data-label="Teacher">@r.TeacherName</td>
+                                <td data-label="Code"><span class="ev-code ev-code-sm ev-nowrap">@r.Code</span></td>
+                                <td data-label="Submissions" class="num"><strong>@r.Submissions</strong><span class="ev-cell-sub ev-block">@r.Assessments @(r.Assessments == 1 ? "assessment" : "assessments")</span></td>
+                                <td data-label="Average" class="num"><strong>@UiFormat.Percent(r.Average)</strong></td>
+                                <td data-label="Last submission" class="ev-nowrap">@(r.LastSubmission is DateTime d ? UiFormat.DateTime(d) : "—")</td>
+                                <td class="ev-actions-cell"><a class="ev-btn ev-btn-secondary ev-btn-sm" asp-page="/Classes/Details" asp-route-id="@r.Id"><icon name="chart-column" class="sm" /> Results<span class="sr-only"> of @r.Name</span></a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+</div>
