@@ -6,10 +6,20 @@
     var active = Model.Teachers.Count(t => t.IsActive);
 }
 
-<header class="ev-page-head">
+<div class="ev-studio is-pink ev-stack-lg">
+<header class="ev-studio-head">
     <div>
-        <h1>Teachers</h1>
+        <p class="ev-studio-kicker"><span class="ev-studio-tile" aria-hidden="true"><icon name="users" /></span><span class="ev-kicker">People · Teachers</span></p>
+        <h1>Your <em>teaching team</em></h1>
         <p class="ev-page-sub">Teachers share published assessments with students and see results for their own links only.</p>
+        @if (Model.Teachers.Count > 0)
+        {
+            <ul class="ev-tally" aria-label="Teacher totals">
+                <li><b>@Model.Teachers.Count</b> @(Model.Teachers.Count == 1 ? "teacher" : "teachers")</li>
+                <li><b>@active</b> active</li>
+                <li><b>@(Model.Teachers.Count - active)</b> deactivated</li>
+            </ul>
+        }
     </div>
     <div class="ev-page-actions">
         <a class="ev-btn ev-btn-primary" asp-page="/Teachers/Create"><icon name="user-plus" class="sm" /> Add teacher</a>
@@ -29,9 +39,9 @@
 }
 else
 {
-    <section class="ev-card" data-filter-scope="#teachers-table" aria-labelledby="teachers-title">
+    <section class="ev-stack" data-filter-scope="#teachers-list" aria-labelledby="teachers-title">
         <h2 id="teachers-title" class="sr-only">Teacher accounts</h2>
-        <div class="ev-card-head ev-toolbar">
+        <div class="ev-shelf">
             <div class="ev-seg" role="group" aria-label="Filter by status">
                 <button type="button" data-filter-status="all" aria-pressed="true">All <span class="ev-count">@Model.Teachers.Count</span></button>
                 <button type="button" data-filter-status="active" aria-pressed="false">Active <span class="ev-count">@active</span></button>
@@ -42,50 +52,49 @@ else
                 <label for="teacher-search" class="sr-only">Search teachers</label>
                 <input id="teacher-search" type="search" class="ev-input" placeholder="Search name or email" data-filter-text data-global-search autocomplete="off" />
             </div>
+            <span class="ev-shelf-count" data-filter-count data-filter-noun="shown" aria-live="polite">@Model.Teachers.Count shown</span>
         </div>
-        <div class="ev-table-wrap" role="region" aria-label="Teachers" tabindex="0">
-            <table class="ev-table ev-table-stack" id="teachers-table" data-filter-empty="#teachers-empty">
-                <thead><tr><th scope="col">Teacher</th><th scope="col">Email</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
-                <tbody>
-                    @foreach (var t in Model.Teachers)
-                    {
-                        <tr data-search="@($"{t.FullName} {t.Email}".ToLowerInvariant())" data-status="@(t.IsActive ? "active" : "inactive")">
-                            <td><span class="ev-cluster" style="flex-wrap:nowrap"><span class="ev-avatar @(t.IsActive ? "" : "is-soft")" aria-hidden="true">@UiFormat.Initials(t.FullName)</span><span class="ev-cell-title">@t.FullName</span></span></td>
-                            <td data-label="Email" class="ev-break">@t.Email</td>
-                            <td data-label="Status">
-                                @if (t.IsActive) { <span class="ev-badge ev-badge-success"><span class="dot"></span>Active</span> }
-                                else { <span class="ev-badge ev-badge-neutral"><span class="dot"></span>Deactivated</span> }
-                            </td>
-                            <td class="ev-actions-cell">
-                                <div class="ev-row-actions">
-                                    @if (t.IsActive)
-                                    {
-                                        <form method="post" asp-page-handler="Deactivate" asp-route-id="@t.Id"
-                                              data-confirm="@t.FullName will be signed out and unable to sign in. Their assessment links and student results are kept."
-                                              data-confirm-title="Deactivate teacher?" data-confirm-action="Deactivate" data-confirm-tone="warning" data-confirm-icon="user-x">
-                                            <button type="submit" class="ev-btn ev-btn-secondary ev-btn-sm"><icon name="user-x" class="sm" /> Deactivate</button>
-                                        </form>
-                                    }
-                                    else
-                                    {
-                                        <form method="post" asp-page-handler="Reactivate" asp-route-id="@t.Id"
-                                              data-confirm="@t.FullName will be able to sign in again." data-confirm-title="Reactivate teacher?" data-confirm-action="Reactivate" data-confirm-icon="user-check">
-                                            <button type="submit" class="ev-btn ev-btn-secondary ev-btn-sm"><icon name="user-check" class="sm" /> Reactivate</button>
-                                        </form>
-                                    }
-                                    <form method="post" asp-page-handler="Delete" asp-route-id="@t.Id"
-                                          data-confirm="This permanently deletes @t.FullName's account. Teachers who own assessment links or content cannot be deleted; deactivate them instead."
-                                          data-confirm-title="Delete teacher?" data-confirm-action="Delete" data-confirm-tone="danger" data-confirm-icon="trash-2">
-                                        <button type="submit" class="ev-icon-btn ev-icon-btn-danger" aria-label="Delete @t.FullName" data-tooltip="Delete"><icon name="trash-2" /></button>
-                                    </form>
-                                </div>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-        <div class="ev-empty ev-empty-sm" id="teachers-empty" hidden><span class="ev-empty-art"><icon name="search" /></span><h3>No teachers match</h3></div>
-        <div class="ev-card-foot ev-small ev-muted"><span data-filter-count data-filter-noun="shown" aria-live="polite">@Model.Teachers.Count shown</span></div>
+        <ul class="ev-people" id="teachers-list" data-filter-empty="#teachers-empty">
+            @foreach (var t in Model.Teachers)
+            {
+                <li class="ev-person @(t.IsActive ? "" : "is-inactive")" data-search="@($"{t.FullName} {t.Email}".ToLowerInvariant())" data-status="@(t.IsActive ? "active" : "inactive")">
+                    <div class="ev-person-top">
+                        <span class="ev-person-avatar" aria-hidden="true">@UiFormat.Initials(t.FullName)</span>
+                        <div style="min-width:0">
+                            <h3>@t.FullName</h3>
+                            <div class="ev-person-email">@t.Email</div>
+                        </div>
+                    </div>
+                    <div class="ev-person-foot">
+                        @if (t.IsActive) { <span class="ev-stamp is-open">Active</span> }
+                        else { <span class="ev-stamp is-draft">Deactivated</span> }
+                        <div class="ev-row-actions">
+                            @if (t.IsActive)
+                            {
+                                <form method="post" asp-page-handler="Deactivate" asp-route-id="@t.Id"
+                                      data-confirm="@t.FullName will be signed out and unable to sign in. Their assessment links and student results are kept."
+                                      data-confirm-title="Deactivate teacher?" data-confirm-action="Deactivate" data-confirm-tone="warning" data-confirm-icon="user-x">
+                                    <button type="submit" class="ev-btn ev-btn-secondary ev-btn-sm" aria-label="Deactivate @t.FullName"><icon name="user-x" class="sm" /> Deactivate</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <form method="post" asp-page-handler="Reactivate" asp-route-id="@t.Id"
+                                      data-confirm="@t.FullName will be able to sign in again." data-confirm-title="Reactivate teacher?" data-confirm-action="Reactivate" data-confirm-icon="user-check">
+                                    <button type="submit" class="ev-btn ev-btn-secondary ev-btn-sm" aria-label="Reactivate @t.FullName"><icon name="user-check" class="sm" /> Reactivate</button>
+                                </form>
+                            }
+                            <form method="post" asp-page-handler="Delete" asp-route-id="@t.Id"
+                                  data-confirm="This permanently deletes @t.FullName's account. Teachers who own assessment links or content cannot be deleted; deactivate them instead."
+                                  data-confirm-title="Delete teacher?" data-confirm-action="Delete" data-confirm-tone="danger" data-confirm-icon="trash-2">
+                                <button type="submit" class="ev-icon-btn ev-icon-btn-danger" aria-label="Delete @t.FullName" data-tooltip="Delete"><icon name="trash-2" /></button>
+                            </form>
+                        </div>
+                    </div>
+                </li>
+            }
+        </ul>
+        <div class="ev-card ev-empty ev-empty-sm" id="teachers-empty" hidden><span class="ev-empty-art"><icon name="search" /></span><h3>No teachers match</h3></div>
     </section>
 }
+</div>

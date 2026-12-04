@@ -8,26 +8,22 @@
 @if (Model.Test != null)
 {
     var t = Model.Test;
-    <header class="ev-page-head">
+    <div class="ev-studio ev-stack-lg">
+    <header class="ev-studio-head">
         <div>
+            <p class="ev-studio-kicker"><span class="ev-studio-tile" aria-hidden="true"><icon name="sliders-horizontal" /></span><span class="ev-kicker">Assessments · Step 2 of 3</span></p>
             <ol class="ev-steps" aria-label="Assessment setup steps">
                 <li class="is-done">Details</li><li class="sep" aria-hidden="true"></li>
                 <li aria-current="step">Questions &amp; time</li><li class="sep" aria-hidden="true"></li>
                 <li>Review &amp; publish</li>
             </ol>
-            <h1 style="margin-top:16px">@t.Title</h1>
-            <p class="ev-page-sub ev-cluster">
-                <span class="ev-chip"><icon name="book-open" /> @t.Subject.Name</span>
-                <span class="ev-chip"><icon name="layers" /> @t.Level.Name</span>
-                @if (t.IsPublished)
-                {
-                    <span class="ev-badge ev-badge-success"><span class="dot"></span>Published</span>
-                }
-                else
-                {
-                    <span class="ev-badge ev-badge-neutral"><span class="dot"></span>Draft</span>
-                }
-            </p>
+            <h1>@t.Title</h1>
+            <ul class="ev-tally" aria-label="Assessment details">
+                <li>@(t.IsPublished ? "Published" : "Draft")</li>
+                <li><icon name="book-open" class="sm" /> @t.Subject.Name</li>
+                <li><icon name="layers" class="sm" /> @t.Level.Name</li>
+                <li><b>@Model.AvailableQuestionCount</b> active in bank</li>
+            </ul>
         </div>
         <div class="ev-page-actions">
             <a class="ev-btn ev-btn-secondary" asp-page="/Tests/Preview" asp-route-id="@t.Id"><icon name="eye" class="sm" /> Preview</a>
@@ -84,20 +80,20 @@
                                     var none = row.AvailableCount == 0;
                                     <tr class="@(none ? "is-unavailable" : "")">
                                         <th scope="row">
-                                            <span class="ev-cluster" style="flex-wrap:nowrap"><icon name="@UiFormat.QuestionTypeIcon(row.QuestionType)" class="sm ev-muted" /> @row.DisplayName</span>
+                                            <span class="ev-cluster" style="flex-wrap:nowrap"><i class="ev-qkey" data-type="@row.QuestionType" aria-hidden="true"></i><icon name="@UiFormat.QuestionTypeIcon(row.QuestionType)" class="sm ev-muted" /> @row.DisplayName</span>
                                             <input type="hidden" asp-for="Input[i].QuestionType" />
                                             <input type="hidden" asp-for="Input[i].DisplayName" />
                                             <input type="hidden" asp-for="Input[i].AvailableCount" />
                                         </th>
-                                        <td class="num">@row.AvailableCount</td>
-                                        <td>
+                                        <td class="num" data-label="Available">@row.AvailableCount</td>
+                                        <td data-label="Questions">
                                             <label class="sr-only" for="Input_@(i)__QuestionCount">Number of @row.DisplayName questions</label>
                                             <input asp-for="Input[i].QuestionCount" type="number" class="ev-input ev-input-sm question-count"
                                                    min="0" max="@row.AvailableCount" data-available="@row.AvailableCount" inputmode="numeric"
                                                    disabled="@none" />
                                             <span asp-validation-for="Input[i].QuestionCount" class="field-validation-error"></span>
                                         </td>
-                                        <td>
+                                        <td data-label="Marks each">
                                             <label class="sr-only" for="Input_@(i)__MarksPerQuestion">Marks per @row.DisplayName question</label>
                                             <input asp-for="Input[i].MarksPerQuestion" type="number" class="ev-input ev-input-sm marks-input"
                                                    min="0.5" max="100" step="any" inputmode="decimal" required />
@@ -120,7 +116,7 @@
                     </div>
                 </div>
                 <div class="ev-card-foot">
-                    <div class="ev-mini-stats ev-config-totals" aria-live="polite">
+                    <div class="ev-mini-stats ev-config-totals ev-ink-totals" aria-live="polite">
                         <div class="ev-mini-stat"><div class="k">Questions</div><div class="v" id="totalQuestions">@Model.TotalQuestionsToGenerate</div></div>
                         <div class="ev-mini-stat"><div class="k">Total marks</div><div class="v" id="totalMarks">@Model.TotalMarks.ToString("0.##")</div></div>
                     </div>
@@ -130,7 +126,7 @@
         </div>
 
         <aside class="ev-stack-lg">
-            <form method="post" asp-page-handler="UpdateDetails" asp-route-id="@t.Id" class="ev-card" novalidate>
+            <form method="post" asp-page-handler="UpdateDetails" asp-route-id="@t.Id" class="ev-card ev-card-brand is-sun ev-form-block" novalidate>
                 <div class="ev-card-head"><h2>Details</h2></div>
                 <div class="ev-card-body ev-stack">
                     <div class="ev-field">
@@ -155,6 +151,7 @@
                 </div>
             </section>
         </aside>
+    </div>
     </div>
 }
 

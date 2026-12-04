@@ -12,14 +12,16 @@
 {
     var t = Model.Test;
     var ready = !t.IsPublished && Model.Version != null && Model.HasRules && Model.HasEnoughQuestions;
-    <header class="ev-page-head">
+    <div class="ev-studio ev-stack-lg">
+    <header class="ev-studio-head">
         <div>
+            <p class="ev-studio-kicker"><span class="ev-studio-tile" aria-hidden="true"><icon name="rocket" /></span><span class="ev-kicker">Assessments · Step 3 of 3</span></p>
             <ol class="ev-steps" aria-label="Assessment setup steps">
                 <li class="is-done">Details</li><li class="sep" aria-hidden="true"></li>
                 <li class="is-done">Questions &amp; time</li><li class="sep" aria-hidden="true"></li>
                 <li aria-current="step">Review &amp; publish</li>
             </ol>
-            <h1 style="margin-top:16px">@t.Title</h1>
+            <h1>@t.Title</h1>
             <p class="ev-page-sub">@t.Subject.Name · @t.Level.Name@(Model.Version != null ? $" · version {Model.Version.VersionNumber}" : "")</p>
         </div>
         <div class="ev-page-actions">
@@ -71,7 +73,7 @@
                                 var available = Model.AvailableCounts.GetValueOrDefault(r.QuestionType);
                                 var ok = available >= r.QuestionCount;
                                 <tr>
-                                    <td><span class="ev-cluster" style="flex-wrap:nowrap"><icon name="@UiFormat.QuestionTypeIcon(r.QuestionType)" class="sm ev-muted" /><span class="ev-cell-title">@UiFormat.QuestionTypeLabel(r.QuestionType)</span></span></td>
+                                    <td><span class="ev-cluster" style="flex-wrap:nowrap"><i class="ev-qkey" data-type="@r.QuestionType" aria-hidden="true"></i><icon name="@UiFormat.QuestionTypeIcon(r.QuestionType)" class="sm ev-muted" /><span class="ev-cell-title">@UiFormat.QuestionTypeLabel(r.QuestionType)</span></span></td>
                                     <td data-label="Questions" class="num">@r.QuestionCount</td>
                                     <td data-label="Marks each" class="num">@UiFormat.Marks(r.MarksPerQuestion)</td>
                                     <td data-label="Available" class="num">@available</td>
@@ -87,12 +89,17 @@
             }
         </section>
 
-        <aside class="ev-card" aria-labelledby="summary-title">
-            <div class="ev-card-head"><h2 id="summary-title">Summary</h2></div>
+        <aside class="ev-card ev-receipt" aria-labelledby="summary-title">
+            <div class="ev-receipt-top">
+                <h2 id="summary-title">Summary</h2>
+                <span class="ev-stamp @(t.IsPublished ? "is-open" : "is-closed")">@(t.IsPublished ? "Published" : "Draft")</span>
+            </div>
+            <dl class="ev-receipt-nums">
+                <div><dt>Questions per student</dt><dd>@Model.TotalQuestions</dd></div>
+                <div><dt>Total marks</dt><dd>@UiFormat.Marks(Model.TotalMarks)</dd></div>
+            </dl>
             <div class="ev-card-body ev-stack">
                 <dl class="ev-dl">
-                    <div><dt>Questions per student</dt><dd>@Model.TotalQuestions</dd></div>
-                    <div><dt>Total marks</dt><dd>@UiFormat.Marks(Model.TotalMarks)</dd></div>
                     <div><dt>Time limit</dt><dd>@(t.TimeLimitMinutes is int m ? $"{m} minutes" : "No limit")</dd></div>
                     <div><dt>Status</dt><dd>@(t.IsPublished ? "Published" : "Draft")</dd></div>
                 </dl>
@@ -111,5 +118,6 @@
                 }
             </div>
         </aside>
+    </div>
     </div>
 }

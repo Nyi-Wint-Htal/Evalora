@@ -10,19 +10,25 @@
     };
 }
 
-<header class="ev-page-head">
+<div class="ev-studio is-sun ev-stack-lg">
+<header class="ev-studio-head">
     <div>
-        <h1>Question bank</h1>
+        <p class="ev-studio-kicker"><span class="ev-studio-tile" aria-hidden="true"><icon name="library-big" /></span><span class="ev-kicker">Content · Question bank</span></p>
+        <h1>The question <em>bank</em></h1>
         <p class="ev-page-sub">Reusable questions. Assessments draw from active questions that match their subject and level.</p>
+        <ul class="ev-tally" aria-label="Question totals">
+            <li><b>@Model.AllCount</b> @(Model.AllCount == 1 ? "question" : "questions")</li>
+            @if (filtered) { <li><b>@Model.TotalCount</b> match the filters</li> }
+        </ul>
     </div>
     <div class="ev-page-actions">
         <a class="ev-btn ev-btn-primary" asp-page="/Questions/Create"><icon name="plus" class="sm" /> New question</a>
     </div>
 </header>
 
-<section class="ev-card" aria-labelledby="qb-title">
+<section class="ev-stack" aria-labelledby="qb-title">
     <h2 id="qb-title" class="sr-only">Questions</h2>
-    <form method="get" class="ev-card-head ev-toolbar ev-filter-bar" role="search" aria-label="Filter questions">
+    <form method="get" class="ev-shelf ev-filter-bar" role="search" aria-label="Filter questions">
         <div class="ev-search">
             <icon name="search" />
             <label for="Search" class="sr-only">Search question text</label>
@@ -57,7 +63,7 @@
 
     @if (Model.Questions.Count == 0)
     {
-        <div class="ev-empty">
+        <div class="ev-card ev-empty">
             <mascot pose="@(filtered ? "thinking" : "empty")" size="md" />
             @if (filtered)
             {
@@ -75,37 +81,30 @@
     }
     else
     {
-        <div class="ev-table-wrap" role="region" aria-label="Questions" tabindex="0">
-            <table class="ev-table ev-table-stack ev-qb-table">
-                <thead>
-                    <tr>
-                        <th scope="col">Question</th>
-                        <th scope="col">Type</th>
-                        <th scope="col">Subject · Level</th>
-                        <th scope="col">Status</th>
-                        <th scope="col">Updated</th>
-                        <th scope="col"><span class="sr-only">Actions</span></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var q in Model.Questions)
-                    {
-                        <tr>
-                            <td class="ev-qb-text"><a class="ev-cell-title" asp-page="/Questions/Edit" asp-route-id="@q.Id">@q.Text</a></td>
-                            <td data-label="Type"><span class="ev-chip ev-nowrap"><icon name="@UiFormat.QuestionTypeIcon(q.QuestionType)" /> @UiFormat.QuestionTypeLabel(q.QuestionType)</span></td>
-                            <td data-label="Subject · Level">@q.Subject · @q.Level</td>
-                            <td data-label="Status">
-                                @if (q.IsActive) { <span class="ev-badge ev-badge-success"><span class="dot"></span>Active</span> }
-                                else { <span class="ev-badge ev-badge-neutral"><span class="dot"></span>Inactive</span> }
-                            </td>
-                            <td data-label="Updated" class="ev-nowrap">@UiFormat.DateTime(q.UpdatedAt)</td>
-                            <td class="ev-actions-cell"><a class="ev-btn ev-btn-secondary ev-btn-sm" asp-page="/Questions/Edit" asp-route-id="@q.Id" aria-label="Edit question: @q.Text"><icon name="pencil" class="sm" /> Edit</a></td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-        <div class="ev-card-foot">
+        <ul class="ev-type-key" aria-label="Colour key for question formats">
+            @foreach (var t in UiFormat.QuestionTypes)
+            {
+                <li><i class="ev-qkey" data-type="@t" aria-hidden="true"></i>@UiFormat.QuestionTypeLabel(t)</li>
+            }
+        </ul>
+        <ol class="ev-qcards">
+            @foreach (var q in Model.Questions)
+            {
+                <li class="ev-qcard @(q.IsActive ? "" : "is-inactive")" data-type="@q.QuestionType">
+                    <div class="ev-qcard-head">
+                        <span class="ev-chip ev-nowrap"><icon name="@UiFormat.QuestionTypeIcon(q.QuestionType)" /> @UiFormat.QuestionTypeLabel(q.QuestionType)</span>
+                        @if (q.IsActive) { <span class="ev-badge ev-badge-success"><span class="dot"></span>Active</span> }
+                        else { <span class="ev-badge ev-badge-neutral"><span class="dot"></span>Inactive</span> }
+                    </div>
+                    <h3 class="ev-qcard-text"><a asp-page="/Questions/Edit" asp-route-id="@q.Id">@q.Text</a></h3>
+                    <div class="ev-qcard-foot">
+                        <span>@q.Subject · @q.Level<br /><time datetime="@q.UpdatedAt.ToString("o")">@UiFormat.DateTime(q.UpdatedAt)</time></span>
+                        <a class="ev-btn ev-btn-secondary ev-btn-sm" asp-page="/Questions/Edit" asp-route-id="@q.Id" aria-label="Edit question: @q.Text"><icon name="pencil" class="sm" /> Edit</a>
+                    </div>
+                </li>
+            }
+        </ol>
+        <div class="ev-shelf ev-between">
             <span class="ev-small ev-muted">Showing @((Model.PageNumber - 1) * Models_PageSize() + 1)–@((Model.PageNumber - 1) * Models_PageSize() + Model.Questions.Count) of @Model.TotalCount@(filtered ? $" (filtered from {Model.AllCount})" : "")</span>
             @if (Model.TotalPages > 1)
             {
@@ -130,6 +129,7 @@
         </div>
     }
 </section>
+</div>
 @functions {
     private static int Models_PageSize() => Evalora.Areas.Admin.Pages.Questions.IndexModel.PageSize;
 }

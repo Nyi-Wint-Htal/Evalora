@@ -6,26 +6,26 @@
     IReadOnlyList<decimal> percentages = Model.AllStudentResults.Select(r => r.Percentage).ToList();
 }
 
-<header class="ev-page-head">
+<div class="ev-studio ev-stack-lg">
+<header class="ev-studio-head">
     <div>
-        <p class="ev-eyebrow"><icon name="chart-column" class="sm" /> Results</p>
+        <p class="ev-studio-kicker"><span class="ev-studio-tile" aria-hidden="true"><icon name="chart-column" /></span><span class="ev-kicker">Assessments · Results</span></p>
         <h1>@Model.Assessment?.Title</h1>
         <p class="ev-page-sub">All submitted attempts, from every teacher link. Scores are only shown publicly for students who consented.</p>
     </div>
 </header>
 
-<div class="ev-grid ev-grid-4">
-    <div class="ev-card ev-stat"><div class="ev-stat-top"><span class="ev-stat-label">Submissions</span><span class="ev-stat-icon"><icon name="send" /></span></div>
-        <span class="ev-stat-value">@Model.TotalSubmissions</span><span class="ev-stat-foot">@Model.ConsentedSubmissions consented to sharing</span></div>
-    <div class="ev-card ev-stat"><div class="ev-stat-top"><span class="ev-stat-label">Average score</span><span class="ev-stat-icon tone-info"><icon name="percent" /></span></div>
-        <span class="ev-stat-value @(Model.OverallAverage is null ? "is-empty" : "")">@UiFormat.Percent(Model.OverallAverage)</span><span class="ev-stat-foot">Median @UiFormat.Percent(Model.Median)</span></div>
-    <div class="ev-card ev-stat"><div class="ev-stat-top"><span class="ev-stat-label">Highest</span><span class="ev-stat-icon tone-success"><icon name="trending-up" /></span></div>
-        <span class="ev-stat-value @(Model.Highest is null ? "is-empty" : "")">@UiFormat.Percent(Model.Highest)</span><span class="ev-stat-foot">Lowest @UiFormat.Percent(Model.Lowest)</span></div>
-    <div class="ev-card ev-stat"><div class="ev-stat-top"><span class="ev-stat-label">Shared average</span><span class="ev-stat-icon tone-warning"><icon name="users" /></span></div>
-        <span class="ev-stat-value @(Model.AveragePercentage is null ? "is-empty" : "")">@UiFormat.Percent(Model.AveragePercentage)</span><span class="ev-stat-foot">Consented students only</span></div>
-</div>
+<section aria-labelledby="r-stats"><h2 id="r-stats" class="sr-only">Summary</h2>
+    <dl class="ev-scoreboard">
+        <div class="ev-score"><dt>Submissions</dt><dd><span class="n">@Model.TotalSubmissions</span><span class="sub">@Model.ConsentedSubmissions consented to sharing</span></dd></div>
+        <div class="ev-score" style="--tone:var(--c-blue)"><dt>Average score</dt><dd><span class="n @(Model.OverallAverage is null ? "is-empty" : "")">@UiFormat.Percent(Model.OverallAverage)</span><span class="sub">Median @UiFormat.Percent(Model.Median)</span></dd></div>
+        <div class="ev-score" style="--tone:var(--c-mint)"><dt>Highest</dt><dd><span class="n @(Model.Highest is null ? "is-empty" : "")">@UiFormat.Percent(Model.Highest)</span><span class="sub">Lowest @UiFormat.Percent(Model.Lowest)</span></dd></div>
+        <div class="ev-score" style="--tone:var(--c-coral)"><dt>Shared average</dt><dd><span class="n @(Model.AveragePercentage is null ? "is-empty" : "")">@UiFormat.Percent(Model.AveragePercentage)</span><span class="sub">Consented students only</span></dd></div>
+    </dl>
+</section>
 
 <div class="ev-stack-lg">
+
     <section class="ev-card" aria-labelledby="all-title">
         <div class="ev-card-head"><h2 id="all-title">Submissions</h2><span class="ev-meta">@Model.TotalSubmissions total</span></div>
         @if (Model.AllStudentResults.Count == 0)
@@ -47,7 +47,7 @@
                             <tr>
                                 <td><div class="ev-cell-title">@r.StudentName</div><div class="ev-cell-sub ev-break">@r.StudentEmail</div></td>
                                 <td data-label="Score" class="num ev-nowrap">@UiFormat.Marks(r.Score) / @UiFormat.Marks(r.MaxScore)</td>
-                                <td data-label="Percent" class="num"><strong>@r.Percentage.ToString("0.#")%</strong></td>
+                                <td data-label="Percent" class="num"><span class="ev-pct"><strong>@r.Percentage.ToString("0.#")%</strong><span class="ev-pct-bar" aria-hidden="true"><span style="width:@(Math.Clamp(r.Percentage, 0, 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></span></span></span></td>
                                 <td data-label="Sharing">
                                     @if (r.ScoreSharingConsent) { <span class="ev-badge ev-badge-success"><icon name="check" /> Consented</span> }
                                     else { <span class="ev-badge ev-badge-neutral">Private</span> }
@@ -65,4 +65,5 @@
         <div class="ev-card-head"><h2 id="dist-title">Score distribution</h2></div>
         <div class="ev-card-body"><partial name="_ScoreBands" model="percentages" /></div>
     </section>
+</div>
 </div>

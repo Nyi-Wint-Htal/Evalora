@@ -5,9 +5,11 @@
     ViewData["Crumbs"] = new List<Crumb> { new("Question bank", Url.Page("/Questions/Index")), new("Edit question") };
 }
 
-<header class="ev-page-head">
+<div class="ev-studio is-sun ev-stack-lg">
+<header class="ev-studio-head">
     <div>
-        <h1>Edit question</h1>
+        <p class="ev-studio-kicker"><span class="ev-studio-tile" aria-hidden="true"><icon name="pencil" /></span><span class="ev-kicker">Question bank · Edit</span></p>
+        <h1>Edit this <em>question</em></h1>
         <p class="ev-page-sub">Changes apply to attempts started from now on. Attempts already started keep their own copy of the question.</p>
     </div>
 </header>
@@ -23,6 +25,7 @@
     </div>
     <partial name="_QuestionPreview" />
 </form>
+</div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

@@ -5,9 +5,11 @@
     ViewData["Crumbs"] = new List<Crumb> { new("Question bank", Url.Page("/Questions/Index")), new("New question") };
 }
 
-<header class="ev-page-head">
+<div class="ev-studio is-sun ev-stack-lg">
+<header class="ev-studio-head">
     <div>
-        <h1>New question</h1>
+        <p class="ev-studio-kicker"><span class="ev-studio-tile" aria-hidden="true"><icon name="plus" /></span><span class="ev-kicker">Question bank · New</span></p>
+        <h1>A new <em>question</em></h1>
         <p class="ev-page-sub">Questions are added to the shared bank and drawn into assessments that match their subject and level.</p>
     </div>
 </header>
@@ -23,6 +25,7 @@
     </div>
     <partial name="_QuestionPreview" />
 </form>
+</div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

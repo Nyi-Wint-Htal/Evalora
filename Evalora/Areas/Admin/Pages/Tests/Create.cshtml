@@ -5,17 +5,21 @@
     ViewData["Crumbs"] = new List<Crumb> { new("Assessments", Url.Page("/Tests/Index")), new("New assessment") };
 }
 
-<header class="ev-page-head">
+<div class="ev-studio ev-stack-lg">
+<header class="ev-studio-head">
     <div>
+        <p class="ev-studio-kicker"><span class="ev-studio-tile" aria-hidden="true"><icon name="file-plus" /></span><span class="ev-kicker">Assessments · Step 1 of 3</span></p>
         <ol class="ev-steps" aria-label="Assessment setup steps">
             <li aria-current="step">Details</li><li class="sep" aria-hidden="true"></li>
             <li>Questions &amp; time</li><li class="sep" aria-hidden="true"></li>
             <li>Review &amp; publish</li>
         </ol>
-        <h1 style="margin-top:16px">New assessment</h1>
+        <h1>A new <em>assessment</em></h1>
         <p class="ev-page-sub">The assessment is saved as a draft. You can choose its questions and time limit next.</p>
     </div>
 </header>
+
+<div class="ev-catalog-layout">
 
 <form method="post" class="ev-card ev-form-card" novalidate>
     <div class="ev-card-body ev-stack-lg">
@@ -64,6 +68,19 @@
         <button type="submit" class="ev-btn ev-btn-primary">Create draft <icon name="arrow-right" class="sm" /></button>
     </div>
 </form>
+
+<aside class="ev-card ev-card-brand is-cobalt ev-next" aria-labelledby="next-title">
+    <div class="ev-card-body ev-stack">
+        <h2 id="next-title" class="h3">What happens next</h2>
+        <ol class="ev-next-steps">
+            <li><b>Details</b><span>Title, subject and level. Students see the title before they start.</span></li>
+            <li><b>Questions &amp; time</b><span>Choose how many questions of each format to draw, their marks and an optional time limit.</span></li>
+            <li><b>Review &amp; publish</b><span>Check the bank has enough questions, then publish for teachers.</span></li>
+        </ol>
+    </div>
+</aside>
+</div>
+</div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
