@@ -70,7 +70,7 @@ public class UnassignedSubmissionsTests : IClassFixture<EvaloraFactory>
         var log = await db.AdminActivities.SingleAsync(x => x.Action == "attempts.unassigned-deleted");
         Assert.Contains($"{total - unfinished} submitted and {unfinished} unfinished", log.Summary);
 
-        Assert.Contains("no attempts without a class", await ClassSeed.PageTextAsync(await admin.GetAsync(Url)));
+        Assert.DoesNotContain("Submissions without a class", await ClassSeed.PageTextAsync(await admin.GetAsync(Url)));
     }
 
     [Fact]

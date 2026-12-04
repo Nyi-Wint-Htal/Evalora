@@ -73,7 +73,7 @@ Statistics come from the stored effective score (`TestAttempt.Score / MaxScore`)
 
 ## Deleting attempts made before class codes
 
-**System settings** (Super Admin only) has a *Submissions without a class* card. It shows how many submitted and unfinished attempts have no class (made before class codes; *Unassigned* in results) and deletes all of them, with their answers and question snapshots, from every assessment. This is for removing test data and cannot be undone. It needs the word DELETE typed and a confirmation, and it refuses if the number changed since the page was opened. The activity log records the counts (`attempts.unassigned-deleted`), never student names, emails or answers. Attempts with a class are never touched.
+**System settings** (Super Admin only) has a *Submissions without a class* card. It appears only while there are such attempts, showing how many submitted and unfinished attempts have no class (made before class codes; *Unassigned* in results) and deletes all of them, with their answers and question snapshots, from every assessment. This is for removing test data and cannot be undone. It needs the word DELETE typed and a confirmation, and it refuses if the number changed since the page was opened. The activity log records the counts (`attempts.unassigned-deleted`), never student names, emails or answers. Attempts with a class are never touched.
 
 ## Codes
 
