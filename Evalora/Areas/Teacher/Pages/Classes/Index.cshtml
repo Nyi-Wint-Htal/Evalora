@@ -63,7 +63,7 @@
                     @if (c.IsActive)
                     {
                         <form method="post" asp-page-handler="Deactivate" asp-route-id="@c.Id"
-                              data-confirm="Its code will stop starting new attempts. Students who already started can still finish, and past submissions stay in this class. You can reactivate it later."
+                              data-confirm="Its code will stop starting new attempts. Students who already started can still finish, and past submissions stay in this class.@(Model.WeeklyTimes.ContainsKey(c.Id) ? " Its weekly lessons in the school timetable end after today; recorded attendance is kept." : "") You can reactivate it later."
                               data-confirm-title="Deactivate @c.Name?" data-confirm-action="Deactivate" data-confirm-tone="warning" data-confirm-icon="ban">
                             <button type="submit" class="ev-btn ev-btn-quiet ev-btn-sm"><icon name="ban" class="sm" /> Deactivate<span class="sr-only"> @c.Name</span></button>
                         </form>
@@ -72,6 +72,14 @@
                     {
                         <form method="post" asp-page-handler="Activate" asp-route-id="@c.Id">
                             <button type="submit" class="ev-btn ev-btn-secondary ev-btn-sm"><icon name="power" class="sm" /> Reactivate<span class="sr-only"> @c.Name</span></button>
+                        </form>
+                    }
+                    @if (c.Attempts == 0)
+                    {
+                        <form method="post" asp-page-handler="Delete" asp-route-id="@c.Id"
+                              data-confirm="The class and its code are removed permanently. Weekly lessons that haven't started are removed from the timetable; lessons that already took place keep their attendance in the timetable."
+                              data-confirm-title="Delete @c.Name?" data-confirm-action="Delete class" data-confirm-tone="danger" data-confirm-icon="trash-2">
+                            <button type="submit" class="ev-btn ev-btn-danger-ghost ev-btn-sm"><icon name="trash-2" class="sm" /> Delete<span class="sr-only"> @c.Name</span></button>
                         </form>
                     }
                 </div>
@@ -106,7 +114,7 @@
                                     }
                                     else
                                     {
-                                        <span class="ev-hint">An admin can change or end it.</span>
+                                        <span class="ev-hint">An admin can change or deactivate it.</span>
                                     }
                                 </li>
                             }
@@ -201,8 +209,9 @@
                 <li><icon name="key-round" /><span>Each class uses your school's own class code. Students type it in, and capitals, spaces and punctuation don't matter (<span class="ev-nowrap">m3-1</span> matches <span class="ev-nowrap">M.3/1</span>).</span></li>
                 <li><icon name="link" /><span>Students open your assessment link and enter their class code. The same link works for every class.</span></li>
                 <li><icon name="pencil" /><span><strong>Edit details</strong> changes the code if your school changes it. The old code stops working, and earlier submissions stay in the class.</span></li>
-                <li><icon name="ban" /><span><strong>Deactivate</strong> stops new attempts with the code without removing any results.</span></li>
-                <li><icon name="calendar-clock" /><span><strong>Weekly lessons</strong> go straight into the school's teaching timetable for attendance. Once a lesson has started, admins change or end it.</span></li>
+                <li><icon name="ban" /><span><strong>Deactivate</strong> stops new attempts with the code and ends its weekly lessons after today, without removing any results or attendance.</span></li>
+                <li><icon name="trash-2" /><span><strong>Delete</strong> removes a class no student has used yet. Once students have used it, deactivate it instead, so results keep their class.</span></li>
+                <li><icon name="calendar-clock" /><span><strong>Weekly lessons</strong> go straight into the school's teaching timetable for attendance. Once a lesson has started, admins change or deactivate it.</span></li>
             </ul>
         </section>
     </aside>

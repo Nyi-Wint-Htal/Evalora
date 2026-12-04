@@ -81,14 +81,19 @@
                                     <span class="ev-week-actions">
                                         <a class="ev-btn ev-btn-ghost ev-btn-sm" asp-page="/Teaching/WeeklyClass" asp-route-id="@s.Id" aria-label="Change @r.TeacherName's @day class at @TeachingPageModel.Hm(s.StartTime)"><icon name="pencil" class="sm" /> Change</a>
                                         <details class="ev-pop">
-                                            <summary class="ev-btn ev-btn-ghost ev-btn-sm" aria-label="End @r.TeacherName's @day class at @TeachingPageModel.Hm(s.StartTime)"><icon name="calendar-x" class="sm" /> End</summary>
+                                            <summary class="ev-btn ev-btn-ghost ev-btn-sm" aria-label="Deactivate @r.TeacherName's @day class at @TeachingPageModel.Hm(s.StartTime)"><icon name="calendar-x" class="sm" /> Deactivate</summary>
                                             <form method="post" asp-page-handler="End" asp-route-id="@s.Id" asp-route-teacher="@Model.TeacherId" class="ev-pop-body ev-stack-sm"
-                                                  data-confirm="Classes after this date that have no recorded outcome are removed. Recorded classes are kept." data-confirm-title="End this weekly class?" data-confirm-action="End class" data-confirm-tone="danger">
+                                                  data-confirm="Classes after this date that have no recorded outcome are removed. Recorded classes and their attendance are kept, and you can reactivate it later." data-confirm-title="Deactivate this weekly class?" data-confirm-action="Deactivate" data-confirm-tone="danger">
                                                 <label class="ev-label" for="end-@s.Id">Last class on or before</label>
                                                 <input id="end-@s.Id" name="lastDate" type="date" class="ev-input" required value="@TeachingPageModel.Iso(Model.Today < s.EffectiveFrom ? s.EffectiveFrom : Model.Today)" min="@TeachingPageModel.Iso(s.EffectiveFrom.AddDays(-1))" />
-                                                <button type="submit" class="ev-btn ev-btn-danger-ghost ev-btn-sm">End class</button>
+                                                <p class="ev-hint">Keeps its attendance. Use Delete to remove it completely.</p>
+                                                <button type="submit" class="ev-btn ev-btn-danger-ghost ev-btn-sm">Deactivate</button>
                                             </form>
                                         </details>
+                                        <form method="post" asp-page-handler="Delete" asp-route-id="@s.Id" asp-route-teacher="@Model.TeacherId"
+                                              data-confirm="@r.DeleteMessage" data-confirm-title="Delete this weekly class permanently?" data-confirm-action="Delete permanently" data-confirm-tone="danger" data-confirm-icon="trash-2">
+                                            <button type="submit" class="ev-btn ev-btn-danger-ghost ev-btn-sm" aria-label="Delete @r.TeacherName's @day class at @TeachingPageModel.Hm(s.StartTime)"><icon name="trash-2" class="sm" /> Delete</button>
+                                        </form>
                                     </span>
                                 </li>
                             }
@@ -101,7 +106,7 @@
     @if (Model.Past.Count > 0)
     {
         <details class="ev-card-foot ev-history" open="@Model.ShowPast">
-            <summary>Ended weekly classes and earlier versions (@Model.Past.Count)</summary>
+            <summary>Inactive weekly classes and earlier versions (@Model.Past.Count)</summary>
             <ul class="ev-list ev-list-wrap">
                 @foreach (var r in Model.Past)
                 {
@@ -109,8 +114,27 @@
                     <li class="ev-list-item">
                         <div class="ev-li-main">
                             <span class="ev-li-title">@s.DayOfWeek @TeachingPageModel.Range(s.StartTime, s.EndTime) · @r.TeacherName</span>
-                            <span class="ev-li-sub">@(s.Label ?? "No label") · @s.EffectiveFrom.ToString("d MMM yyyy") – @s.EffectiveTo?.ToString("d MMM yyyy")</span>
+                            <span class="ev-li-sub">@(s.Label ?? "No label") · @(s.EffectiveTo < s.EffectiveFrom ? $"Deactivated before its first class ({s.EffectiveFrom:d MMM yyyy})" : $"{s.EffectiveFrom:d MMM yyyy} – {s.EffectiveTo:d MMM yyyy}")@(r.Latest ? " · Inactive" : " · Earlier version")</span>
                         </div>
+                        @if (r.Latest)
+                        {
+                            var label = $"{r.TeacherName}'s {s.DayOfWeek} class at {TeachingPageModel.Hm(s.StartTime)}";
+                            var restart = Model.Today > s.EffectiveTo!.Value ? Model.Today : s.EffectiveTo.Value.AddDays(1);
+                            <span class="ev-week-actions">
+                                <details class="ev-pop">
+                                    <summary class="ev-btn ev-btn-ghost ev-btn-sm" aria-label="Reactivate @label"><icon name="rotate-ccw" class="sm" /> Reactivate</summary>
+                                    <form method="post" asp-page-handler="Reactivate" asp-route-id="@s.Id" asp-route-teacher="@Model.TeacherId" class="ev-pop-body ev-stack-sm">
+                                        <label class="ev-label" for="react-@s.Id">Classes start again from</label>
+                                        <input id="react-@s.Id" name="fromDate" type="date" class="ev-input" required value="@TeachingPageModel.Iso(restart)" min="@TeachingPageModel.Iso(restart)" />
+                                        <button type="submit" class="ev-btn ev-btn-primary ev-btn-sm">Reactivate</button>
+                                    </form>
+                                </details>
+                                <form method="post" asp-page-handler="Delete" asp-route-id="@s.Id" asp-route-teacher="@Model.TeacherId"
+                                      data-confirm="@r.DeleteMessage" data-confirm-title="Delete this weekly class permanently?" data-confirm-action="Delete permanently" data-confirm-tone="danger" data-confirm-icon="trash-2">
+                                    <button type="submit" class="ev-btn ev-btn-danger-ghost ev-btn-sm" aria-label="Delete @label"><icon name="trash-2" class="sm" /> Delete</button>
+                                </form>
+                            </span>
+                        }
                     </li>
                 }
             </ul>

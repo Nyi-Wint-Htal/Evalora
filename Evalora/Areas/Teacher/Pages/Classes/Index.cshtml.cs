@@ -26,7 +26,7 @@ public class IndexModel : PageModel
 
     public SchoolClock Clock { get; }
 
-    public sealed record ClassRow(int Id, string Name, int? LevelId, string? LevelName, string Code, string CodeDisplay, bool IsActive, DateTime CreatedAt, DateTime CodeChangedAt, int Submissions)
+    public sealed record ClassRow(int Id, string Name, int? LevelId, string? LevelName, string Code, string CodeDisplay, bool IsActive, DateTime CreatedAt, DateTime CodeChangedAt, int Submissions, int Attempts)
     {
         public string ShownCode => string.IsNullOrEmpty(CodeDisplay) ? Code : CodeDisplay;
     }
@@ -124,13 +124,29 @@ public class IndexModel : PageModel
     public Task<IActionResult> OnPostDeactivateAsync(int id) => SetActiveAsync(id, false);
     public Task<IActionResult> OnPostActivateAsync(int id) => SetActiveAsync(id, true);
 
+    public async Task<IActionResult> OnPostDeleteAsync(int id)
+    {
+        var (outcome, attempts, name) = await _classes.DeleteAsync(TeacherId, id);
+        switch (outcome)
+        {
+            case StudentClassService.DeleteOutcome.NotFound:
+                return NotFound();
+            case StudentClassService.DeleteOutcome.HasSubmissions:
+                TempData["ErrorMessage"] = $"“{name}” can't be deleted because students have used it ({attempts} attempt{(attempts == 1 ? "" : "s")}). Deactivate it instead: its results stay in this class.";
+                return RedirectToPage(null, null, null, $"class-{id}");
+            default:
+                TempData["SuccessMessage"] = $"“{name}” deleted.";
+                return RedirectToPage();
+        }
+    }
+
     private async Task<IActionResult> SetActiveAsync(int id, bool active)
     {
         var result = await _classes.SetActiveAsync(TeacherId, id, active);
         if (!result.Ok) return NotFound();
         TempData["SuccessMessage"] = active
             ? $"“{result.Class!.Name}” is active. Students can use its code again."
-            : $"“{result.Class!.Name}” is deactivated. Its code no longer starts new attempts.";
+            : $"“{result.Class!.Name}” is deactivated. Its code no longer starts new attempts, and its weekly lessons end after today.";
         return RedirectToPage(null, null, null, $"class-{id}");
     }
 
@@ -163,7 +179,7 @@ public class IndexModel : PageModel
             case StudentClassService.RemoveOutcome.NotFound:
                 return NotFound();
             case StudentClassService.RemoveOutcome.AlreadyStarted:
-                TempData["ErrorMessage"] = "This weekly lesson has already started, so it's part of attendance records. Ask an admin to change or end it.";
+                TempData["ErrorMessage"] = "This weekly lesson has already started, so it's part of attendance records. Ask an admin to change or deactivate it.";
                 break;
             default:
                 TempData["SuccessMessage"] = "Weekly lesson removed from the timetable.";
@@ -177,7 +193,7 @@ public class IndexModel : PageModel
         Rows = await _classes.OwnedBy(TeacherId).AsNoTracking()
             .OrderByDescending(c => c.IsActive).ThenBy(c => c.Name)
             .Select(c => new ClassRow(c.Id, c.Name, c.LevelId, c.Level != null ? c.Level.Name : null, c.Code, c.CodeDisplay, c.IsActive, c.CreatedAt, c.CodeChangedAt,
-                c.Attempts.Count(a => a.IsCompleted && a.SubmittedAt != null)))
+                c.Attempts.Count(a => a.IsCompleted && a.SubmittedAt != null), c.Attempts.Count()))
             .ToListAsync();
         WeeklyTimes = (await _classes.CurrentWeeklyTimesAsync(TeacherId))
             .GroupBy(x => x.StudentClassId!.Value).ToDictionary(g => g.Key, g => g.ToList());
