@@ -1,126 +1,104 @@
 # Evalora brand: "Learning meets play"
 
-Evalora should feel playful, friendly and energetic while staying premium and
-professional. It must not look like a university portal, a generic admin
-template, or a children's game. This document records the creative direction,
-the mascot exploration and the decisions taken.
+Version 3, "Cut-Paper Studio". Evalora should feel like a bright,
+hand-made studio: warm dotted paper, ink outlines, hard paper shadows,
+colour blocks and an editorial headline face. It is playful because things
+look made and pressable, not because of decoration, and calm enough to
+trust with an exam.
 
-All artwork is original and stored locally in `Evalora/wwwroot/brand`. It is
-generated from source by `tools/brand/build-brand.mjs` (`npm install && npm run build`),
-so every logo and mascot pose shares the same shapes and palette.
+You should be able to recognise an Evalora screen with the logo covered:
+the dotted paper, the 2 px ink outlines with offset shadows, and the
+Fraunces headings do that on their own.
 
 ## Personality
 
-| Evalora is | Evalora is not |
-|---|---|
-| Encouraging, warm, clear | Childish, noisy, gamified for its own sake |
-| Confident and precise with data | Corporate grey, table-only |
-| Colourful with a single dominant brand colour | A rainbow on every element |
+- **Expressive and playful**, never childish: one accent word per heading,
+  stickers and stamps on staff screens, Curio at moments that matter.
+- **Energetic**: zone colours, pressable buttons, tilted cards.
+- **Friendly and approachable**: plain language, generous spacing.
+- **Confident and trustworthy**: real data only, AA contrast everywhere,
+  nothing that hints at correctness during an exam, no fake achievements.
 
 ## Colour
 
-One brand colour (violet) carries identity and every primary action. Four
-accents add energy but are used sparingly: illustration, charts, status and
-small highlights. Text never relies on an accent alone.
+| Name | Hex | Use |
+|---|---|---|
+| Ink | `#1D1B36` | Text, outlines, paper shadows, the scoreboard |
+| Paper | `#FBF5EA` | Page background (with a 22 px dot grid) |
+| Ember | `#FF5B37` | Primary actions, always with ink text (5.4:1). As text: `#C2361A` (5.0:1) |
+| Sun | `#FFC83D` | Student zone, the "on screen" ring, highlights |
+| Mint | `#2BC4A0` | Teacher zone, "answered", success |
+| Cobalt | `#3D5AFE` | Admin zone (white text on it), focus ring, info |
+| Lilac | `#B7A6FF` | Tiles, charts, stickers |
+| Pink | `#FF9EC2` | Tiles, charts, stickers |
 
-| Role | Light | Dark | Use |
-|---|---|---|---|
-| Violet (brand) | `#6257E8` | `#9D95FF` | Primary buttons, links, focus, active navigation |
-| Coral | `#F36F91` | `#FF8FAB` | Highlights, celebration, the logo dot |
-| Amber | `#FFB547` | `#FFC266` | Warnings, timers running low, active-nav marker |
-| Mint | `#39BFA5` | `#4FD1B1` | Success, growth, the sprout |
-| Blue | `#4779D8` | `#82A9F2` | Information, secondary chart series |
-| Charcoal | `#252A34` | `#EEEDF7` | Text |
-| Soft neutral | `#F5F4FB` | `#12101F` | Page background (violet-tinted) |
-
-Semantic text colours are darker or lighter variants that meet WCAG AA; see
-`docs/DESIGN-SYSTEM.md` for the contrast table.
+Not everything is one colour: each area has its own zone colour, and
+dashboards mix colour blocks, ink panels and paper cards. The dark theme,
+"Night Studio", uses deep ink-blue paper (`#15142A`), cream text and black
+paper shadows, keeping the accents bright. Every text pair is measured in
+[`DESIGN-SYSTEM.md`](DESIGN-SYSTEM.md#contrast).
 
 ## Typography
 
-- **Bricolage Grotesque** (ExtraBold/Bold) for headings and large numbers:
-  expressive, slightly quirky letterforms that feel modern and friendly.
-- **Figtree** (400–700) for everything else: geometric, open and very legible
-  at small sizes and in forms.
+- **Fraunces** (variable, `SOFT 100, WONK 1`): headings. One word may be set
+  in the ember italic, sometimes with a hand-drawn squiggle (`.ev-squig`).
+- **Figtree**: body text and UI.
+- **Space Grotesk**: numbers, labels, kickers and the exam timer.
 
-Both are open-source (SIL OFL 1.1) and self-hosted from `wwwroot/fonts`.
+All three are SIL OFL fonts, self-hosted in `wwwroot/fonts/` (no CDN).
 
-## Logo
+## Logo: the Aha mark
 
-The symbol is a rounded violet tile with a white check mark whose tail grows
-into a mint leaf, plus a coral dot. Evaluation (the check) and growth (the
-sprout) together: learning that moves forward. The wordmark is "evalora" in
-lowercase Bricolage Grotesque, converted to outlines, ending in the coral dot.
+A question mark whose dot has become a spark: question → "aha!". It is a
+single stroke, so it holds up at 16 px, and it is the mascot's own shape,
+so logo and character reinforce each other. The wordmark is lowercase
+"evalora" in Fraunces ExtraBold, converted to outlines so it never depends
+on a font being installed.
 
-Files: `evalora-symbol.svg`, `evalora-logo-light.svg` (on light backgrounds),
-`evalora-logo-dark.svg` (on dark backgrounds), `evalora-logo-mono.svg`,
-`evalora-wordmark-*.svg`, `favicon.svg`, `favicon.ico`, PNG app icons.
-
-## Mascot exploration
-
-Three original concepts were explored. Each had to be simple enough to draw
-consistently in many poses, readable at 96 px, and connected to the brand
-idea rather than to an existing product's mascot.
-
-### 1. Lora the Seedling (selected)
-
-- **Appearance:** a round violet seed with a two-leaf mint sprout on top, big
-  friendly eyes, coral cheeks, stubby arms and feet.
-- **Personality:** curious, patient and quietly proud of you. Cheers loudly
-  when you finish, waits calmly while you work.
-- **Shape:** one soft egg-shaped body (about 1 : 0.95), no neck, so every pose
-  reads from the silhouette alone. The sprout gives a recognisable top.
-- **Colours:** brand violet body with a soft highlight, mint leaves, coral
-  cheeks; amber and blue only in props.
-- **Brand link:** the sprout is the same leaf as the logo; seeds grow, and so
-  do learners. The name echoes "Eva*lora*".
-
-### 2. Pip the Paper Plane
-
-- **Appearance:** a folded paper plane with a face on the nose, coral wing
-  stripes and an amber trail.
-- **Personality:** quick, upbeat, always "ready for take-off".
-- **Shape:** angular triangle; very distinctive in motion.
-- **Colours:** white paper with violet folds, coral stripe, amber trail.
-- **Brand link:** submitting answers is "sending" them.
-- **Why not chosen:** hard to give arms and expressions without breaking the
-  paper metaphor; reads poorly at small sizes; feels about speed, not learning.
-
-### 3. Orbi the Comet
-
-- **Appearance:** a round glowing star body with an amber tail and a tiny
-  ring orbiting it.
-- **Personality:** bright, ambitious, a little cheeky.
-- **Shape:** circle plus a long tail, so poses would rely on the tail.
-- **Colours:** amber body, coral tail, violet ring.
-- **Brand link:** "aim high", progress as a journey.
-- **Why not chosen:** the glow and tail are busy next to dense data, amber
-  body has weak contrast on light backgrounds, and it competes with the timer
-  and warning colours used in the exam.
-
-## Lora's poses
-
-Every pose is in `wwwroot/brand/mascot/lora-<pose>.svg` and is placed with the
-`<mascot pose="…" size="sm|md|lg|xl" />` tag helper. Each SVG has gentle
-built-in motion (a slow bob, swaying leaves, a blink) that switches off when
-the visitor prefers reduced motion.
-
-| Pose | Used for |
+| File | Use |
 |---|---|
-| `welcome` | Sign-in panel, landing page, student start page |
-| `thinking` | Error pages, "not found", closed links |
-| `celebrating` | Reserved for celebrations (confetti, both arms up) |
-| `encouraging` | Exam review step ("you're nearly there") |
-| `working` | Admin and teacher dashboards |
-| `waiting` | Access denied / waiting states |
-| `success` | Successful confirmations |
-| `empty` | Empty lists and search results |
-| `complete` | Assessment completion page |
-| `trophy` | Reserved for achievements |
+| `brand/evalora-logo-light.svg` / `-dark.svg` / `-mono.svg` | Full logo (466 × 120) for light and dark backgrounds, single colour |
+| `brand/evalora-symbol.svg` / `-mono.svg` | The mark alone (48 × 68) |
+| `brand/evalora-wordmark-light.svg` / `-dark.svg` | Wordmark alone |
+| `brand/favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `icon-192/512.png` | Browser and home-screen icons |
 
-### Where Lora does not appear
+Rejected directions (kept in the V3 exploration boards): "The Loop" (too
+close to existing "e with an arrow" marks) and "The Kite" (reads as a toy,
+and the tail disappears at small sizes).
 
-Lora supports the experience and never competes with a task. She is not shown
-on dense data tables, inside forms, beside individual exam questions, or more
-than once per screen. All placements are decorative (`alt=""`): every message
-she accompanies is also written in text.
+## Mascot: Curio
+
+A living question mark: ember body, ink outline, rubber-hose arms and a
+sun-yellow dot it plays with. Curious, a bit goofy, never smug. It curls up
+as "?" while something is open and straightens into "!" when it is done;
+students see the "!" only after they submit.
+
+Poses (`brand/mascot/curio-<pose>.svg`): `welcome`, `thinking`,
+`encouraging`, `celebrating`, `working`, `waiting`, `success`, `confused`,
+`empty`, `complete`.
+
+| Where | Pose |
+|---|---|
+| Sign-in panel, landing, student start | welcome |
+| Admin command center | working |
+| Teacher workspace | welcome |
+| Exam finish line (after the last question) | encouraging |
+| Submit confirmation | thinking |
+| Completion page | complete |
+| Empty states | empty, waiting, success |
+| Error page | confused |
+
+Rejected concepts: Toko the tortoise ("slow" sits badly next to a timer,
+and it has no link to the mark) and Kip the origami fox (an over-used
+archetype with a narrow range).
+
+### Rules
+
+- At most one Curio per screen.
+- Never beside an exam question, in forms, tables or data dialogs.
+- Never reacts to correctness, and never shows a score.
+- Always decorative: the message is also written in text.
+- The idle blink and dot animations stop for `prefers-reduced-motion`.
+
+All artwork is original and generated by `tools/brand/build-brand.mjs` from
+the shapes in `tools/brand/curio-art.mjs`.
