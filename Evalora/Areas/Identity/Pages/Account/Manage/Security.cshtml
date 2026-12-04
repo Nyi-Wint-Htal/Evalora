@@ -1,0 +1,92 @@
+@page
+@model SecurityModel
+@{
+    ViewData["Title"] = "Security · Account settings";
+    ViewData["Section"] = "Security";
+    ViewData["StatusMessage"] = Model.StatusMessage;
+    ViewData["StatusKind"] = Model.StatusKind;
+}
+
+<form method="post" asp-page-handler="ChangePassword" class="ev-card ev-form-card" novalidate aria-labelledby="pw-title">
+    <div class="ev-card-head">
+        <div class="ev-stack-xs">
+            <h2 id="pw-title"><icon name="key-round" /> Change password</h2>
+            <p class="ev-hint">You'll stay signed in here. Every other browser is signed out.</p>
+        </div>
+    </div>
+    <div class="ev-card-body ev-stack-lg">
+        <div asp-validation-summary="ModelOnly" class="ev-validation-summary" role="alert"></div>
+        <div class="ev-form-grid">
+            <div class="ev-field span-2 ev-field-narrow">
+                <label asp-for="Input.CurrentPassword" for="pw-current" class="ev-label">Current password</label>
+                <div class="ev-password">
+                    <input asp-for="Input.CurrentPassword" id="pw-current" class="ev-input" autocomplete="current-password" />
+                    <button type="button" class="ev-icon-btn" data-password-toggle="#pw-current" aria-controls="pw-current" aria-pressed="false" aria-label="Show password"><icon name="eye" /></button>
+                </div>
+                <span asp-validation-for="Input.CurrentPassword" class="field-validation-error"></span>
+            </div>
+            <div class="ev-field">
+                <label asp-for="Input.NewPassword" for="pw-new" class="ev-label">New password</label>
+                <div class="ev-password">
+                    <input asp-for="Input.NewPassword" id="pw-new" class="ev-input" autocomplete="new-password" aria-describedby="pw-rules" data-password-meter="#pw-rules" />
+                    <button type="button" class="ev-icon-btn" data-password-toggle="#pw-new" aria-controls="pw-new" aria-pressed="false" aria-label="Show password"><icon name="eye" /></button>
+                </div>
+                <span asp-validation-for="Input.NewPassword" class="field-validation-error"></span>
+            </div>
+            <div class="ev-field">
+                <label asp-for="Input.ConfirmPassword" for="pw-confirm" class="ev-label">Confirm new password</label>
+                <div class="ev-password">
+                    <input asp-for="Input.ConfirmPassword" id="pw-confirm" class="ev-input" autocomplete="new-password" />
+                    <button type="button" class="ev-icon-btn" data-password-toggle="#pw-confirm" aria-controls="pw-confirm" aria-pressed="false" aria-label="Show password"><icon name="eye" /></button>
+                </div>
+                <span asp-validation-for="Input.ConfirmPassword" class="field-validation-error"></span>
+            </div>
+            <div class="span-2">
+                <partial name="_PasswordRules" model='"pw-rules"' />
+            </div>
+        </div>
+    </div>
+    <div class="ev-card-foot">
+        <span class="ev-hint">Passwords are stored only as secure hashes. No one, including administrators, can see yours.</span>
+        <button type="submit" class="ev-btn ev-btn-primary"><icon name="key-round" class="sm" /> Change password</button>
+    </div>
+</form>
+
+<section class="ev-card" aria-labelledby="reset-title">
+    <div class="ev-card-head">
+        <div class="ev-stack-xs">
+            <h2 id="reset-title"><icon name="lock" /> Forgot your current password?</h2>
+        </div>
+    </div>
+    <div class="ev-card-body ev-stack">
+        @if (Model.CanSend)
+        {
+            <p>We can email a single-use reset link to <b>@Model.CurrentUser.Email</b>. It expires after 24 hours.</p>
+            <form method="post" asp-page-handler="SendReset">
+                <button type="submit" class="ev-btn ev-btn-secondary"><icon name="send" class="sm" /> Email me a reset link</button>
+            </form>
+        }
+        else
+        {
+            <p>Email delivery isn't set up, so reset links can't be emailed. An administrator can create a single-use reset link and share it with you privately.</p>
+        }
+    </div>
+</section>
+
+<section class="ev-card" aria-labelledby="sess-title">
+    <div class="ev-card-body ev-between">
+        <div class="ev-stack-xs">
+            <h2 id="sess-title" class="h3"><icon name="monitor-smartphone" /> Signed-in sessions</h2>
+            <p class="ev-hint">
+                @(Model.OtherSessionCount == 0 ? "You're only signed in on this browser."
+                    : Model.OtherSessionCount == 1 ? "You're also signed in on 1 other browser."
+                    : $"You're also signed in on {Model.OtherSessionCount} other browsers.")
+            </p>
+        </div>
+        <a class="ev-btn ev-btn-secondary" asp-page="./Sessions">Review sessions <icon name="arrow-right" class="sm" /></a>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -43,7 +43,7 @@ public class StaffAccessTests : IClassFixture<EvaloraFactory>
         var response = await client.PostAsync("/Identity/Account/Login", new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["__RequestVerificationToken"] = ExtractToken(page),
-            ["Input.Email"] = email,
+            ["Input.Login"] = email,
             ["Input.Password"] = password
         }));
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);

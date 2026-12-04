@@ -9,37 +9,26 @@
 <header class="ev-studio-head">
     <div>
         <p class="ev-studio-kicker"><span class="ev-studio-tile" aria-hidden="true"><icon name="user-plus" /></span><span class="ev-kicker">People · Teachers</span></p>
-        <h1>Invite a <em>teacher</em></h1>
-        <p class="ev-page-sub">The teacher signs in with this email and temporary password, then changes it under Account settings.</p>
+        <h1>Add a <em>teacher</em></h1>
+        <p class="ev-page-sub">Create the account now. The teacher sets their own password from a single-use activation link, so no password is ever shared.</p>
     </div>
 </header>
 
+@if (Model.Issued is not null)
+{
+    <partial name="_IssuedLink" model="Model.Issued" />
+    <div class="ev-cluster">
+        <a class="ev-btn ev-btn-secondary" asp-page="/Teachers/Index"><icon name="users" class="sm" /> Back to teachers</a>
+        <a class="ev-btn ev-btn-ghost" asp-page="/Teachers/Create"><icon name="user-plus" class="sm" /> Add another teacher</a>
+    </div>
+}
+else
+{
 <div class="ev-catalog-layout">
-
 <form method="post" class="ev-card ev-form-card" novalidate autocomplete="off">
     <div class="ev-card-body ev-stack-lg">
         <div asp-validation-summary="ModelOnly" class="ev-validation-summary" role="alert"></div>
-        <div class="ev-form-grid">
-            <div class="ev-field">
-                <label asp-for="Input.FullName" class="ev-label">Full name</label>
-                <input asp-for="Input.FullName" class="ev-input" maxlength="100" autocomplete="off" />
-                <span asp-validation-for="Input.FullName" class="field-validation-error"></span>
-            </div>
-            <div class="ev-field">
-                <label asp-for="Input.Email" class="ev-label">Email</label>
-                <input asp-for="Input.Email" class="ev-input" type="email" autocomplete="off" />
-                <span asp-validation-for="Input.Email" class="field-validation-error"></span>
-            </div>
-            <div class="ev-field span-2">
-                <label asp-for="Input.TemporaryPassword" for="teacher-password" class="ev-label">Temporary password</label>
-                <div class="ev-password" style="max-width:420px">
-                    <input asp-for="Input.TemporaryPassword" id="teacher-password" class="ev-input" autocomplete="new-password" aria-describedby="pw-hint" />
-                    <button type="button" class="ev-icon-btn" data-password-toggle="#teacher-password" aria-controls="teacher-password" aria-pressed="false" aria-label="Show password"><icon name="eye" /></button>
-                </div>
-                <span class="ev-hint" id="pw-hint">At least 8 characters with an uppercase letter, a lowercase letter and a number. Share it privately.</span>
-                <span asp-validation-for="Input.TemporaryPassword" class="field-validation-error"></span>
-            </div>
-        </div>
+        <partial name="_StaffCreateFields" model="Model" />
     </div>
     <div class="ev-card-foot">
         <a class="ev-btn ev-btn-ghost" asp-page="/Teachers/Index">Cancel</a>
@@ -49,15 +38,16 @@
 
 <aside class="ev-card ev-card-brand is-cobalt ev-next" aria-labelledby="next-title">
     <div class="ev-card-body ev-stack">
-        <h2 id="next-title" class="h3">What the teacher can do</h2>
+        <h2 id="next-title" class="h3">What happens next</h2>
         <ol class="ev-next-steps">
-            <li><b>Sign in</b><span>With this email and the temporary password you share privately.</span></li>
-            <li><b>Add assessments</b><span>Pick published assessments from the library and get a private student link.</span></li>
-            <li><b>Follow results</b><span>See only the attempts made through their own links.</span></li>
+            <li><b>Share the link</b><span>@(Model.CanSend ? "It's emailed, or you can copy it and send it privately." : "Copy it and send it privately. It works once.")</span></li>
+            <li><b>They set a password</b><span>And can sign in with their username or email.</span></li>
+            <li><b>They add assessments</b><span>Pick published assessments and share a private student link.</span></li>
         </ol>
     </div>
 </aside>
 </div>
+}
 </div>
 
 @section Scripts {

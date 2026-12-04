@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Evalora.Services.Accounts;
 namespace Evalora.Areas.Admin.Pages.Teachers;
 
 [Authorize(Roles = "Admin")]
@@ -13,15 +14,21 @@ public class IndexModel : PageModel
     private readonly EvaloraDbContext _context;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly ILogger<IndexModel> _logger;
+    private readonly StaffAccounts _accounts;
+    private readonly ActivityLog _log;
 
     public IndexModel(
         EvaloraDbContext context,
         UserManager<ApplicationUser> userManager,
-        ILogger<IndexModel> logger)
+        ILogger<IndexModel> logger,
+        StaffAccounts accounts,
+        ActivityLog log)
     {
         _context = context;
         _userManager = userManager;
         _logger = logger;
+        _accounts = accounts;
+        _log = log;
     }
 
     public List<TeacherViewModel> Teachers { get; private set; } = new();
@@ -31,7 +38,9 @@ public class IndexModel : PageModel
         public string Id { get; set; } = string.Empty;
         public string FullName { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
+        public string UserName { get; set; } = string.Empty;
         public bool IsActive { get; set; }
+        public bool AwaitingActivation { get; set; }
     }
 
     public async Task OnGetAsync()
@@ -59,21 +68,7 @@ public class IndexModel : PageModel
             return RedirectToPage();
         }
 
-        teacher.IsActive = false;
-
-        var result = await _userManager.UpdateAsync(teacher);
-
-        if (!result.Succeeded)
-        {
-            _logger.LogError(
-                "Failed to deactivate teacher account {UserId}.",
-                teacher.Id);
-
-            TempData["ErrorMessage"] =
-                "The account could not be deactivated. Please try again.";
-            
-            return RedirectToPage();
-        }
+        await _accounts.SetActiveAsync(teacher, false, _userManager.GetUserId(User)!);
 
         TempData["SuccessMessage"] =
             $"The account for {teacher.FullName} has been deactivated.";
@@ -103,21 +98,7 @@ public class IndexModel : PageModel
             return RedirectToPage();
         }
 
-        teacher.IsActive = true;
-
-        var result = await _userManager.UpdateAsync(teacher);
-
-        if (!result.Succeeded)
-        {
-            _logger.LogError(
-                "Failed to reactivate teacher account {UserId}.",
-                teacher.Id);
-
-            TempData["ErrorMessage"] =
-                "The account could not be reactivated. Please try again.";
-
-            return RedirectToPage();
-        }
+        await _accounts.SetActiveAsync(teacher, true, _userManager.GetUserId(User)!);
 
         TempData["SuccessMessage"] =
             $"The account for {teacher.FullName} has been reactivated.";
@@ -135,7 +116,10 @@ public class IndexModel : PageModel
 
         var teacher = await _userManager.FindByIdAsync(id);
 
-        if (teacher == null)
+        // Only teacher accounts can be deleted here; never administrators.
+        if (teacher == null ||
+            !await _userManager.IsInRoleAsync(teacher, Roles.Teacher) ||
+            await _userManager.IsInRoleAsync(teacher, Roles.Admin))
         {
             TempData["ErrorMessage"] = "Teacher not found.";
             return RedirectToPage();
@@ -171,6 +155,8 @@ public class IndexModel : PageModel
 
             if (result.Succeeded)
             {
+                await _log.RecordAsync(_userManager.GetUserId(User)!, "account.delete", Roles.Teacher, id,
+                    $"Deleted the teacher account {teacher.FullName} ({teacher.Email}).");
                 TempData["SuccessMessage"] = "Teacher deleted successfully.";
             }
             else
@@ -207,7 +193,9 @@ public class IndexModel : PageModel
                 Id = user.Id,
                 FullName = user.FullName,
                 Email = user.Email ?? string.Empty,
-                IsActive = user.IsActive
+                UserName = user.UserName ?? string.Empty,
+                IsActive = user.IsActive,
+                AwaitingActivation = string.IsNullOrEmpty(user.PasswordHash)
             });
         }
 

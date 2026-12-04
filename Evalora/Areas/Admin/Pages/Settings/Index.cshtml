@@ -1,0 +1,73 @@
+@page
+@model Evalora.Areas.Admin.Pages.Settings.IndexModel
+@inject Evalora.Services.Teaching.SchoolClock Clock
+@{
+    ViewData["Title"] = "System settings";
+    ViewData["Crumbs"] = new List<Crumb> { new("Command center", Url.Page("/Index")), new("System settings") };
+}
+
+<div class="ev-studio is-cobalt ev-stack-lg">
+<header class="ev-studio-head">
+    <div>
+        <p class="ev-studio-kicker"><span class="ev-studio-tile" aria-hidden="true"><icon name="settings" /></span><span class="ev-kicker">Administration · Super Admin</span></p>
+        <h1>System <em>settings</em></h1>
+        <p class="ev-page-sub">School-wide settings. Only the Super Admin can change them; every change is recorded in the activity log.</p>
+    </div>
+</header>
+
+<div class="ev-settings-cols">
+<form method="post" class="ev-card ev-form-card" novalidate aria-labelledby="sys-title">
+    <div class="ev-card-head"><h2 id="sys-title"><icon name="clock" /> School time and links</h2></div>
+    <div class="ev-card-body ev-stack-lg">
+        <div asp-validation-summary="ModelOnly" class="ev-validation-summary" role="alert"></div>
+        <div class="ev-field">
+            <label asp-for="TimeZone" class="ev-label">School time zone</label>
+            <select asp-for="TimeZone" class="ev-select" aria-describedby="tz-hint">
+                @foreach (var z in Model.Zones)
+                {
+                    <option value="@z.Id" selected="@(z.Id == Model.TimeZone)">@z.Label</option>
+                }
+            </select>
+            <span class="ev-hint" id="tz-hint">Decides which day is "today" for attendance, and how times are shown. It's now @Clock.Now.ToString("dddd d MMMM, HH:mm") at school. Class dates already recorded don't move if you change this.</span>
+            <span asp-validation-for="TimeZone" class="field-validation-error"></span>
+        </div>
+        <div class="ev-field ev-field-narrow">
+            <label asp-for="InvitationDays" class="ev-label">Invitation and activation links expire after</label>
+            <div class="ev-input-group ev-input-suffix">
+                <input asp-for="InvitationDays" class="ev-input" type="number" min="1" max="30" inputmode="numeric" />
+                <span aria-hidden="true">days</span>
+            </div>
+            <span class="ev-hint">Password reset and email confirmation links always expire after 24 hours.</span>
+            <span asp-validation-for="InvitationDays" class="field-validation-error"></span>
+        </div>
+    </div>
+    <div class="ev-card-foot">
+        <span class="ev-hint">@(Model.UpdatedAt is DateTime u ? $"Last changed {Clock.Local(u):d MMM yyyy, HH:mm}" + (Model.UpdatedBy != null ? $" by {Model.UpdatedBy}" : "") : "Using the defaults.")</span>
+        <button type="submit" class="ev-btn ev-btn-primary"><icon name="check" class="sm" /> Save settings</button>
+    </div>
+</form>
+
+<aside class="ev-stack-lg">
+    <section class="ev-card" aria-labelledby="mail-title">
+        <div class="ev-card-head"><h2 id="mail-title" class="h3"><icon name="mail" /> Email delivery</h2></div>
+        <div class="ev-card-body ev-stack">
+            @if (Model.EmailConfigured)
+            {
+                <p><span class="ev-badge ev-badge-success"><icon name="circle-check" /> Configured</span></p>
+                <p class="ev-hint">Invitations, password resets, email confirmations and notifications are sent by email.</p>
+            }
+            else
+            {
+                <p><span class="ev-badge ev-badge-warning"><icon name="circle-alert" /> Not configured</span></p>
+                <p class="ev-hint">Evalora can't send email, so you share invitation, activation and reset links yourself, people can't change their own email, and notifications are off.</p>
+                <p class="ev-hint">To turn email on, set these environment variables on the hosting service (Render) and redeploy: <code>Email__Smtp__Host</code>, <code>Email__Smtp__Port</code>, <code>Email__Smtp__Username</code>, <code>Email__Smtp__Password</code>, <code>Email__Smtp__From</code>, and <code>App__PublicUrl</code> (the site's address for links).</p>
+            }
+        </div>
+    </section>
+</aside>
+</div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,155 @@
+@page
+@model Evalora.Areas.Admin.Pages.Teaching.ReportsModel
+@using Evalora.Areas.Admin.Pages.Teaching
+@{
+    ViewData["Title"] = "Attendance reports";
+    ViewData["Crumbs"] = new List<Crumb> { new("Command center", Url.Page("/Index")), new("Attendance reports") };
+    var r = Model.Report;
+    var t = r.Totals;
+    var view = Model.Monthly ? "monthly" : "daily";
+    var prev = Model.Monthly ? new { m = Model.Month.AddMonths(-1).ToString("yyyy-MM"), d = (string?)null } : new { m = (string?)null, d = (string?)TeachingPageModel.Iso(Model.Date.AddDays(-1)) };
+    var next = Model.Monthly ? new { m = Model.Month.AddMonths(1).ToString("yyyy-MM"), d = (string?)null } : new { m = (string?)null, d = (string?)TeachingPageModel.Iso(Model.Date.AddDays(1)) };
+    var partial = Model.To >= Model.Today;
+}
+
+<div class="ev-studio is-mint ev-stack-lg">
+<header class="ev-studio-head">
+    <div>
+        <p class="ev-studio-kicker"><span class="ev-studio-tile" aria-hidden="true"><icon name="chart-no-axes-column" /></span><span class="ev-kicker">Teaching management</span></p>
+        <h1>Attendance <em>reports</em></h1>
+        <p class="ev-page-sub">Figures are counted from the class records each time you open the report, so they always match Daily attendance.</p>
+    </div>
+    <div class="ev-page-actions">
+        <a class="ev-btn ev-btn-secondary" asp-page-handler="Export" asp-route-view="@view" asp-route-month="@(Model.Monthly ? Model.MonthIso : null)" asp-route-date="@(Model.Monthly ? null : TeachingPageModel.Iso(Model.Date))" asp-route-teacher="@Model.TeacherId" asp-route-kind="classes"><icon name="file-spreadsheet" class="sm" /> Class list (CSV)</a>
+        <a class="ev-btn ev-btn-primary" asp-page-handler="Export" asp-route-view="@view" asp-route-month="@(Model.Monthly ? Model.MonthIso : null)" asp-route-date="@(Model.Monthly ? null : TeachingPageModel.Iso(Model.Date))" asp-route-teacher="@Model.TeacherId" asp-route-kind="summary"><icon name="download" class="sm" /> Summary (CSV)</a>
+    </div>
+</header>
+
+<div class="ev-toolbar ev-day-bar">
+    <nav class="ev-seg ev-seg-links" aria-label="Report type">
+        <a asp-route-view="monthly" asp-route-teacher="@Model.TeacherId" aria-current="@(Model.Monthly ? "page" : null)">Monthly</a>
+        <a asp-route-view="daily" asp-route-teacher="@Model.TeacherId" aria-current="@(Model.Monthly ? null : "page")">Daily</a>
+    </nav>
+    <nav class="ev-cluster" aria-label="Change period">
+        <a class="ev-btn ev-btn-secondary ev-btn-sm" asp-route-view="@view" asp-route-month="@prev.m" asp-route-date="@prev.d" asp-route-teacher="@Model.TeacherId" aria-label="Previous @(Model.Monthly ? "month" : "day")"><icon name="chevron-left" class="sm" /></a>
+        <h2 class="ev-day-title">@Model.PeriodLabel</h2>
+        <a class="ev-btn ev-btn-secondary ev-btn-sm" asp-route-view="@view" asp-route-month="@next.m" asp-route-date="@next.d" asp-route-teacher="@Model.TeacherId" aria-label="Next @(Model.Monthly ? "month" : "day")"><icon name="chevron-right" class="sm" /></a>
+    </nav>
+    <form method="get" class="ev-cluster ev-day-form" role="search" aria-label="Report filters">
+        <input type="hidden" name="view" value="@view" />
+        @if (Model.Monthly)
+        {
+            <label class="sr-only" for="pick-month">Month</label>
+            <input id="pick-month" name="month" type="month" class="ev-input" value="@Model.MonthIso" data-autosubmit />
+        }
+        else
+        {
+            <label class="sr-only" for="pick-date">Date</label>
+            <input id="pick-date" name="date" type="date" class="ev-input" value="@TeachingPageModel.Iso(Model.Date)" data-autosubmit />
+        }
+        <label class="sr-only" for="pick-teacher">Teacher</label>
+        <select id="pick-teacher" name="teacher" class="ev-select" data-autosubmit>
+            <option value="">All teachers</option>
+            @foreach (var x in Model.Teachers)
+            {
+                <option value="@x.Id" selected="@(x.Id == Model.TeacherId)">@x.FullName@(x.IsActive ? "" : " (deactivated)")</option>
+            }
+        </select>
+        <noscript><button type="submit" class="ev-btn ev-btn-secondary">Show</button></noscript>
+    </form>
+</div>
+
+@if (partial && Model.From <= Model.Today)
+{
+    <div class="ev-alert ev-alert-info" role="note"><icon name="info" /><div>This period isn't over yet. Classes still to come are counted as pending until they're recorded.</div></div>
+}
+
+<section aria-labelledby="sum-title">
+    <h2 id="sum-title" class="sr-only">Summary</h2>
+    <div class="ev-grid ev-grid-5 ev-att-stats">
+        <div class="ev-card ev-stat"><div class="ev-stat-top"><span class="ev-stat-label">Obligations</span><span class="ev-stat-icon" aria-hidden="true"><icon name="calendar-days" /></span></div><span class="ev-stat-value @(t.Obligations == 0 ? "is-empty" : null)">@t.Obligations</span><span class="ev-stat-foot">@t.Classes classes − @t.SchoolCancelled school cancelled</span></div>
+        <div class="ev-card ev-stat"><div class="ev-stat-top"><span class="ev-stat-label">Conducted</span><span class="ev-stat-icon tone-success" aria-hidden="true"><icon name="circle-check" /></span></div><span class="ev-stat-value @(t.Conducted == 0 ? "is-empty" : null)">@t.Conducted</span><span class="ev-stat-foot">@t.Pending pending</span></div>
+        <div class="ev-card ev-stat"><div class="ev-stat-top"><span class="ev-stat-label">Missed by teacher</span><span class="ev-stat-icon tone-coral" aria-hidden="true"><icon name="user-x" /></span></div><span class="ev-stat-value @(t.Missed == 0 ? "is-empty" : null)">@t.Missed</span><span class="ev-stat-foot">@t.TeacherAbsent absent · @t.TeacherCancelled cancelled</span></div>
+        <div class="ev-card ev-stat"><div class="ev-stat-top"><span class="ev-stat-label">School cancelled</span><span class="ev-stat-icon tone-info" aria-hidden="true"><icon name="calendar-off" /></span></div><span class="ev-stat-value @(t.SchoolCancelled == 0 ? "is-empty" : null)">@t.SchoolCancelled</span><span class="ev-stat-foot">@t.Rescheduled rescheduled (moved)</span></div>
+        <div class="ev-card ev-stat"><div class="ev-stat-top"><span class="ev-stat-label">Completion</span><span class="ev-stat-icon tone-warning" aria-hidden="true"><icon name="sigma" /></span></div><span class="ev-stat-value @(t.Completion is null ? "is-empty" : null)">@t.CompletionText</span><span class="ev-stat-foot">@t.Conducted ÷ (@t.Conducted + @t.Missed)</span></div>
+    </div>
+</section>
+
+<section class="ev-card ev-admin-table-card" aria-labelledby="teachers-title">
+    <div class="ev-card-head">
+        <h2 id="teachers-title"><icon name="users" /> By teacher <span class="ev-count">@r.Rows.Count</span></h2>
+        <span class="ev-meta">@Model.PeriodLabel</span>
+    </div>
+    @if (r.Rows.Count == 0)
+    {
+        <div class="ev-empty ev-empty-sm"><span class="ev-empty-art"><icon name="users" /></span><h3>No teachers to report on</h3><p>Teachers appear here once they have an account.</p></div>
+    }
+    else
+    {
+        <div class="ev-table-wrap" role="region" aria-labelledby="teachers-title" tabindex="0">
+            <table class="ev-table ev-table-stack ev-report-table">
+                <caption class="sr-only">Attendance by teacher, @Model.PeriodLabel</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Teacher</th>
+                        <th scope="col" class="num">Obligations</th>
+                        <th scope="col" class="num">Conducted</th>
+                        <th scope="col" class="num">Missed by teacher</th>
+                        <th scope="col" class="num">School cancelled</th>
+                        <th scope="col" class="num">Rescheduled</th>
+                        <th scope="col" class="num">Pending</th>
+                        <th scope="col" class="num">Completion</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in r.Rows)
+                    {
+                        var x = row.Totals;
+                        <tr>
+                            <th scope="row">
+                                <span class="ev-cell-title">@row.Name</span>
+                                @if (!row.IsActive) { <span class="ev-badge ev-badge-neutral">Deactivated</span> }
+                                @if (x.Classes == 0 && x.Rescheduled == 0) { <span class="ev-cell-sub ev-block">No classes scheduled</span> }
+                            </th>
+                            <td class="num" data-label="Obligations">@x.Obligations</td>
+                            <td class="num" data-label="Conducted">@x.Conducted</td>
+                            <td class="num" data-label="Missed by teacher">@x.Missed<span class="ev-cell-sub ev-block">@x.TeacherAbsent absent · @x.TeacherCancelled cancelled</span></td>
+                            <td class="num" data-label="School cancelled">@x.SchoolCancelled</td>
+                            <td class="num" data-label="Rescheduled">@x.Rescheduled</td>
+                            <td class="num" data-label="Pending">@x.Pending</td>
+                            <td class="num" data-label="Completion"><b>@x.CompletionText</b></td>
+                        </tr>
+                    }
+                </tbody>
+                @if (Model.TeacherId is null && r.Rows.Count > 1)
+                {
+                    <tfoot>
+                        <tr>
+                            <th scope="row">All teachers</th>
+                            <td class="num" data-label="Obligations">@t.Obligations</td>
+                            <td class="num" data-label="Conducted">@t.Conducted</td>
+                            <td class="num" data-label="Missed by teacher">@t.Missed<span class="ev-cell-sub ev-block">@t.TeacherAbsent absent · @t.TeacherCancelled cancelled</span></td>
+                            <td class="num" data-label="School cancelled">@t.SchoolCancelled</td>
+                            <td class="num" data-label="Rescheduled">@t.Rescheduled</td>
+                            <td class="num" data-label="Pending">@t.Pending</td>
+                            <td class="num" data-label="Completion"><b>@t.CompletionText</b></td>
+                        </tr>
+                    </tfoot>
+                }
+            </table>
+        </div>
+    }
+</section>
+
+<section class="ev-card" aria-labelledby="how-title">
+    <div class="ev-card-head"><h2 id="how-title" class="h3"><icon name="sigma" /> How the figures are calculated</h2></div>
+    <dl class="ev-card-body ev-formulas">
+        <dt>Classes</dt><dd>Every class in the period. A class that was rescheduled is not counted on its original date; its replacement counts on the new date instead, so nothing is counted twice.</dd>
+        <dt>Obligations</dt><dd>Classes − school cancellations. Days the school is closed never count against a teacher.</dd>
+        <dt>Missed by teacher</dt><dd>Teacher absent + teacher cancelled. School cancellations are kept separate.</dd>
+        <dt>Completion</dt><dd>Conducted ÷ (conducted + missed). Pending classes are left out until an outcome is recorded, so an unfinished month isn't shown as missed.</dd>
+        <dt>No classes scheduled</dt><dd>A teacher with no classes in the period shows zeros and no completion rate, never absences.</dd>
+    </dl>
+    <div class="ev-card-foot"><span class="ev-hint">CSV files open in Excel, Numbers and Google Sheets. Times are school time (@Model.Clock.TimeZoneLabel).</span></div>
+</section>
+</div>

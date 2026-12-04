@@ -1,3 +1,8 @@
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.Antiforgery
+@using Evalora.Models
+@inject UserManager<ApplicationUser> UserManager
+@inject IAntiforgery Antiforgery
 @* Shared <head> content for every layout. The inline script applies the saved
    theme and sidebar state before first paint so there is no flash. *@
 <meta charset="utf-8" />
@@ -7,10 +12,22 @@
 <meta name="theme-color" content="#15142A" media="(prefers-color-scheme: dark)" />
 <meta name="ev-sprite" content="@Url.Content("~/icons/lucide.svg")" />
 <title>@(ViewData["Title"] is string t && t.Length > 0 ? t + " · Evalora" : "Evalora")</title>
+@if (User.Identity?.IsAuthenticated == true)
+{
+    var themeUser = await UserManager.GetUserAsync(User);
+    if (themeUser is not null)
+    {
+        @* The account's saved theme wins over this browser's, so it follows the user across devices. *@
+        <meta name="ev-theme-server" content="@themeUser.ThemePreference" />
+        <meta name="ev-theme-save" content="@Url.Page("/Account/Manage/Preferences", "Theme", new { area = "Identity" })" />
+        <meta name="ev-csrf" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />
+    }
+}
 <script>
     (function () {
-        var d = document.documentElement, p = "system", s = null;
+        var d = document.documentElement, p = "system", s = null, m = document.querySelector('meta[name="ev-theme-server"]');
         try { p = localStorage.getItem("evalora-theme") || "system"; s = localStorage.getItem("evalora-sidebar"); } catch (e) { }
+        if (m && /^(system|light|dark)$/.test(m.content)) { p = m.content; try { localStorage.setItem("evalora-theme", p); } catch (e) { } }
         var dark = p === "dark" || (p === "system" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
         d.setAttribute("data-theme", dark ? "dark" : "light");
         d.setAttribute("data-bs-theme", dark ? "dark" : "light");

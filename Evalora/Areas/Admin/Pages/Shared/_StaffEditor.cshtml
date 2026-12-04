@@ -1,0 +1,144 @@
+@model Evalora.Areas.Admin.Pages.Shared.EditStaffPageModel
+@inject Evalora.Services.Teaching.SchoolClock Clock
+@{
+    var t = Model.Target;
+    var pending = !Model.HasPassword;
+}
+
+@if (Model.Issued is not null)
+{
+    <partial name="_IssuedLink" model="Model.Issued" />
+}
+
+<div class="ev-settings-cols">
+<div class="ev-stack-lg">
+    <form method="post" asp-page-handler="Profile" asp-route-id="@t.Id" class="ev-card ev-form-card" novalidate aria-labelledby="p-title">
+        <div class="ev-card-head"><h2 id="p-title"><icon name="user-round" /> Profile</h2></div>
+        <div class="ev-card-body ev-stack-lg">
+            <div asp-validation-summary="ModelOnly" class="ev-validation-summary" role="alert"></div>
+            <div class="ev-form-grid">
+                <div class="ev-field">
+                    <label asp-for="Input.DisplayName" class="ev-label">Display name</label>
+                    <input asp-for="Input.DisplayName" class="ev-input" maxlength="100" autocomplete="off" />
+                    <span asp-validation-for="Input.DisplayName" class="field-validation-error"></span>
+                </div>
+                <div class="ev-field">
+                    <label asp-for="Input.Username" class="ev-label">Username</label>
+                    <div class="ev-input-group ev-input-prefix">
+                        <span aria-hidden="true">@@</span>
+                        <input asp-for="Input.Username" class="ev-input" maxlength="64" autocomplete="off" autocapitalize="none" spellcheck="false"
+                               aria-describedby="ed-un-hint ed-un-status" data-username-check="@Url.Page(null, "CheckUsername", new { id = t.Id })" />
+                    </div>
+                    <span class="ev-hint" id="ed-un-hint">Changing it signs them out everywhere.</span>
+                    <span class="ev-live-check" id="ed-un-status" role="status" aria-live="polite"></span>
+                    <span asp-validation-for="Input.Username" class="field-validation-error"></span>
+                </div>
+                <div class="ev-field">
+                    <label asp-for="Input.Phone" class="ev-label">Phone <span class="ev-optional">(optional)</span></label>
+                    <input asp-for="Input.Phone" class="ev-input" type="tel" maxlength="24" autocomplete="off" inputmode="tel" />
+                    <span asp-validation-for="Input.Phone" class="field-validation-error"></span>
+                </div>
+            </div>
+        </div>
+        <div class="ev-card-foot">
+            <span class="ev-hint">Their assessments, links and results stay with the account.</span>
+            <button type="submit" class="ev-btn ev-btn-primary"><icon name="check" class="sm" /> Save profile</button>
+        </div>
+    </form>
+
+    <form method="post" asp-page-handler="Email" asp-route-id="@t.Id" class="ev-card ev-form-card" novalidate aria-labelledby="e-title">
+        <div class="ev-card-head"><h2 id="e-title"><icon name="mail" /> Email</h2></div>
+        <div class="ev-card-body ev-stack">
+            <div class="ev-readonly">
+                <span class="ev-truncate">@t.Email</span>
+                @if (t.EmailConfirmed) { <span class="ev-badge ev-badge-success"><icon name="badge-check" /> Verified</span> }
+                else { <span class="ev-badge ev-badge-warning"><icon name="circle-alert" /> Not verified</span> }
+            </div>
+            @if (!string.IsNullOrEmpty(t.PendingEmail))
+            {
+                <div class="ev-alert ev-alert-info">
+                    <icon name="clock" />
+                    <div class="ev-alert-body">
+                        <span>Waiting for <b>@t.PendingEmail</b> to be confirmed. The email stays @t.Email until then.</span>
+                        <button type="submit" form="cancel-email" class="ev-btn ev-btn-ghost ev-btn-sm">Cancel change</button>
+                    </div>
+                </div>
+            }
+            <div class="ev-field ev-field-narrow">
+                <label asp-for="NewEmail" class="ev-label">New email</label>
+                <input asp-for="NewEmail" class="ev-input" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="ne-hint" />
+                <span class="ev-hint" id="ne-hint">
+                    @(Model.CanSend
+                        ? "We'll email a confirmation link to the new address. Nothing changes until it's opened."
+                        : "Email delivery isn't set up, so the change applies immediately and is marked not verified.")
+                </span>
+                <span asp-validation-for="NewEmail" class="field-validation-error"></span>
+            </div>
+        </div>
+        <div class="ev-card-foot">
+            <span></span>
+            <button type="submit" class="ev-btn ev-btn-secondary"><icon name="@(Model.CanSend ? "send" : "check")" class="sm" /> @(Model.CanSend ? "Send confirmation link" : "Change email")</button>
+        </div>
+    </form>
+    <form id="cancel-email" method="post" asp-page-handler="CancelEmail" asp-route-id="@t.Id" hidden></form>
+</div>
+
+<aside class="ev-stack-lg" aria-label="Access">
+    <section class="ev-card" aria-labelledby="a-title">
+        <div class="ev-card-head"><h2 id="a-title"><icon name="shield-check" /> Access</h2></div>
+        <div class="ev-card-body ev-stack">
+            <dl class="ev-dl">
+                <div><dt>Status</dt><dd>
+                    @if (!t.IsActive) { <span class="ev-stamp is-draft">Deactivated</span> }
+                    else if (pending) { <span class="ev-stamp is-pending">Awaiting activation</span> }
+                    else { <span class="ev-stamp is-open">Active</span> }
+                </dd></div>
+                <div><dt>Role</dt><dd>@Evalora.Services.Accounts.StaffAccounts.RoleLabel(Model.TargetRole)</dd></div>
+                @if (pending && Model.OpenActivation is not null)
+                {
+                    <div><dt>Activation link</dt><dd>Expires @Clock.Local(Model.OpenActivation.ExpiresAt).ToString("d MMM yyyy")</dd></div>
+                }
+            </dl>
+
+            @if (t.IsActive && Model.CanSend)
+            {
+                <label class="ev-check">
+                    <input type="checkbox" name="SendEmail" value="true" form="link-form" checked />
+                    <span class="ev-check-text">Email the link to @t.Email</span>
+                </label>
+                <input type="hidden" name="SendEmail" value="false" form="link-form" />
+            }
+            @if (t.IsActive && pending)
+            {
+                <form id="link-form" method="post" asp-page-handler="Activation" asp-route-id="@t.Id">
+                    <button type="submit" class="ev-btn ev-btn-secondary ev-btn-block"><icon name="link" class="sm" /> @(Model.OpenActivation is null ? "Create activation link" : "Create a new activation link")</button>
+                </form>
+                <p class="ev-hint">They haven't set a password yet. A new link cancels the previous one.</p>
+            }
+            else if (t.IsActive)
+            {
+                <form id="link-form" method="post" asp-page-handler="ResetLink" asp-route-id="@t.Id">
+                    <button type="submit" class="ev-btn ev-btn-secondary ev-btn-block"><icon name="key-round" class="sm" /> Create password reset link</button>
+                </form>
+                <p class="ev-hint">Single use, valid for 24 hours. Nobody, including you, can see their password.</p>
+            }
+
+            @if (t.IsActive)
+            {
+                <form method="post" asp-page-handler="SetActive" asp-route-id="@t.Id" asp-route-active="false"
+                      data-confirm="@t.FullName will be signed out everywhere and unable to sign in. Their content and results are kept."
+                      data-confirm-title="Deactivate @Model.Noun?" data-confirm-action="Deactivate" data-confirm-tone="warning" data-confirm-icon="user-x">
+                    <button type="submit" class="ev-btn ev-btn-danger-ghost ev-btn-block"><icon name="user-x" class="sm" /> Deactivate</button>
+                </form>
+            }
+            else
+            {
+                <form method="post" asp-page-handler="SetActive" asp-route-id="@t.Id" asp-route-active="true"
+                      data-confirm="@t.FullName will be able to sign in again." data-confirm-title="Reactivate @Model.Noun?" data-confirm-action="Reactivate" data-confirm-icon="user-check">
+                    <button type="submit" class="ev-btn ev-btn-secondary ev-btn-block"><icon name="user-check" class="sm" /> Reactivate</button>
+                </form>
+            }
+        </div>
+    </section>
+</aside>
+</div>

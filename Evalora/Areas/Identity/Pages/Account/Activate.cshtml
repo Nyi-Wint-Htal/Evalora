@@ -1,0 +1,90 @@
+@page
+@model ActivateModel
+@using Evalora.Services.Accounts
+@{
+    ViewData["Title"] = "Activate your account";
+    ViewData["Bootstrap"] = false;
+    Layout = "/Pages/Shared/_AuthLayout.cshtml";
+    var inv = Model.Invitation;
+    var roleLabel = inv?.Role == Roles.Teacher ? "teacher" : "administrator";
+}
+
+@if (Model.Invalid)
+{
+    <div class="ev-stack-sm" role="alert">
+        <h1>This link didn't work</h1>
+        <p class="ev-muted">Activation links work once and expire. A newer link from your administrator also replaces older ones. Ask them to send you a new link.</p>
+    </div>
+    <a class="ev-btn ev-btn-secondary ev-btn-block" asp-page="./Login">Go to sign in</a>
+}
+else if (inv is null)
+{
+    <div class="ev-stack-sm">
+        <h1>Activate your account</h1>
+        <p class="ev-muted">Checking your link…</p>
+    </div>
+    <form method="post" asp-page-handler="Lookup" data-fragment-form data-fragment-autosubmit>
+        <input type="hidden" asp-for="Token" data-fragment-key="token" />
+        <noscript><button type="submit" class="ev-btn ev-btn-primary ev-btn-block">Continue</button></noscript>
+    </form>
+    <div class="ev-alert ev-alert-error" data-fragment-missing hidden role="alert">
+        <icon name="circle-alert" /><div class="ev-alert-body">This link is incomplete. Open it again from the email or message you received, or copy the whole link into the address bar.</div>
+    </div>
+    <noscript><p class="ev-alert ev-alert-warning">Turn on JavaScript to activate your account.</p></noscript>
+}
+else
+{
+    <div class="ev-stack-sm">
+        <p class="ev-kicker">Evalora · @(roleLabel == "teacher" ? "Teacher" : "Administrator") account</p>
+        <h1>Welcome, @(inv.FullName ?? "there")</h1>
+        <p class="ev-muted">
+            @(inv.Kind == InvitationKind.Invite
+                ? $"You've been invited as {(roleLabel == "teacher" ? "a teacher" : "an administrator")}. Choose your username and password to finish."
+                : "Choose a password to finish setting up your account.")
+        </p>
+    </div>
+    <form method="post" asp-page="./Activate" class="ev-form" novalidate>
+        <input type="hidden" asp-for="Token" />
+        <div asp-validation-summary="ModelOnly" class="ev-validation-summary" role="alert"></div>
+        <dl class="ev-dl">
+            <div><dt>Email</dt><dd class="ev-truncate">@inv.Email</dd></div>
+            @if (Model.ExistingUsername != null)
+            {
+                <div><dt>Username</dt><dd>@@@Model.ExistingUsername</dd></div>
+            }
+        </dl>
+        @if (inv.Kind == InvitationKind.Invite)
+        {
+            <div class="ev-field">
+                <label asp-for="Input.DisplayName" class="ev-label">Display name</label>
+                <input asp-for="Input.DisplayName" class="ev-input ev-input-lg" maxlength="100" autocomplete="name" />
+                <span asp-validation-for="Input.DisplayName" class="field-validation-error"></span>
+            </div>
+            <div class="ev-field">
+                <label asp-for="Input.Username" class="ev-label">Username</label>
+                <input asp-for="Input.Username" class="ev-input ev-input-lg" maxlength="32" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="act-un-hint" />
+                <span class="ev-hint" id="act-un-hint">@UsernameRules.Hint</span>
+                <span asp-validation-for="Input.Username" class="field-validation-error"></span>
+            </div>
+        }
+        <div class="ev-field">
+            <label asp-for="Input.Password" for="act-pw" class="ev-label">Password</label>
+            <div class="ev-password">
+                <input asp-for="Input.Password" id="act-pw" class="ev-input ev-input-lg" autocomplete="new-password" aria-describedby="act-rules" data-password-meter="#act-rules" />
+                <button type="button" class="ev-icon-btn" data-password-toggle="#act-pw" aria-controls="act-pw" aria-pressed="false" aria-label="Show password"><icon name="eye" /></button>
+            </div>
+            <span asp-validation-for="Input.Password" class="field-validation-error"></span>
+        </div>
+        <div class="ev-field">
+            <label asp-for="Input.ConfirmPassword" for="act-pw2" class="ev-label">Confirm password</label>
+            <input asp-for="Input.ConfirmPassword" id="act-pw2" class="ev-input ev-input-lg" autocomplete="new-password" />
+            <span asp-validation-for="Input.ConfirmPassword" class="field-validation-error"></span>
+        </div>
+        <partial name="_PasswordRules" model='"act-rules"' />
+        <button type="submit" class="ev-btn ev-btn-primary ev-btn-lg ev-btn-block"><icon name="check" class="sm" /> Activate account</button>
+    </form>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

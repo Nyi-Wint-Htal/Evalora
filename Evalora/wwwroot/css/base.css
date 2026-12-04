@@ -218,3 +218,5 @@ code, kbd, .font-monospace { font-family: var(--font-mono); }
     .ev-sidebar, .ev-topbar, .ev-exam-dock, .ev-skip-link, .ev-toasts { display: none !important; }
     body { background: #fff; color: #000; }
 }
+.ev-stack-xs { display: grid; gap: 4px; grid-template-columns: minmax(0, 1fr); align-content: start; }
+.ev-mt-3 { margin-top: var(--sp-3); }

@@ -1,0 +1,59 @@
+@page
+@model PreferencesModel
+@inject Evalora.Services.Teaching.SchoolClock Clock
+@{
+    ViewData["Title"] = "Preferences · Account settings";
+    ViewData["Section"] = "Preferences";
+    ViewData["StatusMessage"] = Model.StatusMessage;
+    ViewData["StatusKind"] = Model.StatusKind;
+    var options = new (string Value, string Label, string Icon, string Hint)[]
+    {
+        (ThemePreferences.System, "Match device", "monitor", "Follows your device's light or dark setting."),
+        (ThemePreferences.Light, "Light", "sun", "Warm paper, dark ink."),
+        (ThemePreferences.Dark, "Dark", "moon", "Night Studio: easier on the eyes in low light."),
+    };
+}
+
+<form method="post" class="ev-card ev-form-card" aria-labelledby="pref-title">
+    <div class="ev-card-head">
+        <div class="ev-stack-xs">
+            <h2 id="pref-title"><icon name="palette" /> Appearance</h2>
+            <p class="ev-hint">Saved to your account, so it applies on every device you sign in on.</p>
+        </div>
+    </div>
+    <div class="ev-card-body ev-stack-lg">
+        <fieldset class="ev-fieldset-plain">
+            <legend class="ev-label">Theme</legend>
+            <div class="ev-choice-grid">
+                @foreach (var o in options)
+                {
+                    <label class="ev-choice ev-theme-choice is-@o.Value">
+                        <input type="radio" name="Theme" value="@o.Value" checked="@(Model.Theme == o.Value)" data-theme-radio />
+                        <span class="ev-choice-swatch" aria-hidden="true"><span></span><span></span><span></span></span>
+                        <span class="ev-choice-text"><b><icon name="@o.Icon" class="sm" /> @o.Label</b><small>@o.Hint</small></span>
+                    </label>
+                }
+            </div>
+            <span asp-validation-for="Theme" class="field-validation-error"></span>
+        </fieldset>
+    </div>
+    <div class="ev-card-foot">
+        <span class="ev-hint">Reduced motion follows your device's accessibility setting.</span>
+        <button type="submit" class="ev-btn ev-btn-primary"><icon name="check" class="sm" /> Save preferences</button>
+    </div>
+</form>
+
+<section class="ev-card" aria-labelledby="lang-title">
+    <div class="ev-card-head">
+        <div class="ev-stack-xs">
+            <h2 id="lang-title"><icon name="globe" /> Language and time</h2>
+        </div>
+    </div>
+    <div class="ev-card-body">
+        <dl class="ev-dl">
+            <div><dt>Language</dt><dd>English</dd></div>
+            <div><dt>School time zone</dt><dd>@Clock.TimeZoneLabel</dd></div>
+        </dl>
+        <p class="ev-hint ev-mt-3">Evalora is available in English only. Attendance dates follow the school's time zone, set by the Super Admin.</p>
+    </div>
+</section>

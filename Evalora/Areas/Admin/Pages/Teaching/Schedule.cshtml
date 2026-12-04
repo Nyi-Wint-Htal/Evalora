@@ -1,0 +1,202 @@
+@page
+@model Evalora.Areas.Admin.Pages.Teaching.ScheduleModel
+@using Evalora.Areas.Admin.Pages.Teaching
+@using Evalora.Models.Teaching
+@{
+    ViewData["Title"] = "Teaching schedule";
+    ViewData["Crumbs"] = new List<Crumb> { new("Command center", Url.Page("/Index")), new("Teaching schedule") };
+    var byDay = Model.Weekly.GroupBy(w => w.Schedule.DayOfWeek).ToDictionary(g => g.Key, g => g.ToList());
+}
+
+<div class="ev-studio is-mint ev-stack-lg">
+<header class="ev-studio-head">
+    <div>
+        <p class="ev-studio-kicker"><span class="ev-studio-tile" aria-hidden="true"><icon name="calendar-days" /></span><span class="ev-kicker">Teaching management</span></p>
+        <h1>Teaching <em>schedule</em></h1>
+        <p class="ev-page-sub">Weekly classes repeat automatically. Add one-off classes for extra lessons, and mark school closures so nobody is counted absent on a holiday. Times are school time (@Model.Clock.OffsetLabel).</p>
+    </div>
+    <div class="ev-page-actions">
+        <a class="ev-btn ev-btn-secondary" asp-page="/Teaching/OneOffClass" asp-route-teacher="@Model.TeacherId"><icon name="calendar-plus" class="sm" /> One-off class</a>
+        <a class="ev-btn ev-btn-primary" asp-page="/Teaching/WeeklyClass" asp-route-teacher="@Model.TeacherId"><icon name="repeat" class="sm" /> Weekly class</a>
+    </div>
+</header>
+
+<form method="get" class="ev-toolbar ev-filter-bar" role="search" aria-label="Filter the schedule">
+    <div class="ev-field ev-field-inline">
+        <label for="teacher-filter" class="ev-label">Teacher</label>
+        <select id="teacher-filter" name="teacher" class="ev-select" data-autosubmit>
+            <option value="">All teachers</option>
+            @foreach (var t in Model.Teachers)
+            {
+                <option value="@t.Id" selected="@(t.Id == Model.TeacherId)">@t.FullName</option>
+            }
+        </select>
+    </div>
+    <noscript><button type="submit" class="ev-btn ev-btn-secondary">Apply</button></noscript>
+</form>
+
+@if (Model.Teachers.Count == 0)
+{
+    <div class="ev-card"><div class="ev-empty"><span class="ev-empty-art"><icon name="users" /></span><h3>No active teachers yet</h3><p>Add a teacher in <a asp-page="/Teachers/Index">Teachers</a> before building the schedule.</p></div></div>
+}
+
+<section class="ev-card" aria-labelledby="weekly-title">
+    <div class="ev-card-head">
+        <h2 id="weekly-title"><icon name="repeat" /> Weekly timetable <span class="ev-count">@Model.Weekly.Count</span></h2>
+        <span class="ev-meta">Current and upcoming</span>
+    </div>
+    @if (Model.Weekly.Count == 0)
+    {
+        <div class="ev-empty ev-empty-sm"><span class="ev-empty-art"><icon name="calendar-days" /></span><h3>No weekly classes</h3><p>Add a weekly class and it will appear on each matching day in Daily attendance.</p></div>
+    }
+    else
+    {
+        <div class="ev-week">
+            @foreach (var day in TeachingPageModel.Week)
+            {
+                var rows = byDay.GetValueOrDefault(day);
+                <section class="ev-week-day @(rows is null ? "is-empty" : null)" aria-labelledby="day-@day">
+                    <h3 id="day-@day" class="ev-week-name">@day</h3>
+                    @if (rows is null)
+                    {
+                        <p class="ev-hint">No classes</p>
+                    }
+                    else
+                    {
+                        <ul class="ev-week-list">
+                            @foreach (var r in rows)
+                            {
+                                var s = r.Schedule;
+                                <li class="ev-week-slot">
+                                    <span class="ev-week-time ev-num">@TeachingPageModel.Range(s.StartTime, s.EndTime)</span>
+                                    <b>@r.TeacherName</b>
+                                    @if (s.Label != null) { <span>@s.Label</span> }
+                                    <span class="ev-hint">
+                                        @(r.Upcoming ? $"Starts {s.EffectiveFrom:d MMM yyyy}" : $"Since {s.EffectiveFrom:d MMM yyyy}")@(s.EffectiveTo is DateOnly to ? $" · until {to:d MMM yyyy}" : "")
+                                    </span>
+                                    <span class="ev-week-actions">
+                                        <a class="ev-btn ev-btn-ghost ev-btn-sm" asp-page="/Teaching/WeeklyClass" asp-route-id="@s.Id" aria-label="Change @r.TeacherName's @day class at @TeachingPageModel.Hm(s.StartTime)"><icon name="pencil" class="sm" /> Change</a>
+                                        <details class="ev-pop">
+                                            <summary class="ev-btn ev-btn-ghost ev-btn-sm" aria-label="End @r.TeacherName's @day class at @TeachingPageModel.Hm(s.StartTime)"><icon name="calendar-x" class="sm" /> End</summary>
+                                            <form method="post" asp-page-handler="End" asp-route-id="@s.Id" asp-route-teacher="@Model.TeacherId" class="ev-pop-body ev-stack-sm"
+                                                  data-confirm="Classes after this date that have no recorded outcome are removed. Recorded classes are kept." data-confirm-title="End this weekly class?" data-confirm-action="End class" data-confirm-tone="danger">
+                                                <label class="ev-label" for="end-@s.Id">Last class on or before</label>
+                                                <input id="end-@s.Id" name="lastDate" type="date" class="ev-input" required value="@TeachingPageModel.Iso(Model.Today < s.EffectiveFrom ? s.EffectiveFrom : Model.Today)" min="@TeachingPageModel.Iso(s.EffectiveFrom.AddDays(-1))" />
+                                                <button type="submit" class="ev-btn ev-btn-danger-ghost ev-btn-sm">End class</button>
+                                            </form>
+                                        </details>
+                                    </span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </section>
+            }
+        </div>
+    }
+    @if (Model.Past.Count > 0)
+    {
+        <details class="ev-card-foot ev-history" open="@Model.ShowPast">
+            <summary>Ended weekly classes and earlier versions (@Model.Past.Count)</summary>
+            <ul class="ev-list ev-list-wrap">
+                @foreach (var r in Model.Past)
+                {
+                    var s = r.Schedule;
+                    <li class="ev-list-item">
+                        <div class="ev-li-main">
+                            <span class="ev-li-title">@s.DayOfWeek @TeachingPageModel.Range(s.StartTime, s.EndTime) · @r.TeacherName</span>
+                            <span class="ev-li-sub">@(s.Label ?? "No label") · @s.EffectiveFrom.ToString("d MMM yyyy") – @s.EffectiveTo?.ToString("d MMM yyyy")</span>
+                        </div>
+                    </li>
+                }
+            </ul>
+        </details>
+    }
+</section>
+
+<div class="ev-grid ev-grid-main">
+<section class="ev-card" aria-labelledby="oneoff-title">
+    <div class="ev-card-head">
+        <h2 id="oneoff-title"><icon name="calendar-plus" /> One-off and replacement classes <span class="ev-count">@Model.OneOffs.Count</span></h2>
+        <span class="ev-meta">Next @ScheduleModel.UpcomingDays days</span>
+    </div>
+    @if (Model.OneOffs.Count == 0)
+    {
+        <div class="ev-empty ev-empty-sm"><span class="ev-empty-art"><icon name="calendar-plus" /></span><h3>Nothing extra planned</h3><p>Extra lessons and rescheduled classes appear here.</p></div>
+    }
+    else
+    {
+        <ul class="ev-list ev-list-wrap">
+            @foreach (var r in Model.OneOffs)
+            {
+                var s = r.Session;
+                <li class="ev-list-item">
+                    <span class="ev-li-icon" aria-hidden="true"><icon name="@(s.Origin == ClassOrigin.Replacement ? "repeat" : "calendar-plus")" /></span>
+                    <div class="ev-li-main">
+                        <span class="ev-li-title">@s.Date.ToString("ddd d MMM") · @TeachingPageModel.Range(s.StartTime, s.EndTime) · @r.TeacherName</span>
+                        <span class="ev-li-sub">
+                            @TeachingPageModel.OriginLabel(s.Origin)@(s.Label is null ? "" : " · " + s.Label)
+                            @if (s.RescheduledFrom is ClassSession from) { <text> · moved from @from.Date.ToString("d MMM") @TeachingPageModel.Hm(from.StartTime)</text> }
+                        </span>
+                    </div>
+                    <div class="ev-li-end ev-cluster">
+                        <span class="ev-stamp @TeachingPageModel.StampClass(s.Status)">@TeachingPageModel.StatusLabel(s.Status)</span>
+                        @if (s.Origin == ClassOrigin.OneOff && s.Status == ClassStatus.Pending)
+                        {
+                            <form method="post" asp-page-handler="RemoveOneOff" asp-route-id="@s.Id" asp-route-teacher="@Model.TeacherId"
+                                  data-confirm="Use this only for a class added by mistake. To record that it didn't happen, mark it cancelled in Daily attendance instead." data-confirm-title="Remove this one-off class?" data-confirm-action="Remove" data-confirm-tone="danger">
+                                <button type="submit" class="ev-btn ev-btn-danger-ghost ev-btn-sm" aria-label="Remove one-off class on @s.Date.ToString("d MMM") for @r.TeacherName"><icon name="trash-2" class="sm" /> Remove</button>
+                            </form>
+                        }
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+<section class="ev-card" aria-labelledby="closures-title">
+    <div class="ev-card-head">
+        <h2 id="closures-title"><icon name="calendar-off" /> School closures</h2>
+    </div>
+    <form method="post" asp-page-handler="AddClosure" asp-route-teacher="@Model.TeacherId" class="ev-card-body ev-stack" novalidate>
+        <p class="ev-hint">Holidays and other days the school is shut. Pending classes that day become "School cancelled" and never count against a teacher.</p>
+        <div class="ev-form-grid">
+            <div class="ev-field">
+                <label asp-for="ClosureDate" class="ev-label">Date</label>
+                <input asp-for="ClosureDate" type="date" class="ev-input" required />
+            </div>
+            <div class="ev-field">
+                <label asp-for="ClosureName" class="ev-label">Reason</label>
+                <input asp-for="ClosureName" class="ev-input" maxlength="100" placeholder="e.g. Public holiday" required />
+            </div>
+        </div>
+        <div><button type="submit" class="ev-btn ev-btn-secondary"><icon name="plus" class="sm" /> Add closure</button></div>
+    </form>
+    @if (Model.Closures.Count == 0)
+    {
+        <div class="ev-card-foot"><span class="ev-hint">No closures in the last 30 days or ahead.</span></div>
+    }
+    else
+    {
+        <ul class="ev-list ev-list-wrap">
+            @foreach (var c in Model.Closures)
+            {
+                <li class="ev-list-item">
+                    <div class="ev-li-main">
+                        <span class="ev-li-title">@c.Closure.Date.ToString("ddd d MMM yyyy")</span>
+                        <span class="ev-li-sub">@c.Closure.Name · @c.Cancelled @(c.Cancelled == 1 ? "class" : "classes") cancelled</span>
+                    </div>
+                    <div class="ev-li-end">
+                        <form method="post" asp-page-handler="RemoveClosure" asp-route-id="@c.Closure.Id" asp-route-teacher="@Model.TeacherId"
+                              data-confirm="Classes it cancelled go back to pending. Their history keeps both changes." data-confirm-title="Remove this closure?" data-confirm-action="Remove closure" data-confirm-tone="danger">
+                            <button type="submit" class="ev-btn ev-btn-danger-ghost ev-btn-sm" aria-label="Remove closure on @c.Closure.Date.ToString("d MMM yyyy")"><icon name="trash-2" class="sm" /> Remove</button>
+                        </form>
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+</section>
+</div>
+</div>

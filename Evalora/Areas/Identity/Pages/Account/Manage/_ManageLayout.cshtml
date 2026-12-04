@@ -1,0 +1,50 @@
+@inject UserManager<ApplicationUser> UserManager
+@{
+    Layout = "/Pages/Shared/_Layout.cshtml";
+    var section = ViewData["Section"] as string ?? "Profile";
+    ViewData["Crumbs"] = new List<Crumb> { new("Account settings", Url.Page("/Account/Manage/Index", new { area = "Identity" })), new(section) };
+    var me = await UserManager.GetUserAsync(User);
+    var name = string.IsNullOrWhiteSpace(me?.FullName) ? me?.UserName : me!.FullName;
+    var role = User.IsInRole(Roles.SuperAdmin) ? "Super Admin" : User.IsInRole(Roles.Admin) ? "Administrator" : User.IsInRole(Roles.Teacher) ? "Teacher" : "Member";
+    var status = ViewData["StatusMessage"] as string;
+    var kind = ViewData["StatusKind"] as string ?? "success";
+}
+
+<div class="ev-studio is-lilac ev-stack-lg">
+    <header class="ev-studio-head">
+        <div>
+            <p class="ev-studio-kicker"><span class="ev-studio-tile" aria-hidden="true"><icon name="settings" /></span><span class="ev-kicker">Account settings</span></p>
+            <h1>Your <em>account</em></h1>
+            <p class="ev-page-sub">Your sign-in details, security, preferences and the places you're signed in. Changes apply only to your own account.</p>
+        </div>
+    </header>
+
+    <div class="ev-settings">
+        <aside class="ev-settings-side" aria-label="Account">
+            <div class="ev-settings-me">
+                <span class="ev-avatar ev-avatar-lg" aria-hidden="true">@UiFormat.Initials(name ?? "?")</span>
+                <div>
+                    <b>@name</b>
+                    <span>@@@me?.UserName</span>
+                    <span class="ev-badge ev-badge-neutral">@role</span>
+                </div>
+            </div>
+            <partial name="_ManageNav" />
+        </aside>
+
+        <div class="ev-settings-main ev-stack-lg">
+            @if (!string.IsNullOrEmpty(status))
+            {
+                <div class="ev-alert ev-alert-@(kind == "error" ? "error" : kind == "info" ? "info" : "success")" role="@(kind == "error" ? "alert" : "status")" data-autofocus-status tabindex="-1">
+                    <icon name="@(kind == "error" ? "circle-alert" : kind == "info" ? "info" : "circle-check")" />
+                    <div class="ev-alert-body">@status</div>
+                </div>
+            }
+            @RenderBody()
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}

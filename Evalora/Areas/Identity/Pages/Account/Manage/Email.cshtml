@@ -1,0 +1,115 @@
+@page
+@model EmailModel
+@inject Evalora.Services.Teaching.SchoolClock Clock
+@{
+    ViewData["Title"] = "Email · Account settings";
+    ViewData["Section"] = "Email";
+    ViewData["StatusMessage"] = Model.StatusMessage;
+    ViewData["StatusKind"] = Model.StatusKind;
+    var u = Model.CurrentUser;
+}
+
+<section class="ev-card" aria-labelledby="current-title">
+    <div class="ev-card-head">
+        <div class="ev-stack-xs">
+            <h2 id="current-title"><icon name="mail" /> Email address</h2>
+            <p class="ev-hint">Used for sign-in, password resets and account notices.</p>
+        </div>
+    </div>
+    <div class="ev-card-body ev-stack">
+        <dl class="ev-dl">
+            <div>
+                <dt>Current email</dt>
+                <dd class="ev-truncate">@u.Email</dd>
+            </div>
+            <div>
+                <dt>Status</dt>
+                <dd>
+                    @if (u.EmailConfirmed)
+                    {
+                        <span class="ev-badge ev-badge-success"><icon name="badge-check" /> Verified</span>
+                    }
+                    else
+                    {
+                        <span class="ev-badge ev-badge-warning"><icon name="circle-alert" /> Not verified</span>
+                    }
+                </dd>
+            </div>
+        </dl>
+        @if (!u.EmailConfirmed && Model.CanSend)
+        {
+            <form method="post" asp-page-handler="Verify">
+                <button type="submit" class="ev-btn ev-btn-secondary ev-btn-sm"><icon name="send" class="sm" /> Send me a verification link</button>
+            </form>
+        }
+    </div>
+</section>
+
+@if (!string.IsNullOrEmpty(u.PendingEmail))
+{
+    <section class="ev-card ev-card-pending" aria-labelledby="pending-title">
+        <div class="ev-card-body ev-stack">
+            <div class="ev-alert ev-alert-info">
+                <icon name="clock" />
+                <div class="ev-alert-body">
+                    <span class="ev-alert-title" id="pending-title">Waiting for confirmation</span>
+                    <span>We sent a link to <b>@u.PendingEmail</b>@(u.PendingEmailRequestedAt is DateTime at ? $" on {Clock.Local(at):d MMM yyyy 'at' HH:mm} ({Clock.OffsetLabel})" : ""). Your email stays <b>@u.Email</b> until you open it. The link expires after 24 hours.</span>
+                </div>
+            </div>
+            <div class="ev-cluster">
+                @if (Model.CanSend)
+                {
+                    <form method="post" asp-page-handler="Resend"><button type="submit" class="ev-btn ev-btn-secondary ev-btn-sm"><icon name="refresh-cw" class="sm" /> Resend link</button></form>
+                }
+                <form method="post" asp-page-handler="Cancel"><button type="submit" class="ev-btn ev-btn-ghost ev-btn-sm"><icon name="x" class="sm" /> Cancel change</button></form>
+            </div>
+        </div>
+    </section>
+}
+
+<form method="post" asp-page-handler="Change" class="ev-card ev-form-card" novalidate aria-labelledby="change-title">
+    <div class="ev-card-head">
+        <div class="ev-stack-xs">
+            <h2 id="change-title"><icon name="at-sign" /> Change email</h2>
+            <p class="ev-hint">We'll email a confirmation link to the new address. Nothing changes until you open it.</p>
+        </div>
+    </div>
+    <div class="ev-card-body ev-stack-lg">
+        @if (!Model.CanSend)
+        {
+            <div class="ev-alert ev-alert-warning" role="note">
+                <icon name="triangle-alert" />
+                <div class="ev-alert-body">
+                    <span class="ev-alert-title">Email delivery isn't set up</span>
+                    <span>Evalora can't send confirmation emails yet, so you can't change your email here. An administrator can update it for you.</span>
+                </div>
+            </div>
+        }
+        <div asp-validation-summary="ModelOnly" class="ev-validation-summary" role="alert"></div>
+        <fieldset class="ev-form-grid ev-fieldset-plain" disabled="@(!Model.CanSend)">
+            <legend class="sr-only">New email</legend>
+            <div class="ev-field">
+                <label asp-for="Input.NewEmail" class="ev-label">New email</label>
+                <input asp-for="Input.NewEmail" class="ev-input" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" />
+                <span asp-validation-for="Input.NewEmail" class="field-validation-error"></span>
+            </div>
+            <div class="ev-field">
+                <label asp-for="Input.CurrentPassword" for="em-password" class="ev-label">Current password</label>
+                <div class="ev-password">
+                    <input asp-for="Input.CurrentPassword" id="em-password" class="ev-input" autocomplete="current-password" aria-describedby="em-pw-hint" />
+                    <button type="button" class="ev-icon-btn" data-password-toggle="#em-password" aria-controls="em-password" aria-pressed="false" aria-label="Show password"><icon name="eye" /></button>
+                </div>
+                <span class="ev-hint" id="em-pw-hint">To confirm it's you.</span>
+                <span asp-validation-for="Input.CurrentPassword" class="field-validation-error"></span>
+            </div>
+        </fieldset>
+    </div>
+    <div class="ev-card-foot">
+        <span class="ev-hint">If your username is your old email address, it changes to the new address too.</span>
+        <button type="submit" class="ev-btn ev-btn-primary" disabled="@(!Model.CanSend)"><icon name="send" class="sm" /> Send confirmation link</button>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

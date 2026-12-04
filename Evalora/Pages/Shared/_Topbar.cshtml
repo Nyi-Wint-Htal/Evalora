@@ -8,7 +8,7 @@
     if (string.IsNullOrWhiteSpace(displayName)) displayName = currentUser?.UserName?.Split('@')[0];
     if (string.IsNullOrWhiteSpace(displayName)) displayName = "My account";
     var email = currentUser?.Email ?? "";
-    var role = User.IsInRole("Admin") ? "Administrator" : User.IsInRole("Teacher") ? "Teacher" : "Member";
+    var role = User.IsInRole("SuperAdmin") ? "Super Admin" : User.IsInRole("Admin") ? "Administrator" : User.IsInRole("Teacher") ? "Teacher" : "Member";
     var crumbs = ViewData["Crumbs"] as IReadOnlyList<Crumb>;
 }
 <header class="ev-topbar">
@@ -66,8 +66,8 @@
                 <a id="manage" class="ev-menu-item" role="menuitem" asp-area="Identity" asp-page="/Account/Manage/Index">
                     <icon name="user-round" /> Account settings
                 </a>
-                <a class="ev-menu-item" role="menuitem" asp-area="Identity" asp-page="/Account/Manage/ChangePassword">
-                    <icon name="key-round" /> Change password
+                <a class="ev-menu-item" role="menuitem" asp-area="Identity" asp-page="/Account/Manage/Security">
+                    <icon name="key-round" /> Password and security
                 </a>
                 <div class="ev-menu-sep" role="separator"></div>
                 <p class="ev-menu-label">Theme</p>

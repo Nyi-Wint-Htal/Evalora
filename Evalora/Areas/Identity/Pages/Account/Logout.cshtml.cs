@@ -1,43 +1,44 @@
-// Licensed to the .NET Foundation under one or more agreements.
-// The .NET Foundation licenses this file to you under the MIT license.
 #nullable disable
 
-using System;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Authorization;
 using Evalora.Models;
+using Evalora.Services.Accounts;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.Extensions.Logging;
 
 namespace Evalora.Areas.Identity.Pages.Account
 {
     public class LogoutModel : PageModel
     {
         private readonly SignInManager<ApplicationUser> _signInManager;
+        private readonly SessionService _sessions;
         private readonly ILogger<LogoutModel> _logger;
 
-        public LogoutModel(SignInManager<ApplicationUser> signInManager, ILogger<LogoutModel> logger)
+        public LogoutModel(SignInManager<ApplicationUser> signInManager, SessionService sessions, ILogger<LogoutModel> logger)
         {
             _signInManager = signInManager;
+            _sessions = sessions;
             _logger = logger;
         }
 
         public async Task<IActionResult> OnPost(string returnUrl = null)
         {
+            // End this browser's server-side session so the cookie cannot be reused.
+            var userId = _signInManager.UserManager.GetUserId(User);
+            if (userId != null && SessionService.GetSessionId(User) is Guid sid)
+            {
+                await _sessions.RevokeAsync(userId, sid, "Signed out");
+            }
+
             await _signInManager.SignOutAsync();
-            _logger.LogInformation("User logged out.");
-            if (returnUrl != null)
+            _logger.LogInformation("User signed out.");
+            if (returnUrl != null && Url.IsLocalUrl(returnUrl))
             {
                 return LocalRedirect(returnUrl);
             }
-            else
-            {
-                // This needs to be a redirect so that the browser performs a new
-                // request and the identity for the user gets updated.
-                return RedirectToPage();
-            }
+
+            // A redirect so the browser makes a new request without the cookie.
+            return RedirectToPage();
         }
     }
 }

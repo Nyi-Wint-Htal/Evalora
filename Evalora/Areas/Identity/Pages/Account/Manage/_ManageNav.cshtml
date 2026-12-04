@@ -1,35 +1,28 @@
-@using Microsoft.AspNetCore.Identity
-@using Evalora.Models
-@inject SignInManager<ApplicationUser> SignInManager
-
 @{
-    var hasExternalLogins =
-        (await SignInManager.GetExternalAuthenticationSchemesAsync()).Any();
-
-    var activePage = ViewContext.RouteData.Values["page"]?.ToString();
-}
-
-<nav class="nav nav-pills flex-column gap-1">
-    <a class="nav-link @(activePage == "/Account/Manage/Index" ? "active" : "")"
-       asp-page="./Index">
-        Profile
-    </a>
-
-    <a class="nav-link @(activePage == "/Account/Manage/Email" ? "active" : "")"
-       asp-page="./Email">
-        Email
-    </a>
-
-    <a class="nav-link @(activePage == "/Account/Manage/ChangePassword" ? "active" : "")"
-       asp-page="./ChangePassword">
-        Password
-    </a>
-
-    @if (hasExternalLogins)
+    var path = (Context.Request.Path.Value ?? "").TrimEnd('/');
+    bool Is(string page) => page == "Index"
+        ? path.EndsWith("/Manage", StringComparison.OrdinalIgnoreCase) || path.EndsWith("/Manage/Index", StringComparison.OrdinalIgnoreCase)
+        : path.EndsWith("/Manage/" + page, StringComparison.OrdinalIgnoreCase);
+    var items = new (string Page, string Label, string Icon, string Hint)[]
     {
-        <a class="nav-link @(activePage == "/Account/Manage/ExternalLogins" ? "active" : "")"
-           asp-page="./ExternalLogins">
-            External logins
-        </a>
-    }
+        ("Index", "Profile", "user-round", "Name, username, phone"),
+        ("Email", "Email", "mail", "Address and verification"),
+        ("Security", "Security", "shield-check", "Password and resets"),
+        ("Preferences", "Preferences", "sliders-horizontal", "Theme and language"),
+        ("Notifications", "Notifications", "bell", "What we email you"),
+        ("Sessions", "Sessions", "monitor-smartphone", "Where you're signed in"),
+    };
+}
+<nav class="ev-settings-nav" aria-label="Account settings sections">
+    <ul>
+        @foreach (var item in items)
+        {
+            <li>
+                <a asp-page="./@item.Page" aria-current="@(Is(item.Page) ? "page" : null)">
+                    <icon name="@item.Icon" />
+                    <span><b>@item.Label</b><small>@item.Hint</small></span>
+                </a>
+            </li>
+        }
+    </ul>
 </nav>

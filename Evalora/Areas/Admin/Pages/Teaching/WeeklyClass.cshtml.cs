@@ -1,0 +1,110 @@
+using System.ComponentModel.DataAnnotations;
+using Evalora.Data;
+using Evalora.Models.Teaching;
+using Evalora.Services.Teaching;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace Evalora.Areas.Admin.Pages.Teaching;
+
+public class WeeklyClassModel : TeachingPageModel
+{
+    private readonly EvaloraDbContext _db;
+
+    public WeeklyClassModel(EvaloraDbContext db, ClassSessionService sessions, SchoolClock clock) : base(sessions, clock) => _db = db;
+
+    public class InputModel
+    {
+        [Required(ErrorMessage = "Choose a teacher.")]
+        public string? TeacherId { get; set; }
+
+        [Required(ErrorMessage = "Choose a day.")]
+        public DayOfWeek? Day { get; set; }
+
+        [Required(ErrorMessage = "Enter a start time.")]
+        public TimeOnly? Start { get; set; }
+
+        [Required(ErrorMessage = "Enter an end time.")]
+        public TimeOnly? End { get; set; }
+
+        [StringLength(100)]
+        public string? Label { get; set; }
+
+        [StringLength(500)]
+        public string? Notes { get; set; }
+
+        [Required(ErrorMessage = "Choose the first date.")]
+        public DateOnly? From { get; set; }
+
+        public DateOnly? To { get; set; }
+    }
+
+    [BindProperty] public InputModel Input { get; set; } = new();
+
+    public TeachingSchedule? Existing { get; private set; }
+    public bool HasStarted { get; private set; }
+    public int RecordedClasses { get; private set; }
+
+    private async Task<bool> LoadAsync(int? id)
+    {
+        await LoadTeachersAsync();
+        if (id is null) return true;
+        Existing = await _db.TeachingSchedules.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id);
+        if (Existing is null || (Existing.EffectiveTo is DateOnly to && to < Clock.Today)) return false;
+        HasStarted = Existing.EffectiveFrom <= Clock.Today;
+        RecordedClasses = await _db.ClassSessions.CountAsync(s => s.ScheduleId == id && s.Status != ClassStatus.Pending);
+        // A teacher deactivated since stays selectable for this class only.
+        if (Teachers.All(t => t.Id != Existing.TeacherId))
+        {
+            var all = await Sessions.TeachersAsync(includeInactive: true);
+            if (all.FirstOrDefault(t => t.Id == Existing.TeacherId) is { } former) Teachers.Add(former);
+        }
+        return true;
+    }
+
+    public async Task<IActionResult> OnGetAsync(int? id, string? teacher)
+    {
+        if (!await LoadAsync(id)) return NotFound();
+        if (Existing is { } s)
+        {
+            Input = new InputModel
+            {
+                TeacherId = s.TeacherId, Day = s.DayOfWeek, Start = s.StartTime, End = s.EndTime,
+                Label = s.Label, Notes = s.Notes, To = s.EffectiveTo,
+                From = HasStarted ? Clock.Today : s.EffectiveFrom
+            };
+        }
+        else
+        {
+            Input = new InputModel { TeacherId = ValidTeacher(teacher), From = Clock.Today };
+        }
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostAsync(int? id)
+    {
+        if (!await LoadAsync(id)) return NotFound();
+        if (Input.Start is TimeOnly st && Input.End is TimeOnly en && en <= st)
+            ModelState.AddModelError("Input.End", "The end time must be after the start time.");
+        if (Input.From is DateOnly f && Input.To is DateOnly t && t < f)
+            ModelState.AddModelError("Input.To", "The last date must be on or after the first date.");
+        if (Existing is not null && HasStarted && Input.From is DateOnly cf && cf < Clock.Today)
+            ModelState.AddModelError("Input.From", "Changes can start today at the earliest, so past classes keep their details.");
+        if (!ModelState.IsValid) return Page();
+
+        ServiceResult result = Existing is null
+            ? await Sessions.AddScheduleAsync(Input.TeacherId!, Input.Day!.Value, Input.Start!.Value, Input.End!.Value,
+                Input.Label, Input.Notes, Input.From!.Value, Input.To, ActorId)
+            : await Sessions.EditScheduleAsync(Existing.Id, Input.TeacherId!, Input.Day!.Value, Input.Start!.Value, Input.End!.Value,
+                Input.Label, Input.Notes, Input.From!.Value, Input.To, ActorId);
+        if (!result.Ok)
+        {
+            ModelState.AddModelError(string.Empty, result.Error!);
+            return Page();
+        }
+        TempData["SuccessMessage"] = Existing is null
+            ? "Weekly class added. It now appears in Daily attendance on each matching day."
+            : HasStarted ? $"Weekly class changed from {Input.From:d MMM yyyy}. Earlier classes keep their original details." : "Weekly class updated.";
+        return RedirectToPage("/Teaching/Schedule");
+    }
+}

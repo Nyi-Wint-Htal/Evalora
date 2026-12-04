@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
+using Evalora.Services.Accounts;
 
 namespace Evalora.Areas.Admin.Pages.Tests;
 
@@ -13,10 +14,14 @@ namespace Evalora.Areas.Admin.Pages.Tests;
 public class Review : PageModel
 {
     private readonly EvaloraDbContext _context;
+    private readonly AccountEmails _emails;
+    private readonly ILogger<Review> _logger;
 
-    public Review(EvaloraDbContext context)
+    public Review(EvaloraDbContext context, AccountEmails emails, ILogger<Review> logger)
     {
         _context = context;
+        _emails = emails;
+        _logger = logger;
     }
 
     public Test? Test { get; private set; }
@@ -116,11 +121,17 @@ public class Review : PageModel
 
     // Publish the format only. Individual questions will be selected
     // and snapshotted when each student starts an attempt.
+    var firstPublish = !test.IsPublished;
     test.IsPublished = true;
     test.UpdatedAt = DateTime.UtcNow;
     version.PublishedAt = DateTime.UtcNow;
 
     await _context.SaveChangesAsync();
+
+    if (firstPublish && _emails.CanSend)
+    {
+        await NotifyTeachersAsync(test.Title);
+    }
 
     TempData["SuccessMessage"] =
         "Assessment format published successfully. " +
@@ -128,6 +139,24 @@ public class Review : PageModel
 
     return RedirectToPage("./Review", new { id });
 }
+    // Tells active teachers who opted in that a new assessment is in the library.
+    private async Task NotifyTeachersAsync(string title)
+    {
+        var teacherRoleId = await _context.Roles.Where(r => r.Name == Roles.Teacher).Select(r => r.Id).FirstOrDefaultAsync();
+        var adminRoleId = await _context.Roles.Where(r => r.Name == Roles.Admin).Select(r => r.Id).FirstOrDefaultAsync();
+        var teachers = await _context.Users
+            .Where(u => u.IsActive && u.NotifyAssessmentEmails && u.PasswordHash != null &&
+                        _context.UserRoles.Any(r => r.UserId == u.Id && r.RoleId == teacherRoleId) &&
+                        !_context.UserRoles.Any(r => r.UserId == u.Id && r.RoleId == adminRoleId))
+            .ToListAsync();
+        var failed = 0;
+        foreach (var teacher in teachers)
+        {
+            if (!await _emails.NotifyAssessmentPublishedAsync(teacher, title)) failed++;
+        }
+        if (failed > 0) _logger.LogWarning("{Failed} of {Total} assessment emails could not be sent.", failed, teachers.Count);
+    }
+
     private async Task LoadReviewDataAsync(int id)
     {
         Test = await LoadTestAsync(id);
