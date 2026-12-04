@@ -3,8 +3,8 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<meta name="theme-color" content="#F5F4FB" media="(prefers-color-scheme: light)" />
-<meta name="theme-color" content="#12101F" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#FBF5EA" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#15142A" media="(prefers-color-scheme: dark)" />
 <meta name="ev-sprite" content="@Url.Content("~/icons/lucide.svg")" />
 <title>@(ViewData["Title"] is string t && t.Length > 0 ? t + " · Evalora" : "Evalora")</title>
 <script>
@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="~/brand/apple-touch-icon.png" />
 @* Same URLs as the @font-face rules in base.css, so each font downloads once. *@
 <link rel="preload" href="/fonts/figtree-400.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="preload" href="/fonts/bricolage-grotesque-800.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="/fonts/fraunces-var.woff2" as="font" type="font/woff2" crossorigin />
 @if (ViewData["Bootstrap"] is true)
 {
     @* Only the stock Identity account-management pages use Bootstrap markup. *@

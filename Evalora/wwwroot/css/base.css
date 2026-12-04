@@ -6,8 +6,11 @@
 @font-face { font-family: "Figtree"; font-style: normal; font-weight: 500; font-display: swap; src: url("../fonts/figtree-500.woff2") format("woff2"); }
 @font-face { font-family: "Figtree"; font-style: normal; font-weight: 600; font-display: swap; src: url("../fonts/figtree-600.woff2") format("woff2"); }
 @font-face { font-family: "Figtree"; font-style: normal; font-weight: 700 900; font-display: swap; src: url("../fonts/figtree-700.woff2") format("woff2"); }
-@font-face { font-family: "Bricolage Grotesque"; font-style: normal; font-weight: 600 700; font-display: swap; src: url("../fonts/bricolage-grotesque-700.woff2") format("woff2"); }
-@font-face { font-family: "Bricolage Grotesque"; font-style: normal; font-weight: 800 900; font-display: swap; src: url("../fonts/bricolage-grotesque-800.woff2") format("woff2"); }
+/* Fraunces: variable (wght, opsz, SOFT, WONK). Italic loads only when used. */
+@font-face { font-family: "Fraunces"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("../fonts/fraunces-var.woff2") format("woff2"); }
+@font-face { font-family: "Fraunces"; font-style: italic; font-weight: 100 900; font-display: swap; src: url("../fonts/fraunces-var-italic.woff2") format("woff2"); }
+@font-face { font-family: "Space Grotesk"; font-style: normal; font-weight: 500; font-display: swap; src: url("../fonts/space-grotesk-500.woff2") format("woff2"); }
+@font-face { font-family: "Space Grotesk"; font-style: normal; font-weight: 600 700; font-display: swap; src: url("../fonts/space-grotesk-700.woff2") format("woff2"); }
 
 *,
 *::before,
@@ -28,8 +31,10 @@ body {
     font-size: var(--fs-md);
     line-height: var(--lh-body);
     color: var(--c-text);
-    background: var(--c-bg-accent), var(--c-bg);
-    background-attachment: fixed;
+    background-color: var(--c-bg);
+    /* Dotted paper: the Evalora backdrop. */
+    background-image: radial-gradient(var(--c-dot) 1.2px, transparent 1.4px);
+    background-size: 22px 22px;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -38,14 +43,17 @@ body {
 h1, h2, h3, h4, h5, h6,
 .h1, .h2, .h3, .h4, .h5, .h6 {
     font-family: var(--font-display);
+    font-variation-settings: var(--display-axes);
     color: var(--c-text);
     margin: 0;
     line-height: var(--lh-tight);
-    letter-spacing: -.02em;
+    letter-spacing: -.015em;
 }
 
-h1, .h1 { font-size: var(--fs-2xl); font-weight: 800; letter-spacing: -.03em; }
-h2, .h2 { font-size: var(--fs-lg); font-weight: 700; }
+h1, .h1 { font-size: var(--fs-3xl); font-weight: 800; letter-spacing: -.025em; }
+h2, .h2 { font-size: var(--fs-xl); font-weight: 750; }
+/* One accent word per heading: <em>. */
+h1 em, h2 em, .h1 em, .h2 em, .ev-display em { font-style: italic; font-weight: 700; color: var(--c-primary-text); }
 h1, h2, .h1, .h2, .h3 { text-wrap: balance; }
 h3, .h3 { font-size: var(--fs-md); font-weight: 700; }
 h4, .h4, h5, .h5, h6, .h6 { font-size: var(--fs-md); font-weight: 700; }
@@ -53,14 +61,13 @@ h4, .h4, h5, .h5, h6, .h6 { font-size: var(--fs-md); font-weight: 700; }
 p { margin: 0; }
 
 a {
-    color: var(--c-primary-text);
-    text-underline-offset: 3px;
-    text-decoration-thickness: from-font;
+    color: var(--c-link);
+    text-decoration-color: var(--c-link-line);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
 }
 
-a:hover { color: var(--c-primary-hover); }
-
-[data-theme="dark"] a:hover { color: var(--c-primary-hover); }
+a:hover { color: var(--c-primary-text); }
 
 img, svg { vertical-align: middle; }
 
@@ -77,18 +84,20 @@ code, kbd, .font-monospace { font-family: var(--font-mono); }
 
 ::selection { background: color-mix(in srgb, var(--c-accent) 28%, transparent); }
 
-/* Gradient text for short display phrases (never body copy). The solid
-   colour underneath keeps it readable if background-clip is unsupported. */
-.ev-grad-text {
-    color: var(--c-primary-text);
-    background: linear-gradient(120deg, #5146D4 0%, #8A3FB8 50%, #C23A62 100%);   /* every stop >= 4.7:1 on the page background */
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
+/* Hand-drawn ember squiggle under a short phrase. */
+.ev-squig {
+    position: relative;
+    white-space: nowrap;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 12' preserveAspectRatio='none'%3E%3Cpath d='M2 8 Q12 2 22 7 T42 7 T62 7 T82 7 T102 7 T118 6' fill='none' stroke='%23FF5B37' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E") left 100% / 100% .22em no-repeat;
+    padding-bottom: .12em;
 }
-[data-theme="dark"] .ev-grad-text { background: linear-gradient(120deg, #B2ABFF, #FF9DB5); -webkit-background-clip: text; background-clip: text; }
 
-/* Lora the mascot (img from /brand/mascot). Decorative unless given alt. */
+/* Display type helper for numbers and big moments. */
+.ev-display { font-family: var(--font-display); font-variation-settings: var(--display-axes); font-weight: 800; letter-spacing: -.025em; line-height: var(--lh-tight); }
+.ev-numeral { font-family: var(--font-num); font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.ev-kicker { font: 600 var(--fs-xs)/1.2 var(--font-num); letter-spacing: .12em; text-transform: uppercase; color: var(--c-text-muted); }
+
+/* Curio the mascot (img from /brand/mascot). Decorative unless given alt. */
 .ev-mascot { display: block; width: var(--mascot-size, 160px); height: auto; aspect-ratio: 1; flex: none; user-select: none; -webkit-user-drag: none; }
 .ev-mascot-sm { --mascot-size: 96px; }
 .ev-mascot-md { --mascot-size: 140px; }
@@ -139,9 +148,10 @@ code, kbd, .font-monospace { font-family: var(--font-mono); }
     border-radius: var(--r-sm);
     background: var(--c-primary);
     color: var(--c-on-primary);
-    font-weight: 600;
+    font-weight: 700;
     text-decoration: none;
-    box-shadow: var(--shadow-3);
+    border: var(--bw) solid var(--c-pop);
+    box-shadow: var(--shadow-2);
 }
 
 .ev-skip-link:focus { top: 12px; color: var(--c-on-primary); }
