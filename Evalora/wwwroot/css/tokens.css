@@ -1,226 +1,272 @@
 /* =====================================================================
-   Evalora design tokens
+   Evalora design tokens: "Cut-Paper Studio" (Learning meets play).
    Primitive palette -> semantic roles (light + dark) -> scales.
-   Components use semantic tokens only (var(--c-...)), never raw hex.
+   Components use semantic tokens (var(--c-...)), never raw hex.
    Contrast ratios are documented in docs/DESIGN-SYSTEM.md.
    ===================================================================== */
 
 :root {
-    /* Royal blue */
-    --blue-50: #EEF3FC;
-    --blue-100: #E1E9F9;
-    --blue-200: #C4D4F4;
-    --blue-300: #8EABEA;
-    --blue-400: #6D93E6;
-    --blue-500: #4779D8;
-    --blue-600: #315DAA;
-    --blue-700: #284C8E;
-    --blue-800: #1F3D74;
-    --blue-900: #172C52;
+    /* Ink and paper: the structure of the brand */
+    --ink: #1D1B36;
+    --ink-700: #3B3858;
+    --ink-600: #57536F;
+    --ink-500: #6E6987;
+    --paper: #FBF5EA;
+    --paper-2: #F3E9D8;
+    --paper-3: #E9DDC8;
+    --white: #FFFFFF;
 
-    /* Charcoal / ink */
-    --ink-50: #F7F8FB;
-    --ink-100: #F2F4F8;
-    --ink-150: #E9ECF2;
-    --ink-200: #DCE1EA;
-    --ink-300: #C4CBD8;
-    --ink-400: #A9B0BE;
-    --ink-500: #8E97A8;
-    --ink-600: #5F6779;
-    --ink-700: #4A5263;
-    --ink-800: #343A47;
-    --ink-900: #252A34;
+    /* Ember: the brand colour. Always carries ink text. */
+    --ember-50: #FFF0EB;
+    --ember-100: #FFE0D6;
+    --ember-400: #FF5B37;
+    --ember-500: #F04A26;
+    --ember-700: #C2361A;
 
-    /* Night (dark theme surfaces) */
-    --night-950: #0E1116;
-    --night-900: #12151B;
-    --night-850: #161A21;
-    --night-800: #1A1E26;
-    --night-750: #222733;
-    --night-700: #2E3441;
-    --night-600: #3B4252;
+    /* Zone colours: each area of the product has its own */
+    --sun-100: #FFF0C2;
+    --sun-400: #FFC83D;
+    --sun-700: #8A5300;
+    --mint-100: #D5F5EC;
+    --mint-400: #2BC4A0;
+    --mint-700: #0B7A62;
+    --cobalt-100: #E1E6FF;
+    --cobalt-400: #3D5AFE;
+    --cobalt-700: #2F45D9;
+    --lilac-400: #B7A6FF;
+    --pink-100: #FFE1EC;
+    --pink-400: #FF9EC2;
+    --crimson-700: #B4233F;
 
-    /* Chart accents (used with labels; never the only carrier of meaning) */
-    --violet-500: #7A5AF8;
-    --teal-500: #0E9384;
-    --amber-500: #D88A0B;
-    --rose-500: #D6456B;
+    /* Night studio (dark theme) */
+    --night-950: #0B0A1C;
+    --night-900: #15142A;
+    --night-850: #1A1934;
+    --night-800: #211F3E;
+    --night-750: #2A2850;
+    --night-700: #3A3762;
+    --night-600: #4A4677;
+    --chalk: #FBF1E2;
 }
 
-/* ---------- Light theme (default) ---------- */
+/* ---------- Light theme (default): warm paper, ink outlines ---------- */
 :root,
 [data-theme="light"] {
     color-scheme: light;
 
-    --c-bg: var(--ink-100);
-    --c-bg-accent: radial-gradient(1200px 520px at 100% -10%, rgba(71, 121, 216, .10), transparent 60%);
-    --c-surface: #FFFFFF;
-    --c-surface-sunken: var(--ink-50);
-    --c-surface-raised: #FFFFFF;
-    --c-elevated: #FFFFFF;
-    --c-overlay: rgba(18, 21, 27, .52);
+    --c-bg: var(--paper);
+    --c-dot: rgba(29, 27, 54, .085);                 /* dotted paper grid */
+    --c-surface: var(--white);
+    --c-surface-sunken: var(--paper-2);
+    --c-surface-raised: var(--white);
+    --c-elevated: var(--white);
+    --c-overlay: rgba(15, 13, 32, .5);
+    --c-glass: rgba(251, 245, 234, .9);
 
-    --c-text: var(--ink-900);
+    --c-text: var(--ink);
     --c-text-2: var(--ink-700);
     --c-text-muted: var(--ink-600);
-    --c-text-inverse: #FFFFFF;
+    --c-text-inverse: var(--paper);
 
-    --c-border: var(--ink-200);
-    --c-border-strong: var(--ink-300);
-    --c-border-input: #7D8697;           /* form control edges: 3:1 against surfaces (WCAG 1.4.11) */
+    --c-border: #E6DCCB;                            /* soft paper rule */
+    --c-border-strong: #CFC2AC;
+    --c-border-input: var(--ink-500);               /* 4.9:1 on white */
+    --c-line: var(--ink);                           /* cut-paper outline */
+    --c-pop: var(--ink);                            /* hard paper shadow */
 
-    --c-primary: var(--blue-600);
-    --c-primary-hover: var(--blue-700);
-    --c-primary-active: var(--blue-800);
-    --c-on-primary: #FFFFFF;
-    --c-primary-subtle: var(--blue-50);
-    --c-primary-subtle-2: var(--blue-100);
-    --c-primary-text: var(--blue-600);
-    --c-accent: var(--blue-500);          /* graphics, large text, focus ring */
-    --c-accent-soft: var(--blue-300);     /* decoration only */
+    --c-primary: var(--ember-400);                  /* fill; ink text 5.4:1 */
+    --c-primary-hover: #FF6E4E;
+    --c-primary-active: var(--ember-500);
+    --c-on-primary: var(--ink);
+    --c-primary-subtle: var(--ember-50);
+    --c-primary-subtle-2: var(--ember-100);
+    --c-primary-text: var(--ember-700);             /* 5.0:1 on paper */
+    --c-accent: var(--ember-400);                   /* graphics */
+    --c-accent-soft: var(--ember-100);
 
-    --c-secondary: var(--ink-900);
-    --c-on-secondary: #FFFFFF;
+    --c-link: var(--ink);
+    --c-link-line: var(--ember-400);
 
-    --c-hover: rgba(49, 93, 170, .07);
-    --c-selected: var(--blue-50);
-    --c-focus: var(--blue-500);
+    --c-coral: var(--pink-400);
+    --c-coral-soft: var(--pink-100);
+    --c-coral-text: var(--crimson-700);
+    --c-amber: var(--sun-400);
+    --c-amber-soft: var(--sun-100);
+    --c-mint: var(--mint-400);
+    --c-mint-soft: var(--mint-100);
+    --c-blue: var(--cobalt-400);
+    --c-on-cobalt: #FFFFFF;                         /* white on cobalt 5.1:1 */
+    --c-blue-soft: var(--cobalt-100);
+    --c-lilac: var(--lilac-400);
 
-    --c-disabled-bg: var(--ink-150);
+    --c-secondary: var(--ink);
+    --c-on-secondary: var(--paper);
+
+    --c-hover: rgba(29, 27, 54, .05);
+    --c-selected: var(--sun-100);
+    --c-focus: var(--cobalt-400);                   /* 4.9:1 on paper */
+
+    --c-disabled-bg: var(--paper-3);
     --c-disabled-text: var(--ink-500);
 
-    --c-success: #18703F;
-    --c-success-bg: #E7F5EE;
-    --c-success-border: #A9DBBF;
-    --c-warning: #8F5400;
-    --c-warning-bg: #FFF4E0;
-    --c-warning-border: #F2CF8E;
-    --c-error: #B83227;
-    --c-error-bg: #FDECEA;
-    --c-error-border: #F3B7B1;
-    --c-info: #0B6E8A;
-    --c-info-bg: #E5F4F8;
-    --c-info-border: #A6D7E4;
+    --c-success: var(--mint-700);
+    --c-success-bg: var(--mint-100);
+    --c-success-border: #8EDCC6;
+    --c-warning: var(--sun-700);
+    --c-warning-bg: var(--sun-100);
+    --c-warning-border: #F5C95B;
+    --c-error: var(--crimson-700);
+    --c-error-bg: #FFE4E9;
+    --c-error-border: #F4A7B7;
+    --c-info: var(--cobalt-700);
+    --c-info-bg: var(--cobalt-100);
+    --c-info-border: #AEBBFF;
 
-    --chart-1: var(--blue-600);
-    --chart-2: var(--blue-300);
-    --chart-3: var(--teal-500);
-    --chart-4: var(--violet-500);
-    --chart-5: var(--amber-500);
-    --chart-6: var(--rose-500);
-    --chart-track: var(--ink-150);
+    --chart-1: var(--cobalt-400);
+    --chart-2: var(--mint-400);
+    --chart-3: var(--sun-400);
+    --chart-4: var(--ember-400);
+    --chart-5: var(--pink-400);
+    --chart-6: var(--lilac-400);
+    --chart-track: var(--paper-2);
 
-    --shadow-1: 0 1px 2px rgba(37, 42, 52, .06), 0 1px 1px rgba(37, 42, 52, .04);
-    --shadow-2: 0 4px 12px -2px rgba(37, 42, 52, .08), 0 2px 4px rgba(37, 42, 52, .04);
-    --shadow-3: 0 18px 42px -10px rgba(37, 42, 52, .22), 0 4px 10px rgba(37, 42, 52, .06);
+    --shadow-1: 2px 2px 0 var(--c-pop);
+    --shadow-2: 4px 4px 0 var(--c-pop);
+    --shadow-3: 7px 7px 0 var(--c-pop);
+    --shadow-soft: 0 18px 40px -18px rgba(29, 27, 54, .35);
+    --shadow-brand: 4px 4px 0 var(--c-pop);
 
-    --sidebar-bg: var(--ink-900);
-    --sidebar-text: #C9CFDA;
+    --sidebar-bg: var(--ink);
+    --sidebar-text: #E5E0F5;
     --sidebar-text-strong: #FFFFFF;
-    --sidebar-muted: #8B94A6;
-    --sidebar-hover: rgba(255, 255, 255, .06);
-    --sidebar-active: rgba(142, 171, 234, .16);
-    --sidebar-border: rgba(255, 255, 255, .08);
+    --sidebar-muted: #A8A3C8;
+    --sidebar-hover: rgba(255, 255, 255, .08);
+    --sidebar-active: var(--c-bg);
+    --sidebar-active-text: var(--ink);
+    --sidebar-border: rgba(255, 255, 255, .12);
 
     --logo-light-display: inline-block;
     --logo-dark-display: none;
 }
 
-/* ---------- Dark theme: designed surfaces, not an inversion ---------- */
+/* ---------- Dark theme: "night studio", designed rather than inverted ---------- */
 [data-theme="dark"] {
     color-scheme: dark;
 
     --c-bg: var(--night-900);
-    --c-bg-accent: radial-gradient(1200px 520px at 100% -10%, rgba(142, 171, 234, .08), transparent 60%);
+    --c-dot: rgba(251, 241, 226, .065);
     --c-surface: var(--night-800);
     --c-surface-sunken: var(--night-850);
     --c-surface-raised: var(--night-750);
     --c-elevated: var(--night-750);
-    --c-overlay: rgba(0, 0, 0, .62);
+    --c-overlay: rgba(5, 4, 14, .7);
+    --c-glass: rgba(21, 20, 42, .9);
 
-    --c-text: #E8ECF3;
-    --c-text-2: #B4BCCB;
-    --c-text-muted: #8E97A8;
-    --c-text-inverse: var(--night-900);
+    --c-text: var(--chalk);
+    --c-text-2: #D9D3EC;
+    --c-text-muted: #B9B4D6;
+    --c-text-inverse: var(--ink);
 
     --c-border: var(--night-700);
     --c-border-strong: var(--night-600);
-    --c-border-input: #717A8C;
+    --c-border-input: #8D88B4;
+    --c-line: var(--night-700);
+    --c-pop: #07061A;
 
-    --c-primary: var(--blue-300);         /* light fill + dark text: 8:1 */
-    --c-primary-hover: #A6BEF0;
-    --c-primary-active: #BCCFF5;
-    --c-on-primary: var(--night-900);
-    --c-primary-subtle: rgba(142, 171, 234, .12);
-    --c-primary-subtle-2: rgba(142, 171, 234, .22);
-    --c-primary-text: var(--blue-300);
-    --c-accent: var(--blue-400);
-    --c-accent-soft: rgba(142, 171, 234, .35);
+    --c-primary: #FF6A48;                           /* ink text 6.1:1 */
+    --c-primary-hover: #FF8264;
+    --c-primary-active: #FF9A80;
+    --c-on-primary: var(--ink);
+    --c-primary-subtle: rgba(255, 106, 72, .14);
+    --c-primary-subtle-2: rgba(255, 106, 72, .26);
+    --c-primary-text: #FF8A6E;
+    --c-accent: #FF6A48;
+    --c-accent-soft: rgba(255, 106, 72, .3);
 
-    --c-secondary: #E8ECF3;
-    --c-on-secondary: var(--night-900);
+    --c-link: var(--chalk);
+    --c-link-line: #FF6A48;
 
-    --c-hover: rgba(142, 171, 234, .08);
-    --c-selected: rgba(142, 171, 234, .14);
-    --c-focus: var(--blue-300);
+    --c-coral: #FF9EC2;
+    --c-coral-soft: rgba(255, 158, 194, .14);
+    --c-coral-text: #FFB1CE;
+    --c-amber: #FFCB4A;
+    --c-amber-soft: rgba(255, 203, 74, .14);
+    --c-mint: #34D1AC;
+    --c-mint-soft: rgba(52, 209, 172, .14);
+    --c-blue: #7B8FFF;
+    --c-on-cobalt: var(--ink);                      /* ink on #7B8FFF 5.8:1 */
+    --c-blue-soft: rgba(123, 143, 255, .16);
+    --c-lilac: #C3B5FF;
+
+    --c-secondary: var(--chalk);
+    --c-on-secondary: var(--ink);
+
+    --c-hover: rgba(251, 241, 226, .06);
+    --c-selected: rgba(255, 203, 74, .16);
+    --c-focus: #9AA9FF;
 
     --c-disabled-bg: var(--night-750);
-    --c-disabled-text: #6C7486;
+    --c-disabled-text: #8A85AE;
 
-    --c-success: #57C98F;
-    --c-success-bg: rgba(87, 201, 143, .12);
-    --c-success-border: rgba(87, 201, 143, .35);
-    --c-warning: #F0B44C;
-    --c-warning-bg: rgba(240, 180, 76, .12);
-    --c-warning-border: rgba(240, 180, 76, .35);
-    --c-error: #F28B80;
-    --c-error-bg: rgba(242, 139, 128, .12);
-    --c-error-border: rgba(242, 139, 128, .35);
-    --c-info: #66C7DB;
-    --c-info-bg: rgba(102, 199, 219, .12);
-    --c-info-border: rgba(102, 199, 219, .35);
+    --c-success: #5FE0BF;
+    --c-success-bg: rgba(52, 209, 172, .13);
+    --c-success-border: rgba(52, 209, 172, .4);
+    --c-warning: #FFD36B;
+    --c-warning-bg: rgba(255, 203, 74, .13);
+    --c-warning-border: rgba(255, 203, 74, .4);
+    --c-error: #FF9BB0;
+    --c-error-bg: rgba(255, 120, 150, .13);
+    --c-error-border: rgba(255, 120, 150, .4);
+    --c-info: #A9B5FF;
+    --c-info-bg: rgba(123, 143, 255, .14);
+    --c-info-border: rgba(123, 143, 255, .42);
 
-    --chart-1: var(--blue-300);
-    --chart-2: var(--blue-500);
-    --chart-3: #3CC7B5;
-    --chart-4: #A592FF;
-    --chart-5: #F0B44C;
-    --chart-6: #F38BA8;
+    --chart-1: #7B8FFF;
+    --chart-2: #34D1AC;
+    --chart-3: #FFCB4A;
+    --chart-4: #FF6A48;
+    --chart-5: #FF9EC2;
+    --chart-6: #C3B5FF;
     --chart-track: var(--night-700);
 
-    --shadow-1: 0 1px 2px rgba(0, 0, 0, .4);
-    --shadow-2: 0 4px 14px -2px rgba(0, 0, 0, .45);
-    --shadow-3: 0 20px 48px -8px rgba(0, 0, 0, .65);
+    --shadow-soft: 0 18px 40px -18px rgba(0, 0, 0, .7);
 
     --sidebar-bg: var(--night-950);
-    --sidebar-text: #A9B1C1;
-    --sidebar-text-strong: #F2F4F8;
-    --sidebar-muted: #8B94A6;
-    --sidebar-hover: rgba(255, 255, 255, .05);
-    --sidebar-active: rgba(142, 171, 234, .14);
-    --sidebar-border: rgba(255, 255, 255, .06);
+    --sidebar-text: #D9D3EC;
+    --sidebar-muted: #9F99C7;
+    --sidebar-active: var(--c-bg);
+    --sidebar-active-text: var(--chalk);
 
     --logo-light-display: none;
     --logo-dark-display: inline-block;
 }
 
+/* ---------- Zones: each area has its own accent ---------- */
+:root { --zone: var(--c-blue); --zone-soft: var(--c-blue-soft); --zone-ink: var(--c-on-cobalt); }
+.zone-admin { --zone: var(--c-blue); --zone-soft: var(--c-blue-soft); --zone-ink: var(--c-on-cobalt); }
+.zone-teacher { --zone: var(--c-mint); --zone-soft: var(--c-mint-soft); }
+.zone-student { --zone: var(--c-amber); --zone-soft: var(--c-amber-soft); }
+
 /* ---------- Scales ---------- */
 :root {
-    --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
-    --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+    --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+    --font-ui: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+    --font-num: "Space Grotesk", "Figtree", system-ui, sans-serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --display-axes: "SOFT" 100, "WONK" 1, "opsz" 96;
 
     --fs-xs: .75rem;
     --fs-sm: .8125rem;
     --fs-md: .9375rem;
     --fs-base: 1rem;
-    --fs-lg: 1.125rem;
-    --fs-xl: 1.375rem;
-    --fs-2xl: 1.75rem;
-    --fs-3xl: 2.25rem;
+    --fs-lg: 1.1875rem;
+    --fs-xl: 1.5rem;
+    --fs-2xl: 1.875rem;
+    --fs-3xl: 2.5rem;
+    --fs-4xl: clamp(2.4rem, 5.4vw, 4.4rem);
 
-    --lh-tight: 1.2;
-    --lh-snug: 1.35;
+    --lh-tight: 1.05;
+    --lh-snug: 1.3;
     --lh-body: 1.55;
 
     --sp-1: 4px;
@@ -234,28 +280,31 @@
     --sp-12: 48px;
     --sp-16: 64px;
 
-    --r-xs: 6px;
-    --r-sm: 8px;
-    --r-md: 12px;
-    --r-lg: 16px;
-    --r-xl: 20px;
+    --r-xs: 8px;
+    --r-sm: 12px;
+    --r-md: 16px;
+    --r-lg: 22px;
+    --r-xl: 28px;
     --r-full: 999px;
 
-    --control-sm: 32px;
-    --control-md: 40px;
-    --control-lg: 48px;
+    --bw: 2px;                                       /* outline weight */
+
+    --control-sm: 36px;
+    --control-md: 46px;
+    --control-lg: 54px;
     --tap-min: 44px;
 
-    --sidebar-w: 264px;
-    --sidebar-w-collapsed: 76px;
-    --header-h: 64px;
-    --content-max: 1280px;
+    --sidebar-w: 252px;
+    --sidebar-w-collapsed: 84px;
+    --header-h: 68px;
+    --bottom-nav-h: 72px;
+    --content-max: 1320px;
 
     --ease-out: cubic-bezier(.2, .8, .2, 1);
-    --ease-spring: cubic-bezier(.34, 1.4, .64, 1);
-    --dur-1: 120ms;
-    --dur-2: 200ms;
-    --dur-3: 320ms;
+    --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+    --dur-1: 140ms;
+    --dur-2: 220ms;
+    --dur-3: 360ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -280,11 +329,11 @@
     --bs-secondary-color: var(--c-text-muted);
     --bs-tertiary-bg: var(--c-surface-sunken);
     --bs-border-color: var(--c-border);
-    --bs-link-color: var(--c-primary-text);
-    --bs-link-hover-color: var(--c-primary-hover);
-    --bs-link-color-rgb: 49, 93, 170;
+    --bs-link-color: var(--c-link);
+    --bs-link-hover-color: var(--c-primary-text);
+    --bs-link-color-rgb: 29, 27, 54;
     --bs-primary: var(--c-primary);
-    --bs-primary-rgb: 49, 93, 170;
+    --bs-primary-rgb: 255, 91, 55;
     --bs-focus-ring-color: color-mix(in srgb, var(--c-focus) 35%, transparent);
     --bs-border-radius: var(--r-sm);
     --bs-form-invalid-color: var(--c-error);
@@ -292,6 +341,6 @@
 }
 
 [data-theme="dark"] {
-    --bs-link-color-rgb: 142, 171, 234;
-    --bs-primary-rgb: 142, 171, 234;
+    --bs-link-color-rgb: 251, 241, 226;
+    --bs-primary-rgb: 255, 106, 72;
 }

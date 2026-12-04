@@ -92,3 +92,4 @@ __MACOSX/
 # Never commit database dumps or backup archives
 *.custom
 *.gpg
+tools/brand/node_modules/

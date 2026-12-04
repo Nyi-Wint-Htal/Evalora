@@ -7,10 +7,21 @@
     var published = Model.Tests.Count(t => t.IsPublished);
 }
 
-<header class="ev-page-head">
+<div class="ev-studio ev-stack-lg">
+<header class="ev-studio-head">
     <div>
-        <h1>Assessments</h1>
+        <p class="ev-studio-kicker"><span class="ev-studio-tile" aria-hidden="true"><icon name="clipboard-list" /></span><span class="ev-kicker">Content · Assessments</span></p>
+        <h1>Assessments, <em>ready to go</em></h1>
         <p class="ev-page-sub">Create, configure and publish assessments. Teachers can only use published assessments.</p>
+        @if (Model.Tests.Count > 0)
+        {
+            <ul class="ev-tally" aria-label="Assessment totals">
+                <li><b>@Model.Tests.Count</b> total</li>
+                <li><b>@published</b> published</li>
+                <li><b>@(Model.Tests.Count - published)</b> @(Model.Tests.Count - published == 1 ? "draft" : "drafts")</li>
+                <li><b>@Model.Tests.Sum(t => t.SubmissionCount)</b> submissions</li>
+            </ul>
+        }
     </div>
     <div class="ev-page-actions">
         <a class="ev-btn ev-btn-primary" asp-page="/Tests/Create"><icon name="file-plus" class="sm" /> New assessment</a>
@@ -21,7 +32,7 @@
 {
     <section class="ev-card">
         <div class="ev-empty">
-            <span class="ev-empty-art"><icon name="clipboard-list" /></span>
+            <mascot pose="empty" size="md" />
             <h2 class="h3">No assessments yet</h2>
             <p>Start with a title, subject and level, then choose how many questions of each format to draw from the question bank.</p>
             <div class="ev-cluster"><a class="ev-btn ev-btn-primary" asp-page="/Tests/Create"><icon name="file-plus" class="sm" /> Create the first assessment</a></div>
@@ -30,8 +41,9 @@
 }
 else
 {
-    <section class="ev-card" data-filter-scope="#tests-table" data-filter-initial="@initial">
-        <div class="ev-card-head ev-toolbar">
+    <section class="ev-stack" data-filter-scope="#tests-list" data-filter-initial="@initial" aria-labelledby="tests-title">
+        <h2 id="tests-title" class="sr-only">All assessments</h2>
+        <div class="ev-shelf">
             <div class="ev-seg" role="group" aria-label="Filter by status">
                 <button type="button" data-filter-status="all" aria-pressed="@(initial == "all" ? "true" : "false")">All <span class="ev-count">@Model.Tests.Count</span></button>
                 <button type="button" data-filter-status="published" aria-pressed="@(initial == "published" ? "true" : "false")">Published <span class="ev-count">@published</span></button>
@@ -42,82 +54,71 @@ else
                 <label for="tests-search" class="sr-only">Search assessments</label>
                 <input id="tests-search" type="search" class="ev-input" placeholder="Search title, subject or level" data-filter-text data-global-search autocomplete="off" />
             </div>
+            <span class="ev-shelf-count" data-filter-count data-filter-noun="shown" aria-live="polite">@Model.Tests.Count shown</span>
         </div>
-        <div class="ev-table-wrap" role="region" aria-label="Assessments" tabindex="0">
-            <table class="ev-table ev-table-stack" id="tests-table" data-filter-empty="#tests-empty">
-                <thead>
-                    <tr>
-                        <th scope="col">Assessment</th>
-                        <th scope="col">Status</th>
-                        <th scope="col" class="num">Questions <span class="sr-only">per student</span></th>
-                        <th scope="col">Time limit</th>
-                        <th scope="col" class="num">Submissions</th>
-                        <th scope="col">Updated</th>
-                        <th scope="col"><span class="sr-only">Actions</span></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var t in Model.Tests)
-                    {
-                        <tr data-search="@($"{t.Title} {t.Subject} {t.Level}".ToLowerInvariant())" data-status="@(t.IsPublished ? "published" : "draft")">
-                            <td>
-                                <a class="ev-cell-title" asp-page="/Tests/Configure" asp-route-id="@t.Id">@t.Title</a>
-                                <div class="ev-cell-sub">@t.Subject · @t.Level</div>
-                            </td>
-                            <td data-label="Status">
-                                @if (t.IsPublished)
-                                {
-                                    <span class="ev-badge ev-badge-success"><span class="dot"></span>Published@(t.VersionCount > 1 ? $" · v{t.VersionCount}" : "")</span>
-                                }
-                                else
-                                {
-                                    <span class="ev-badge ev-badge-neutral"><span class="dot"></span>Draft</span>
-                                }
-                            </td>
-                            <td data-label="Questions" class="num">@t.QuestionCount</td>
-                            <td data-label="Time limit" class="ev-nowrap">@(t.TimeLimitMinutes is int m ? $"{m} min" : "No limit")</td>
-                            <td data-label="Submissions" class="num">@t.SubmissionCount</td>
-                            <td data-label="Updated" class="ev-nowrap"><time datetime="@t.UpdatedAt.ToString("o")">@UiFormat.DateTime(t.UpdatedAt)</time></td>
-                            <td class="ev-actions-cell">
-                                <div class="ev-row-actions">
-                                    <a class="ev-btn ev-btn-secondary ev-btn-sm" asp-page="/Tests/Configure" asp-route-id="@t.Id"><icon name="sliders-horizontal" class="sm" /> Configure</a>
-                                    <div class="ev-menu-wrap">
-                                        <button type="button" class="ev-icon-btn" data-menu-button aria-controls="test-menu-@t.Id" aria-expanded="false" aria-haspopup="menu" aria-label="More actions for @t.Title">
-                                            <icon name="ellipsis" />
-                                        </button>
-                                        <div class="ev-menu" id="test-menu-@t.Id" role="menu" hidden>
-                                            <a class="ev-menu-item" role="menuitem" asp-page="/Tests/Review" asp-route-id="@t.Id"><icon name="list-checks" /> Review &amp; publish</a>
-                                            <a class="ev-menu-item" role="menuitem" asp-page="/Tests/Preview" asp-route-id="@t.Id"><icon name="eye" /> Preview as student</a>
-                                            <a class="ev-menu-item" role="menuitem" asp-page="/Tests/Results" asp-route-id="@t.Id"><icon name="chart-column" /> Results</a>
-                                            <div class="ev-menu-sep" role="separator"></div>
-                                            @if (t.CanDelete)
-                                            {
-                                                <form method="post" asp-page-handler="Delete" asp-route-id="@t.Id"
-                                                      data-confirm="“@t.Title” will be permanently deleted. This cannot be undone."
-                                                      data-confirm-title="Delete assessment?" data-confirm-action="Delete" data-confirm-tone="danger" data-confirm-icon="trash-2">
-                                                    <button type="submit" class="ev-menu-item is-danger" role="menuitem"><icon name="trash-2" /> Delete</button>
-                                                </form>
-                                            }
-                                            else
-                                            {
-                                                <span class="ev-menu-item" aria-disabled="true" role="menuitem" title="Assessments with questions, versions, links or results are kept to preserve history.">
-                                                    <icon name="lock" /> Delete unavailable
-                                                </span>
-                                            }
-                                        </div>
-                                    </div>
+
+        <ul class="ev-tickets ev-test-tickets" id="tests-list" data-filter-empty="#tests-empty">
+            @foreach (var t in Model.Tests)
+            {
+                <li class="ev-ticket @(t.IsPublished ? "is-published" : "is-draft")" data-search="@($"{t.Title} {t.Subject} {t.Level}".ToLowerInvariant())" data-status="@(t.IsPublished ? "published" : "draft")">
+                    <div class="ev-ticket-main">
+                        <div class="ev-ticket-top">
+                            <h3><a asp-page="/Tests/Configure" asp-route-id="@t.Id">@t.Title</a></h3>
+                            @if (t.IsPublished)
+                            {
+                                <span class="ev-stamp is-published">Published@(t.VersionCount > 1 ? $" · v{t.VersionCount}" : "")</span>
+                            }
+                            else
+                            {
+                                <span class="ev-stamp is-draft">Draft</span>
+                            }
+                        </div>
+                        <ul class="ev-ticket-facts" aria-label="Details">
+                            <li><icon name="book-open" /> @t.Subject · @t.Level</li>
+                            <li><icon name="list-ordered" /> @t.QuestionCount @(t.QuestionCount == 1 ? "question" : "questions") per student</li>
+                            <li><icon name="timer" /> @(t.TimeLimitMinutes is int m ? $"{m} min" : "No time limit")</li>
+                            <li><icon name="history" /> Updated <time datetime="@t.UpdatedAt.ToString("o")">@UiFormat.DateTime(t.UpdatedAt)</time></li>
+                        </ul>
+                        <div class="ev-ticket-actions">
+                            <a class="ev-btn ev-btn-secondary ev-btn-sm" asp-page="/Tests/Configure" asp-route-id="@t.Id"><icon name="sliders-horizontal" class="sm" /> Configure</a>
+                            <a class="ev-btn ev-btn-ghost ev-btn-sm" asp-page="/Tests/Review" asp-route-id="@t.Id"><icon name="list-checks" class="sm" /> Review &amp; publish</a>
+                            <div class="ev-menu-wrap">
+                                <button type="button" class="ev-icon-btn" data-menu-button aria-controls="test-menu-@t.Id" aria-expanded="false" aria-haspopup="menu" aria-label="More actions for @t.Title">
+                                    <icon name="ellipsis" />
+                                </button>
+                                <div class="ev-menu" id="test-menu-@t.Id" role="menu" hidden>
+                                    <a class="ev-menu-item" role="menuitem" asp-page="/Tests/Preview" asp-route-id="@t.Id"><icon name="eye" /> Preview as student</a>
+                                    <a class="ev-menu-item" role="menuitem" asp-page="/Tests/Results" asp-route-id="@t.Id"><icon name="chart-column" /> Results</a>
+                                    <div class="ev-menu-sep" role="separator"></div>
+                                    @if (t.CanDelete)
+                                    {
+                                        <form method="post" asp-page-handler="Delete" asp-route-id="@t.Id"
+                                              data-confirm="“@t.Title” will be permanently deleted. This cannot be undone."
+                                              data-confirm-title="Delete assessment?" data-confirm-action="Delete" data-confirm-tone="danger" data-confirm-icon="trash-2">
+                                            <button type="submit" class="ev-menu-item is-danger" role="menuitem"><icon name="trash-2" /> Delete</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="ev-menu-item" aria-disabled="true" role="menuitem" title="Assessments with questions, versions, links or results are kept to preserve history.">
+                                            <icon name="lock" /> Delete unavailable
+                                        </span>
+                                    }
                                 </div>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-        <div class="ev-empty ev-empty-sm" id="tests-empty" hidden>
+                            </div>
+                        </div>
+                    </div>
+                    <a class="ev-ticket-stub" asp-page="/Tests/Results" asp-route-id="@t.Id">
+                        <span class="n">@t.SubmissionCount</span> <small>@(t.SubmissionCount == 1 ? "Submission" : "Submissions")</small><span class="sr-only">, see results for @t.Title</span>
+                    </a>
+                </li>
+            }
+        </ul>
+        <div class="ev-card ev-empty ev-empty-sm" id="tests-empty" hidden>
             <span class="ev-empty-art"><icon name="search" /></span>
             <h3>No assessments match</h3>
             <p>Try a different search or status.</p>
         </div>
-        <div class="ev-card-foot ev-small ev-muted"><span data-filter-count data-filter-noun="shown" aria-live="polite">@Model.Tests.Count shown</span></div>
     </section>
 }
+</div>

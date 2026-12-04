@@ -1,0 +1,8 @@
+{
+  "name": "evalora-brand-tools",
+  "private": true,
+  "description": "Generates the Evalora Aha mark, wordmark and Curio mascot SVGs into Evalora/wwwroot/brand.",
+  "type": "module",
+  "scripts": { "build": "node build-brand.mjs" },
+  "devDependencies": { "opentype.js": "1.3.4" }
+}

@@ -42,7 +42,7 @@
             <div class="ev-type-picker">
                 @foreach (var t in UiFormat.QuestionTypes)
                 {
-                    <label class="ev-type-option">
+                    <label class="ev-type-option" data-type="@t">
                         <input type="radio" name="Input.QuestionType" value="@t" checked="@(input.QuestionType == t)" data-question-type-choice />
                         <icon name="@UiFormat.QuestionTypeIcon(t)" />
                         <span>@UiFormat.QuestionTypeLabel(t)</span>

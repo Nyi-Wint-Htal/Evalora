@@ -32,6 +32,11 @@
                 <span class="ev-timer-value" id="timerDisplay" role="timer" aria-live="off">--:--:--</span>
             </div>
         }
+        @* Small screens: opens the question map as a bottom sheet. *@
+        <button type="button" class="ev-btn ev-btn-secondary ev-btn-sm ev-exam-mapbtn" data-exam-sheet aria-controls="exam-navigator" aria-expanded="false">
+            <span class="ev-mini-progress" aria-hidden="true"><span data-exam-progress style="width:0%"></span></span>
+            <span><span data-exam-answered>0</span>/@total<span class="sr-only"> answered. Open the question map</span></span>
+        </button>
     }
 }
 
@@ -117,9 +122,10 @@ else if (Model.Attempt != null)
                          aria-labelledby="q-@(question.Id)-text">
 
                     <div class="ev-q-head">
-                        <span class="ev-q-num">Question @number <span class="ev-muted">of @total</span></span>
+                        <span class="ev-q-num"><span class="sr-only">Question</span> <b>@number</b> <span class="ev-muted">of @total</span></span>
                         <span class="ev-chip"><icon name="@UiFormat.QuestionTypeIcon(question.QuestionType)" /> @UiFormat.QuestionTypeLabel(question.QuestionType)</span>
                         <span class="ev-q-marks">@question.Marks.ToString("0.##") @(question.Marks == 1 ? "mark" : "marks")</span>
+                        <span class="ev-q-state" data-q-state data-state="empty" hidden>Not answered yet</span>
                     </div>
 
                     <h2 class="ev-q-text" id="q-@(question.Id)-text" tabindex="-1">@question.QuestionText</h2>
@@ -242,11 +248,14 @@ else if (Model.Attempt != null)
                 </section>
             }
 
-            <section class="ev-card ev-exam-review ev-exam-step" id="exam-review" data-step="review" aria-labelledby="exam-review-title">
-                <div class="ev-stack-sm">
-                    <p class="ev-eyebrow">Finish</p>
-                    <h2 id="exam-review-title" tabindex="-1">Review and submit</h2>
-                    <p class="ev-text-2" data-review-summary>Check your answers, then submit. You can't change them after submitting.</p>
+            <section class="ev-card ev-card-brand is-sun ev-exam-review ev-exam-step" id="exam-review" data-step="review" aria-labelledby="exam-review-title">
+                <div class="ev-review-head">
+                    <div class="ev-stack-sm">
+                        <p class="ev-kicker"><icon name="flag" class="sm" /> Finish line</p>
+                        <h2 id="exam-review-title" tabindex="-1">Review and submit</h2>
+                        <p class="ev-review-count" data-review-summary>Check your answers, then submit. You can't change them after submitting.</p>
+                    </div>
+                    <mascot pose="encouraging" size="sm" />
                 </div>
 
                 <ul class="ev-review-list" data-review-list hidden></ul>
@@ -268,31 +277,30 @@ else if (Model.Attempt != null)
                     <icon name="send" /> <span data-submit-label>Submit assessment</span>
                 </button>
             </section>
-
-            <nav class="ev-exam-bar" aria-label="Question navigation" hidden>
-                <button type="button" class="ev-btn ev-btn-secondary" data-exam-prev>
-                    <icon name="arrow-left" /> <span class="ev-exam-bar-label">Previous</span>
-                </button>
-                <button type="button" class="ev-btn ev-btn-quiet ev-exam-bar-progress" data-exam-sheet aria-controls="exam-navigator" aria-expanded="false">
-                    <span data-exam-position>1 / @total</span> <icon name="chevron-down" class="sm" />
-                </button>
-                <button type="button" class="ev-btn ev-btn-primary" data-exam-next>
-                    <span class="ev-exam-bar-label" data-exam-next-label>Next</span> <icon name="arrow-right" />
-                </button>
-            </nav>
         </div>
 
         <aside class="ev-exam-nav" id="exam-navigator" aria-labelledby="exam-navigator-title" hidden>
-            <div class="ev-card ev-card-pad ev-stack">
+            <div class="ev-card ev-exam-nav-card">
                 <div class="ev-exam-nav-head">
-                    <h2 id="exam-navigator-title" class="h4">Questions</h2>
-                    <button type="button" class="ev-icon-btn ev-exam-nav-close" data-exam-sheet-close aria-label="Close question list"><icon name="x" /></button>
+                    <h2 id="exam-navigator-title">Question map</h2>
+                    <button type="button" class="ev-icon-btn ev-exam-nav-close" data-exam-sheet-close aria-label="Close question map"><icon name="x" /></button>
                 </div>
+                <dl class="ev-exam-counts">
+                    <div><dt>Answered</dt><dd data-exam-answered>0</dd></div>
+                    <div><dt>To go</dt><dd data-exam-todo>@total</dd></div>
+                    <div><dt>Partly</dt><dd data-exam-partial>0</dd></div>
+                </dl>
                 <div class="ev-stack-sm">
                     <div class="ev-exam-progress-label"><span data-exam-answered>0</span> of @total answered</div>
                     <div class="ev-progress" aria-hidden="true"><span data-exam-progress style="width:0%"></span></div>
                 </div>
-                <ol class="ev-qgrid">
+                <div class="ev-exam-filter-wrap">
+                    <div class="ev-seg ev-exam-filter" role="group" aria-label="Show questions">
+                        <button type="button" data-exam-filter="all" aria-pressed="true">All</button>
+                        <button type="button" data-exam-filter="todo" aria-pressed="false">Not answered</button>
+                    </div>
+                </div>
+                <ol class="ev-qgrid" data-exam-grid>
                     @for (var index = 0; index < total; index++)
                     {
                         <li>
@@ -306,18 +314,23 @@ else if (Model.Attempt != null)
                     <li><span class="ev-qdot" data-state="done"></span>Answered</li>
                     <li><span class="ev-qdot" data-state="partial"></span>Partly answered</li>
                     <li><span class="ev-qdot" data-state="empty"></span>Not answered</li>
-                    <li><span class="ev-qdot" data-state="current"></span>Current</li>
+                    <li><span class="ev-qdot" data-state="current"></span>On screen</li>
                 </ul>
-                <button type="button" class="ev-btn ev-btn-secondary ev-btn-block" data-exam-goto="review">
-                    <icon name="list-checks" /> Review &amp; submit
-                </button>
+                <div class="ev-exam-nav-actions">
+                    <button type="button" class="ev-btn ev-btn-secondary ev-btn-block" data-exam-next-unanswered>
+                        <icon name="target" /> Next unanswered
+                    </button>
+                    <button type="button" class="ev-btn ev-btn-primary ev-btn-block" data-exam-goto="review">
+                        <icon name="list-checks" /> Review &amp; submit
+                    </button>
+                </div>
             </div>
         </aside>
     </form>
 
     <dialog class="ev-dialog" id="exam-confirm" aria-labelledby="exam-confirm-title" aria-describedby="exam-confirm-message">
         <form method="dialog" class="ev-dialog-inner">
-            <span class="ev-dialog-icon"><icon name="send" /></span>
+            <mascot pose="thinking" size="sm" class="ev-dialog-mascot" />
             <div class="ev-stack-sm">
                 <h2 id="exam-confirm-title">Submit your answers?</h2>
                 <p id="exam-confirm-message" class="ev-text-2">You won't be able to change your answers after submitting.</p>

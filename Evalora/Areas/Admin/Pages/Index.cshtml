@@ -9,53 +9,54 @@
     var trendMax = Math.Max(1, Model.SubmissionTrend.Count == 0 ? 1 : Model.SubmissionTrend.Max(d => d.Count));
     var trendTotal = Model.SubmissionTrend.Sum(d => d.Count);
     var typeTotal = Model.QuestionsByType.Sum(t => t.Count);
-    string[] chart = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)", "var(--chart-6)"];
     var drafts = Model.TestCount - Model.PublishedTestCount;
 }
 
-<header class="ev-page-head">
+<section class="ev-card ev-card-brand is-cobalt ev-welcome" aria-labelledby="welcome-title">
     <div>
         <p class="ev-eyebrow"><icon name="sparkles" class="sm" /> @DateTime.Now.ToString("dddd, d MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))</p>
-        <h1>@greeting, @firstName</h1>
+        <h1 id="welcome-title">@greeting, <em>@firstName</em></h1>
         <p class="ev-page-sub">Here is what is happening across your assessments, question bank and teachers.</p>
+        <ul class="ev-welcome-facts" aria-label="At a glance">
+            <li><icon name="rocket" /> @Model.PublishedTestCount.ToString("N0") published</li>
+            <li><icon name="link" /> @Model.OpenLinkCount.ToString("N0") open student @(Model.OpenLinkCount == 1 ? "link" : "links")</li>
+            <li><icon name="timer" /> @Model.InProgressCount.ToString("N0") in progress now</li>
+        </ul>
+        <div class="ev-page-actions">
+            <a class="ev-btn ev-btn-sun" asp-page="/Tests/Create"><icon name="file-plus" class="sm" /> New assessment</a>
+            <a class="ev-btn ev-btn-secondary" asp-page="/Questions/Create"><icon name="plus" class="sm" /> New question</a>
+        </div>
     </div>
-    <div class="ev-page-actions">
-        <a class="ev-btn ev-btn-secondary" asp-page="/Questions/Create"><icon name="plus" class="sm" /> New question</a>
-        <a class="ev-btn ev-btn-primary" asp-page="/Tests/Create"><icon name="file-plus" class="sm" /> New assessment</a>
-    </div>
-</header>
+    <mascot pose="working" size="lg" eager="true" />
+</section>
 
 <section aria-labelledby="stats-title">
     <h2 id="stats-title" class="sr-only">Key figures</h2>
-    <div class="ev-grid ev-grid-4">
-        <a class="ev-card ev-card-interactive ev-stat" asp-page="/Questions/Index">
-            <div class="ev-stat-top"><span class="ev-stat-label">Total questions</span><span class="ev-stat-icon"><icon name="library-big" /></span></div>
-            <span class="ev-stat-value">@Model.QuestionCount.ToString("N0")</span>
-            <span class="ev-stat-foot">@Model.ActiveQuestionCount.ToString("N0") active · @((Model.QuestionCount - Model.ActiveQuestionCount).ToString("N0")) inactive</span>
-        </a>
-        <a class="ev-card ev-card-interactive ev-stat" asp-page="/Tests/Index">
-            <div class="ev-stat-top"><span class="ev-stat-label">Total assessments</span><span class="ev-stat-icon tone-info"><icon name="clipboard-list" /></span></div>
-            <span class="ev-stat-value">@Model.TestCount.ToString("N0")</span>
-            <span class="ev-stat-foot">@drafts.ToString("N0") @(drafts == 1 ? "draft" : "drafts") in progress</span>
-        </a>
-        <a class="ev-card ev-card-interactive ev-stat" asp-page="/Tests/Index" asp-route-status="published">
-            <div class="ev-stat-top"><span class="ev-stat-label">Published assessments</span><span class="ev-stat-icon tone-success"><icon name="rocket" /></span></div>
-            <span class="ev-stat-value">@Model.PublishedTestCount.ToString("N0")</span>
-            <span class="ev-stat-foot">@Model.OpenLinkCount.ToString("N0") open student @(Model.OpenLinkCount == 1 ? "link" : "links")</span>
-        </a>
-        <div class="ev-card ev-stat">
-            <div class="ev-stat-top"><span class="ev-stat-label">Total submissions</span><span class="ev-stat-icon tone-warning"><icon name="send" /></span></div>
-            <span class="ev-stat-value">@Model.SubmissionCount.ToString("N0")</span>
-            <span class="ev-stat-foot">@Model.InProgressCount.ToString("N0") in progress now</span>
+    <dl class="ev-scoreboard">
+        <div class="ev-score">
+            <dt>Questions</dt>
+            <dd><span class="n">@Model.QuestionCount.ToString("N0")</span><span class="sub"><a asp-page="/Questions/Index">@Model.ActiveQuestionCount.ToString("N0") active</a> · @((Model.QuestionCount - Model.ActiveQuestionCount).ToString("N0")) inactive</span></dd>
         </div>
-    </div>
+        <div class="ev-score">
+            <dt>Assessments</dt>
+            <dd><span class="n">@Model.TestCount.ToString("N0")</span><span class="sub"><a asp-page="/Tests/Index">@drafts.ToString("N0") @(drafts == 1 ? "draft" : "drafts")</a> in progress</span></dd>
+        </div>
+        <div class="ev-score">
+            <dt>Published</dt>
+            <dd><span class="n">@Model.PublishedTestCount.ToString("N0")</span><span class="sub"><a asp-page="/Tests/Index" asp-route-status="published">@Model.OpenLinkCount.ToString("N0") open student @(Model.OpenLinkCount == 1 ? "link" : "links")</a></span></dd>
+        </div>
+        <div class="ev-score">
+            <dt>Submissions</dt>
+            <dd><span class="n">@Model.SubmissionCount.ToString("N0")</span><span class="sub">@Model.InProgressCount.ToString("N0") in progress now</span></dd>
+        </div>
+    </dl>
 </section>
 
 <div class="ev-grid ev-grid-main">
     <section class="ev-card" aria-labelledby="trend-title">
         <div class="ev-card-head">
             <div>
-                <h2 id="trend-title">Submissions, last 14 days</h2>
+                <h2 id="trend-title" class="ev-marker">Submissions, last 14 days</h2>
                 <p class="ev-meta">@trendTotal.ToString("N0") submitted · average score @UiFormat.Percent(Model.AveragePercentage) across all time</p>
             </div>
         </div>
@@ -99,43 +100,47 @@
         </div>
     </section>
 
-    <section class="ev-card" aria-labelledby="actions-title">
-        <div class="ev-card-head"><h2 id="actions-title">Quick actions</h2></div>
-        <ul class="ev-list">
-            <li class="ev-list-item ev-li-link">
-                <span class="ev-li-icon tone-primary"><icon name="file-plus" /></span>
-                <div class="ev-li-main"><a class="ev-li-title ev-stretched" asp-page="/Tests/Create">Create an assessment</a><div class="ev-li-sub">Title, subject, level and time limit</div></div>
-                <icon name="chevron-right" class="sm ev-muted" />
-            </li>
-            <li class="ev-list-item ev-li-link">
-                <span class="ev-li-icon tone-primary"><icon name="plus" /></span>
-                <div class="ev-li-main"><a class="ev-li-title ev-stretched" asp-page="/Questions/Create">Add a question</a><div class="ev-li-sub">Six question formats supported</div></div>
-                <icon name="chevron-right" class="sm ev-muted" />
-            </li>
-            <li class="ev-list-item ev-li-link">
-                <span class="ev-li-icon tone-primary"><icon name="user-plus" /></span>
-                <div class="ev-li-main"><a class="ev-li-title ev-stretched" asp-page="/Teachers/Create">Invite a teacher</a><div class="ev-li-sub">@Model.TeacherCount.ToString("N0") @(Model.TeacherCount == 1 ? "teacher" : "teachers") on Evalora</div></div>
-                <icon name="chevron-right" class="sm ev-muted" />
-            </li>
-            <li class="ev-list-item ev-li-link">
-                <span class="ev-li-icon tone-primary"><icon name="book-open" /></span>
-                <div class="ev-li-main"><a class="ev-li-title ev-stretched" asp-page="/Subjects/Index">Subjects and levels</a><div class="ev-li-sub">@Model.SubjectCount subjects · @Model.LevelCount levels</div></div>
-                <icon name="chevron-right" class="sm ev-muted" />
-            </li>
-        </ul>
+    <section class="ev-card ev-card-brand is-sun ev-card-pad ev-stack" aria-labelledby="types-title">
+        <div class="ev-between">
+            <h2 id="types-title">Question bank</h2>
+            <a class="ev-btn ev-btn-secondary ev-btn-sm" asp-page="/Questions/Index">Open <icon name="arrow-right" class="sm" /></a>
+        </div>
+        @if (typeTotal == 0)
+        {
+            <p>The question bank is empty. Add questions to start building assessments.</p>
+            <div class="ev-cluster"><a class="ev-btn ev-btn-primary ev-btn-sm" asp-page="/Questions/Create"><icon name="plus" class="sm" /> Add question</a></div>
+        }
+        else
+        {
+            <p><span class="ev-numeral" style="font-size:var(--fs-4xl)">@typeTotal</span> questions across @Model.QuestionsByType.Count @(Model.QuestionsByType.Count == 1 ? "format" : "formats")</p>
+            <div class="ev-typebar" role="img" aria-label="@typeTotal questions by type">
+                @for (var i = 0; i < Model.QuestionsByType.Count; i++)
+                {
+                    <span class="ev-type-c@(i % 6 + 1)" style="flex:@Model.QuestionsByType[i].Count"></span>
+                }
+            </div>
+            <ul class="ev-typekey">
+                @for (var i = 0; i < Model.QuestionsByType.Count; i++)
+                {
+                    var t = Model.QuestionsByType[i];
+                    <li><i class="ev-type-c@(i % 6 + 1)" aria-hidden="true"></i>@UiFormat.QuestionTypeLabel(t.Type)<b>@t.Count</b></li>
+                }
+            </ul>
+        }
     </section>
+
 </div>
 
 <div class="ev-grid ev-grid-main">
     <section class="ev-card" aria-labelledby="recent-sub-title">
         <div class="ev-card-head">
-            <h2 id="recent-sub-title">Recent submissions</h2>
+            <h2 id="recent-sub-title" class="ev-marker">Recent submissions</h2>
             <a class="ev-btn ev-btn-ghost ev-btn-sm" asp-page="/Tests/Index">All assessments <icon name="arrow-right" class="sm" /></a>
         </div>
         @if (Model.RecentSubmissions.Count == 0)
         {
             <div class="ev-empty">
-                <span class="ev-empty-art"><icon name="inbox" /></span>
+                <mascot pose="empty" size="sm" />
                 <h3>No submissions yet</h3>
                 <p>Publish an assessment and ask a teacher to share its link with students. Completed attempts will be listed here.</p>
             </div>
@@ -162,51 +167,20 @@
         }
     </section>
 
-    <section class="ev-card" aria-labelledby="types-title">
-        <div class="ev-card-head">
-            <h2 id="types-title">Question bank mix</h2>
-            <a class="ev-btn ev-btn-ghost ev-btn-sm" asp-page="/Questions/Index">Open <icon name="arrow-right" class="sm" /></a>
-        </div>
-        <div class="ev-card-body">
-            @if (typeTotal == 0)
-            {
-                <div class="ev-empty ev-empty-sm">
-                    <span class="ev-empty-art"><icon name="library-big" /></span>
-                    <h3>The question bank is empty</h3>
-                    <p>Add questions to start building assessments.</p>
-                    <div class="ev-cluster"><a class="ev-btn ev-btn-primary ev-btn-sm" asp-page="/Questions/Create"><icon name="plus" class="sm" /> Add question</a></div>
-                </div>
-            }
-            else
-            {
-                var acc = 0m;
-                var stops = new List<string>();
-                for (var i = 0; i < Model.QuestionsByType.Count; i++)
-                {
-                    var start = acc;
-                    acc += Model.QuestionsByType[i].Count * 100m / typeTotal;
-                    stops.Add($"{chart[i % chart.Length]} {start:0.##}% {acc:0.##}%");
-                }
-                <div class="ev-donut-wrap">
-                    <div class="ev-donut" style="background:conic-gradient(@string.Join(", ", stops))" role="img" aria-label="@typeTotal questions by type">
-                        <div><strong>@typeTotal</strong><span>questions</span></div>
-                    </div>
-                    <ul class="ev-legend">
-                        @for (var i = 0; i < Model.QuestionsByType.Count; i++)
-                        {
-                            var t = Model.QuestionsByType[i];
-                            <li><span class="sw" style="background:@chart[i % chart.Length]"></span>@UiFormat.QuestionTypeLabel(t.Type)<span class="n">@t.Count</span></li>
-                        }
-                    </ul>
-                </div>
-            }
+    <section class="ev-card" aria-labelledby="actions-title">
+        <div class="ev-card-head"><h2 id="actions-title" class="ev-marker">Quick actions</h2></div>
+        <div class="ev-quick">
+            <a class="ev-quick-tile" asp-page="/Tests/Create"><span class="ev-stat-icon"><icon name="file-plus" /></span><b>Create an assessment</b><span>Title, subject, level and time limit</span></a>
+            <a class="ev-quick-tile" asp-page="/Questions/Create"><span class="ev-stat-icon tone-success"><icon name="plus" /></span><b>Add a question</b><span>Six question formats supported</span></a>
+            <a class="ev-quick-tile" asp-page="/Teachers/Create"><span class="ev-stat-icon tone-coral"><icon name="user-plus" /></span><b>Invite a teacher</b><span>@Model.TeacherCount.ToString("N0") @(Model.TeacherCount == 1 ? "teacher" : "teachers") on Evalora</span></a>
+            <a class="ev-quick-tile" asp-page="/Subjects/Index"><span class="ev-stat-icon tone-warning"><icon name="book-open" /></span><b>Subjects and levels</b><span>@Model.SubjectCount subjects · @Model.LevelCount levels</span></a>
         </div>
     </section>
 </div>
 
 <div class="ev-grid ev-grid-2">
     <section class="ev-card" aria-labelledby="top-title">
-        <div class="ev-card-head"><h2 id="top-title">Assessment analytics</h2><span class="ev-meta">Most submitted</span></div>
+        <div class="ev-card-head"><h2 id="top-title" class="ev-marker">Assessment analytics</h2><span class="ev-meta">Most submitted</span></div>
         <div class="ev-card-body">
             @if (Model.TopAssessments.Count == 0)
             {
@@ -218,64 +192,56 @@
             }
             else
             {
-                <ul class="ev-bars">
+                <ul class="ev-tickets">
                     @foreach (var a in Model.TopAssessments)
                     {
-                        <li class="ev-bar-row ev-bar-row-wide">
-                            <span class="label"><a asp-page="/Tests/Results" asp-route-id="@a.TestId">@a.Title</a><small>@a.Meta · @a.Submissions @(a.Submissions == 1 ? "submission" : "submissions")</small></span>
-                            <span class="ev-bar-track" role="img" aria-label="Average score @UiFormat.Percent(a.Average)"><span class="ev-bar-fill" style="width:@((a.Average ?? 0).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></span></span>
-                            <span class="value">@UiFormat.Percent(a.Average)</span>
+                        <li class="ev-ticket">
+                            <div class="ev-ticket-main">
+                                <h3><a asp-page="/Tests/Results" asp-route-id="@a.TestId">@a.Title</a></h3>
+                                <div class="ev-ticket-meta"><span>@a.Meta</span><span>@a.Submissions @(a.Submissions == 1 ? "submission" : "submissions")</span></div>
+                            </div>
+                            <div class="ev-ticket-stub"><span class="n">@UiFormat.Percent(a.Average)</span><small>Average</small></div>
                         </li>
                     }
                 </ul>
-                <p class="ev-hint" style="margin-top:16px">Bars show the average score of submitted attempts.</p>
             }
         </div>
     </section>
 
     <section class="ev-card" aria-labelledby="activity-title">
-        <div class="ev-card-head"><h2 id="activity-title">Recent activity</h2><span class="ev-meta">Content changes</span></div>
+        <div class="ev-card-head"><h2 id="activity-title" class="ev-marker">Recent activity</h2><span class="ev-meta">Content changes</span></div>
         @if (Model.RecentActivity.Count == 0)
         {
             <div class="ev-empty">
-                <span class="ev-empty-art"><icon name="activity" /></span>
+                <mascot pose="empty" size="sm" />
                 <h3>Nothing has been created yet</h3>
                 <p>New and updated assessments and questions will show up here.</p>
             </div>
         }
         else
         {
-            <ul class="ev-list">
+            <ol class="ev-timeline">
                 @foreach (var a in Model.RecentActivity)
                 {
                     var isTest = a.Kind == "assessment";
                     var created = (a.UpdatedAt - a.CreatedAt).TotalSeconds < 5;
-                    <li class="ev-list-item">
-                        <span class="ev-li-icon @(isTest ? "tone-primary" : "")"><icon name="@(isTest ? "clipboard-list" : "circle-help")" /></span>
-                        <div class="ev-li-main">
+                    <li>
+                        <span class="dot @(isTest ? "" : "tone-lilac")" aria-hidden="true"><icon name="@(isTest ? "clipboard-list" : "circle-help")" /></span>
+                        <div class="what">
                             @if (isTest)
                             {
-                                <a class="ev-li-title" asp-page="/Tests/Configure" asp-route-id="@a.Id">@a.Title</a>
+                                <a asp-page="/Tests/Configure" asp-route-id="@a.Id">@a.Title</a>
                             }
                             else
                             {
-                                <a class="ev-li-title" asp-page="/Questions/Edit" asp-route-id="@a.Id">@a.Title</a>
+                                <a asp-page="/Questions/Edit" asp-route-id="@a.Id">@a.Title</a>
                             }
-                            <div class="ev-li-sub">@(isTest ? "Assessment" : "Question") @(created ? "created" : "updated") · <time datetime="@a.UpdatedAt.ToString("o")">@UiFormat.Relative(a.UpdatedAt, DateTime.UtcNow)</time></div>
+                            <small>@(isTest ? "Assessment" : "Question") @(created ? "created" : "updated")@(isTest ? (a.Flag ? " · published" : " · draft") : (a.Flag ? "" : " · inactive"))</small>
                         </div>
-                        <span class="ev-li-end">
-                            @if (isTest)
-                            {
-                                <span class="ev-badge @(a.Flag ? "ev-badge-success" : "ev-badge-neutral")"><span class="dot"></span>@(a.Flag ? "Published" : "Draft")</span>
-                            }
-                            else if (!a.Flag)
-                            {
-                                <span class="ev-badge ev-badge-neutral">Inactive</span>
-                            }
-                        </span>
+                        <time datetime="@a.UpdatedAt.ToString("o")">@UiFormat.Relative(a.UpdatedAt, DateTime.UtcNow)</time>
                     </li>
                 }
-            </ul>
+            </ol>
         }
     </section>
 </div>

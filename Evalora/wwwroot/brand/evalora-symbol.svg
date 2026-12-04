@@ -1,7 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-labelledby="t"><title id="t">Evalora</title><g transform="translate(0 0) scale(1)"><defs><linearGradient id="gs" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4779D8"/><stop offset="1" stop-color="#1F3D74"/></linearGradient></defs>
-<rect width="64" height="64" rx="16" fill="url(#gs)"/>
-<rect x="17" y="15" width="8.5" height="34" rx="4.25" fill="#fff"/>
-<rect x="17" y="15" width="30" height="8.5" rx="4.25" fill="#fff"/>
-<rect x="17" y="40.5" width="30" height="8.5" rx="4.25" fill="#fff"/>
-<rect x="17" y="27.75" width="16" height="8.5" rx="4.25" fill="#fff"/>
-<circle cx="42.5" cy="32" r="5" fill="#8EABEA"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="9 -2 48 68"><path d="M18 22 C18 11 26 6 34 6 C44 6 50 13 49 21 C48 30 36 31 34 40 L34 42" fill="none" stroke="#1D1B36" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 22 C18 11 26 6 34 6 C44 6 50 13 49 21 C48 30 36 31 34 40 L34 42" fill="none" stroke="#FF5B37" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M34 50 l2.6 5.4 5.4 2.6 -5.4 2.6 -2.6 5.4 -2.6 -5.4 -5.4 -2.6 5.4 -2.6z" transform="translate(0 -6)" fill="#FFC83D" stroke="#1D1B36" stroke-width="2.6" stroke-linejoin="round"/></svg>

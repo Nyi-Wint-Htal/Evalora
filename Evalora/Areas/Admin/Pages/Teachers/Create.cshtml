@@ -5,12 +5,16 @@
     ViewData["Crumbs"] = new List<Crumb> { new("Teachers", Url.Page("/Teachers/Index")), new("Add teacher") };
 }
 
-<header class="ev-page-head">
+<div class="ev-studio is-pink ev-stack-lg">
+<header class="ev-studio-head">
     <div>
-        <h1>Add teacher</h1>
+        <p class="ev-studio-kicker"><span class="ev-studio-tile" aria-hidden="true"><icon name="user-plus" /></span><span class="ev-kicker">People · Teachers</span></p>
+        <h1>Invite a <em>teacher</em></h1>
         <p class="ev-page-sub">The teacher signs in with this email and temporary password, then changes it under Account settings.</p>
     </div>
 </header>
+
+<div class="ev-catalog-layout">
 
 <form method="post" class="ev-card ev-form-card" novalidate autocomplete="off">
     <div class="ev-card-body ev-stack-lg">
@@ -42,6 +46,19 @@
         <button type="submit" class="ev-btn ev-btn-primary"><icon name="user-plus" class="sm" /> Create teacher</button>
     </div>
 </form>
+
+<aside class="ev-card ev-card-brand is-cobalt ev-next" aria-labelledby="next-title">
+    <div class="ev-card-body ev-stack">
+        <h2 id="next-title" class="h3">What the teacher can do</h2>
+        <ol class="ev-next-steps">
+            <li><b>Sign in</b><span>With this email and the temporary password you share privately.</span></li>
+            <li><b>Add assessments</b><span>Pick published assessments from the library and get a private student link.</span></li>
+            <li><b>Follow results</b><span>See only the attempts made through their own links.</span></li>
+        </ol>
+    </div>
+</aside>
+</div>
+</div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

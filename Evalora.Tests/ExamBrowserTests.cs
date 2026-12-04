@@ -107,8 +107,8 @@ public class ExamBrowserTests : IClassFixture<BrowserFixture>, IAsyncLifetime
         await Assertions.Expect(page).ToHaveURLAsync(new Regex("/Assessments/Take/"));
     }
 
-    // Makes the card for a question visible (one-question-per-screen pages
-    // hide the others) and returns it.
+    // Returns the card for a question, jumping to it with the question map
+    // if it is not visible.
     private static async Task<ILocator> ShowQuestionAsync(IPage page, string type)
     {
         var card = page.Locator($"[data-question-type='{type}']");
@@ -121,8 +121,8 @@ public class ExamBrowserTests : IClassFixture<BrowserFixture>, IAsyncLifetime
         return card;
     }
 
-    // Opens the review step (where the submit button is). On a phone the
-    // "Review & submit" button sits in the question sheet.
+    // Makes sure the finish line (where the submit button is) is available.
+    // On a phone the "Review & submit" button sits in the question sheet.
     private static async Task GoToReviewAsync(IPage page)
     {
         if (await page.Locator("#submitButton").IsVisibleAsync()) return;
@@ -379,23 +379,27 @@ public class ExamBrowserTests : IClassFixture<BrowserFixture>, IAsyncLifetime
     }
 
     [Fact]
-    public async Task Shows_one_question_at_a_time_and_the_navigator_tracks_progress()
+    public async Task Shows_every_question_in_one_flow_and_the_map_tracks_progress()
     {
         var seeded = await _fx.App.SeedMixedAssessmentAsync();
         var page = await NewPageAsync();
-        await StartAsync(page, seeded.PublicId, "paging@example.test");
+        await StartAsync(page, seeded.PublicId, "flow@example.test");
 
-        var steps = page.Locator("[data-question-id]");
-        Assert.Equal(6, await steps.CountAsync());
-        Assert.Equal(1, await page.Locator("[data-question-id]:visible").CountAsync());
+        // Continuous flow: every question and the finish line are on the page.
+        var cards = page.Locator("[data-question-id]");
+        Assert.Equal(6, await cards.CountAsync());
+        Assert.Equal(6, await page.Locator("[data-question-id]:visible").CountAsync());
+        await Assertions.Expect(page.Locator("#submitButton")).ToBeVisibleAsync();
+        Assert.Equal(0, await page.Locator("[data-exam-next], [data-exam-prev]").CountAsync());
 
-        var first = page.Locator(".ev-qbtn").Nth(0);
+        var map = page.Locator(".ev-qbtn");
+        var first = map.Nth(0);
         await Assertions.Expect(first).ToHaveAttributeAsync("aria-current", "step");
         await Assertions.Expect(first).ToHaveAttributeAsync("data-state", "empty");
 
-        // Answer whichever question is first, then move on with Next.
-        var firstId = await page.Locator("[data-question-id]:visible").GetAttributeAsync("data-question-id");
-        var firstCard = page.Locator($"[data-question-id='{firstId}']");
+        // Answer the first question; the map and card show it as answered
+        // (never whether it is correct).
+        var firstCard = cards.Nth(0);
         var type = await firstCard.GetAttributeAsync("data-question-type");
         if (type is "MultipleChoice" or "MultipleSelect" or "TrueFalse")
             await firstCard.Locator("input").First.CheckAsync();
@@ -403,21 +407,30 @@ public class ExamBrowserTests : IClassFixture<BrowserFixture>, IAsyncLifetime
             await firstCard.Locator(".single-text-answer").FillAsync("something");
         else
             await firstCard.Locator("select").First.SelectOptionAsync(new SelectOptionValue { Index = 1 });
+        var expected = type is "Matching" or "SentenceOrdering" ? "partial" : "done";
+        await Assertions.Expect(first).ToHaveAttributeAsync("data-state", expected);
+        await Assertions.Expect(firstCard.Locator("[data-q-state]")).ToHaveAttributeAsync("data-state", expected);
 
-        await Assertions.Expect(first).ToHaveAttributeAsync("data-state", type is "Matching" or "SentenceOrdering" ? "partial" : "done");
+        // Jumping with the map scrolls to that question and focuses its heading.
+        await map.Nth(4).ClickAsync();
+        var fifth = cards.Nth(4);
+        await Assertions.Expect(fifth).ToBeInViewportAsync();
+        await Assertions.Expect(fifth.Locator("h2.ev-q-text")).ToBeFocusedAsync();
+        await Assertions.Expect(map.Nth(4)).ToHaveAttributeAsync("aria-current", "step");
+        Assert.True(await firstCard.IsVisibleAsync());
 
-        await page.Locator("[data-exam-next]").ClickAsync();
-        await Assertions.Expect(page.Locator(".ev-qbtn").Nth(1)).ToHaveAttributeAsync("aria-current", "step");
-        Assert.Equal(1, await page.Locator("[data-question-id]:visible").CountAsync());
-        Assert.False(await firstCard.IsVisibleAsync());
+        // "Next unanswered" moves on to the next question that still needs an answer.
+        await page.Locator("[data-exam-next-unanswered]").ClickAsync();
+        await Assertions.Expect(map.Nth(5)).ToHaveAttributeAsync("aria-current", "step");
+        await Assertions.Expect(cards.Nth(5)).ToBeInViewportAsync();
 
-        await page.Locator("[data-exam-prev]").ClickAsync();
-        await Assertions.Expect(first).ToHaveAttributeAsync("aria-current", "step");
-
-        // The review step lists what is still unanswered.
-        await GoToReviewAsync(page);
-        await Assertions.Expect(page.Locator("#submitButton")).ToBeVisibleAsync();
-        Assert.Equal(5, await page.Locator("[data-review-list] li").CountAsync());
+        // The finish line lists what is still unanswered, with jump links.
+        await page.Locator("[data-exam-goto='review']").ClickAsync();
+        await Assertions.Expect(page.Locator("#submitButton")).ToBeInViewportAsync();
+        var jumps = page.Locator("[data-review-list] li");
+        await Assertions.Expect(jumps).ToHaveCountAsync(expected == "done" ? 5 : 6);
+        await page.Locator("[data-review-list] button").Last.ClickAsync();
+        await Assertions.Expect(cards.Nth(5)).ToBeInViewportAsync();
     }
 
     [Theory]
@@ -440,23 +453,39 @@ public class ExamBrowserTests : IClassFixture<BrowserFixture>, IAsyncLifetime
     }
 
     [Fact]
-    public async Task On_a_phone_the_navigator_opens_as_a_sheet()
+    public async Task On_a_phone_the_question_map_opens_as_a_sheet()
     {
         var seeded = await _fx.App.SeedMixedAssessmentAsync();
         var page = await NewPageAsync(390, 844);
         await StartAsync(page, seeded.PublicId, "sheet@example.test");
 
+        // No bottom bar: the map stays off screen until the header button opens it.
         var navigator = page.Locator("#exam-navigator");
+        var mapButton = page.Locator("[data-exam-sheet]");
         await Assertions.Expect(navigator).Not.ToBeInViewportAsync();
-        await Assertions.Expect(page.Locator("[data-exam-next]")).ToBeInViewportAsync();
+        await Assertions.Expect(mapButton).ToBeInViewportAsync();
+        await Assertions.Expect(mapButton).ToContainTextAsync("0/6");
 
-        await page.Locator("[data-exam-sheet]").ClickAsync();
-        await Assertions.Expect(page.Locator("[data-exam-sheet]")).ToHaveAttributeAsync("aria-expanded", "true");
+        await mapButton.ClickAsync();
+        await Assertions.Expect(mapButton).ToHaveAttributeAsync("aria-expanded", "true");
+        await Assertions.Expect(navigator).ToBeInViewportAsync();
         await page.Locator(".ev-qbtn").Nth(3).ClickAsync();
 
-        await Assertions.Expect(page.Locator("[data-exam-sheet]")).ToHaveAttributeAsync("aria-expanded", "false");
+        await Assertions.Expect(mapButton).ToHaveAttributeAsync("aria-expanded", "false");
         await Assertions.Expect(page.Locator(".ev-qbtn").Nth(3)).ToHaveAttributeAsync("aria-current", "step");
-        await Assertions.Expect(page.Locator("[data-step='3']")).ToBeVisibleAsync();
+        var target = page.Locator("[data-step='3']");
+        await Assertions.Expect(target).ToBeInViewportAsync();
+
+        // The question lands below the sticky header, not underneath it.
+        var headerBottom = await page.EvaluateAsync<double>("() => document.querySelector('.ev-student-head').getBoundingClientRect().bottom");
+        var cardTop = await page.EvaluateAsync<double>("() => document.querySelector(\"[data-step='3']\").getBoundingClientRect().top");
+        Assert.True(cardTop >= headerBottom - 1, $"Question top {cardTop} is under the header ({headerBottom})");
+
+        // Escape closes the sheet again.
+        await mapButton.ClickAsync();
+        await page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(mapButton).ToHaveAttributeAsync("aria-expanded", "false");
+        await Assertions.Expect(mapButton).ToBeFocusedAsync();
 
         // No horizontal scrolling on a phone.
         var overflow = await page.EvaluateAsync<int>("() => document.documentElement.scrollWidth - document.documentElement.clientWidth");

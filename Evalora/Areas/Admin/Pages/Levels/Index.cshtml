@@ -6,17 +6,27 @@
     var active = Model.Levels.Count(s => s.IsActive);
 }
 
-<header class="ev-page-head">
+<div class="ev-studio is-lilac ev-stack-lg">
+<header class="ev-studio-head">
     <div>
-        <h1>Levels</h1>
+        <p class="ev-studio-kicker"><span class="ev-studio-tile" aria-hidden="true"><icon name="layers" /></span><span class="ev-kicker">Content · Levels</span></p>
+        <h1>Levels for <em>every learner</em></h1>
         <p class="ev-page-sub">Levels describe who a question or assessment is for. Inactive levels stay on existing content but cannot be chosen for new content.</p>
+        @if (Model.Levels.Count > 0)
+        {
+            <ul class="ev-tally" aria-label="Levels totals">
+                <li><b>@Model.Levels.Count</b> levels</li>
+                <li><b>@active</b> active</li>
+                <li><b>@(Model.Levels.Count - active)</b> inactive</li>
+            </ul>
+        }
     </div>
 </header>
 
-<div class="ev-grid ev-grid-main">
-    <section class="ev-card" aria-labelledby="list-title" data-filter-scope="#catalog-list">
-        <div class="ev-card-head ev-toolbar">
-            <h2 id="list-title">All levels <span class="ev-count">@Model.Levels.Count</span></h2>
+<div class="ev-catalog-layout">
+    <section class="ev-stack" aria-labelledby="list-title" data-filter-scope="#catalog-list">
+        <div class="ev-shelf">
+            <h2 id="list-title" class="h4">All levels <span class="ev-count">@Model.Levels.Count</span></h2>
             @if (Model.Levels.Count > 6)
             {
                 <div class="ev-search">
@@ -28,26 +38,25 @@
         </div>
         @if (Model.Levels.Count == 0)
         {
-            <div class="ev-empty">
-                <span class="ev-empty-art"><icon name="layers" /></span>
+            <div class="ev-card ev-empty">
+                <mascot pose="empty" size="sm" />
                 <h3>No levels yet</h3>
                 <p>Add a level such as “Grade 7” or “Beginner” using the form.</p>
             </div>
         }
         else
         {
-            <ul class="ev-list" id="catalog-list" data-filter-empty="#catalog-empty">
+            <ul class="ev-catalog" id="catalog-list" data-filter-empty="#catalog-empty">
                 @foreach (var s in Model.Levels)
                 {
-                    <li class="ev-list-item" data-search="@s.Name.ToLowerInvariant() @(s.Description?.ToLowerInvariant())" data-status="@(s.IsActive ? "active" : "inactive")">
-                        <span class="ev-li-icon @(s.IsActive ? "tone-primary" : "")"><icon name="layers" /></span>
-                        <div class="ev-li-main">
-                            <div class="ev-li-title">@s.Name</div>
-                            <div class="ev-li-sub">@(string.IsNullOrWhiteSpace(s.Description) ? "No description" : s.Description)</div>
+                    <li class="ev-cat-tile @(s.IsActive ? "" : "is-inactive")" data-search="@s.Name.ToLowerInvariant() @(s.Description?.ToLowerInvariant())" data-status="@(s.IsActive ? "active" : "inactive")">
+                        <div class="ev-cat-band"><icon name="layers" /><span class="ev-numeral">@(s.IsActive ? "Active" : "Inactive")</span></div>
+                        <div class="ev-cat-body">
+                            <h3>@s.Name</h3>
+                            <p>@(string.IsNullOrWhiteSpace(s.Description) ? "No description" : s.Description)</p>
                         </div>
-                        <span class="ev-li-end ev-cluster" style="flex-wrap:nowrap">
-                            @if (s.IsActive) { <span class="ev-badge ev-badge-success ev-hide-sm"><span class="dot"></span>Active</span> }
-                            else { <span class="ev-badge ev-badge-neutral ev-hide-sm"><span class="dot"></span>Inactive</span> }
+                        <div class="ev-cat-foot">
+                            <span class="ev-small ev-muted">@(s.IsActive ? "Available for new content" : "Kept on existing content")</span>
                             <form method="post" asp-page-handler="ToggleStatus" asp-route-id="@s.Id"
                                   data-confirm="@(s.IsActive ? $"“{s.Name}” will no longer be available for new questions or assessments. Existing content is not changed." : $"“{s.Name}” will be available for new questions and assessments again.")"
                                   data-confirm-title="@(s.IsActive ? "Deactivate level?" : "Reactivate level?")"
@@ -58,18 +67,18 @@
                                     <span class="ev-only-sm">@(s.IsActive ? "Active" : "Inactive")</span>
                                 </button>
                             </form>
-                        </span>
+                        </div>
                     </li>
                 }
             </ul>
-            <div class="ev-empty ev-empty-sm" id="catalog-empty" hidden><h3>No matches</h3></div>
-            <div class="ev-card-foot ev-small ev-muted"><span>@active active · @(Model.Levels.Count - active) inactive</span><span data-filter-count data-filter-noun="shown" hidden></span></div>
+            <div class="ev-card ev-empty ev-empty-sm" id="catalog-empty" hidden><h3>No matches</h3></div>
+            <div class="ev-small ev-muted"><span>@active active · @(Model.Levels.Count - active) inactive</span><span data-filter-count data-filter-noun="shown" hidden></span></div>
         }
     </section>
 
-    <aside>
-        <form method="post" asp-page-handler="Create" class="ev-card ev-sticky-card" novalidate>
-            <div class="ev-card-head"><h2>Add a level</h2></div>
+    <aside aria-labelledby="add-title">
+        <form method="post" asp-page-handler="Create" class="ev-card ev-card-brand is-sun ev-form-block ev-sticky-card" novalidate>
+            <div class="ev-card-head"><h2 id="add-title">Add a level</h2></div>
             <div class="ev-card-body ev-stack">
                 <div asp-validation-summary="ModelOnly" class="ev-validation-summary" role="alert"></div>
                 <div class="ev-field">
@@ -86,6 +95,7 @@
             <div class="ev-card-foot"><span></span><button type="submit" class="ev-btn ev-btn-primary"><icon name="plus" class="sm" /> Add level</button></div>
         </form>
     </aside>
+</div>
 </div>
 
 @section Scripts {

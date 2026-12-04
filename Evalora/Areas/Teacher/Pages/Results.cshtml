@@ -55,7 +55,7 @@
         <div class="ev-tabpanel" role="tabpanel" id="panel-all" aria-labelledby="tab-all">
             @if (Model.AllStudentResults.Count == 0)
             {
-                <div class="ev-empty"><span class="ev-empty-art"><icon name="inbox" /></span><h3>No submissions yet</h3><p>Share the student link from your workspace. Results appear here as soon as students submit.</p>
+                <div class="ev-empty"><mascot pose="waiting" size="md" /><h3>No submissions yet</h3><p>Share the student link from your workspace. Results appear here as soon as students submit.</p>
                     <div class="ev-cluster"><a class="ev-btn ev-btn-secondary" asp-page="/Index"><icon name="link" class="sm" /> Get the student link</a></div></div>
             }
             else
