@@ -25,6 +25,7 @@
     </div>
     <div class="ev-field">
         <label class="ev-label" for="@p-from">First lesson from</label>
-        <input class="ev-input" id="@p-from" name="From" type="date" min="@Model.MinDate" value="@(Model.From is DateOnly f ? TeachingPageModel.Iso(f) : Model.MinDate)" />
+        <input class="ev-input" id="@p-from" name="From" type="date" min="@Model.MinDate" value="@(Model.From is DateOnly f ? TeachingPageModel.Iso(f) : Model.DefaultDate)" aria-describedby="@p-from-hint" />
+        <span class="ev-hint" id="@p-from-hint">Can be in the past if the class is already running.</span>
     </div>
 </div>
