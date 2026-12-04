@@ -1,0 +1,65 @@
+@page
+@model Evalora.Areas.Admin.Pages.Activity.IndexModel
+@inject Evalora.Services.Teaching.SchoolClock Clock
+@{
+    ViewData["Title"] = "Activity log";
+    ViewData["Crumbs"] = new List<Crumb> { new("Command center", Url.Page("/Index")), new("Activity log") };
+}
+
+<div class="ev-studio is-cobalt ev-stack-lg">
+<header class="ev-studio-head">
+    <div>
+        <p class="ev-studio-kicker"><span class="ev-studio-tile" aria-hidden="true"><icon name="scroll-text" /></span><span class="ev-kicker">Administration · Super Admin</span></p>
+        <h1>Activity <em>log</em></h1>
+        <p class="ev-page-sub">Every account and access change made by administrators, newest first. Entries can't be edited or deleted. Attendance changes have their own history on each class.</p>
+    </div>
+</header>
+
+<nav class="ev-seg ev-seg-links" aria-label="Filter by area">
+    <a asp-page="/Activity/Index" aria-current="@(Model.Area is null ? "page" : null)">All</a>
+    @foreach (var (key, label) in Evalora.Areas.Admin.Pages.Activity.IndexModel.Areas)
+    {
+        <a asp-page="/Activity/Index" asp-route-area="@key" aria-current="@(Model.Area == key ? "page" : null)">@label</a>
+    }
+</nav>
+
+<section class="ev-card" aria-labelledby="log-title">
+    <div class="ev-card-head">
+        <h2 id="log-title" class="sr-only">Entries</h2>
+        <span class="ev-meta">@Model.Total @(Model.Total == 1 ? "entry" : "entries") · Times in @Clock.OffsetLabel</span>
+    </div>
+    @if (Model.Rows.Count == 0)
+    {
+        <div class="ev-empty ev-empty-sm"><span class="ev-empty-art"><icon name="history" /></span><h3>Nothing recorded yet</h3><p>Account and access changes will appear here.</p></div>
+    }
+    else
+    {
+        <div class="ev-table-wrap">
+            <table class="ev-table">
+                <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th><th scope="col">Details</th></tr></thead>
+                <tbody>
+                    @foreach (var r in Model.Rows)
+                    {
+                        <tr>
+                            <td class="ev-nowrap"><time datetime="@r.At.ToString("o")">@Clock.Local(r.At).ToString("d MMM yyyy, HH:mm")</time></td>
+                            <td><b>@r.Actor</b><br /><span class="ev-hint">@@@r.ActorUserName</span></td>
+                            <td><span class="ev-badge ev-badge-neutral">@Evalora.Areas.Admin.Pages.Activity.IndexModel.ActionLabel(r.Action)</span></td>
+                            <td>@r.Summary</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    @if (Model.TotalPages > 1)
+    {
+        <div class="ev-card-foot">
+            <span class="ev-meta">Page @Model.PageNumber of @Model.TotalPages</span>
+            <div class="ev-cluster">
+                @if (Model.PageNumber > 1) { <a class="ev-btn ev-btn-secondary ev-btn-sm" asp-route-p="@(Model.PageNumber - 1)" asp-route-area="@Model.Area"><icon name="arrow-left" class="sm" /> Newer</a> }
+                @if (Model.PageNumber < Model.TotalPages) { <a class="ev-btn ev-btn-secondary ev-btn-sm" asp-route-p="@(Model.PageNumber + 1)" asp-route-area="@Model.Area">Older <icon name="arrow-right" class="sm" /></a> }
+            </div>
+        </div>
+    }
+</section>
+</div>

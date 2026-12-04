@@ -6,6 +6,7 @@
     string? Current(bool on) => on ? "page" : null;
     var isAdmin = User.IsInRole("Admin");
     var isTeacher = User.IsInRole("Teacher");
+    var isSuperAdmin = User.IsInRole("SuperAdmin");
 }
 <aside class="ev-sidebar" id="ev-sidebar" aria-label="Main navigation">
     <div class="ev-between" style="flex-wrap:nowrap">
@@ -42,6 +43,20 @@
             <a class="ev-sb-link" aria-current="@Current(Active("/Admin/Teachers"))" asp-area="Admin" asp-page="/Teachers/Index">
                 <span class="ev-sb-tab" style="--tab:var(--c-coral)" aria-hidden="true"></span><icon name="users" /><span class="ev-sb-label">Teachers</span>
             </a>
+            @if (isSuperAdmin)
+            {
+                <span class="ev-sb-rule" aria-hidden="true"></span>
+                <p class="ev-sb-section">Administration</p>
+                <a class="ev-sb-link" aria-current="@Current(Active("/Admin/Admins"))" asp-area="Admin" asp-page="/Admins/Index">
+                    <span class="ev-sb-tab" style="--tab:var(--c-blue)" aria-hidden="true"></span><icon name="shield-user" /><span class="ev-sb-label">Administrators</span>
+                </a>
+                <a class="ev-sb-link" aria-current="@Current(Active("/Admin/Activity"))" asp-area="Admin" asp-page="/Activity/Index">
+                    <span class="ev-sb-tab" style="--tab:var(--c-amber)" aria-hidden="true"></span><icon name="scroll-text" /><span class="ev-sb-label">Activity log</span>
+                </a>
+                <a class="ev-sb-link" aria-current="@Current(Active("/Admin/Settings"))" asp-area="Admin" asp-page="/Settings/Index">
+                    <span class="ev-sb-tab" style="--tab:var(--c-mint)" aria-hidden="true"></span><icon name="settings" /><span class="ev-sb-label">System settings</span>
+                </a>
+            }
         }
         @if (isTeacher)
         {

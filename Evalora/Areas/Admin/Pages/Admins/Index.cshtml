@@ -1,0 +1,100 @@
+@page
+@model Evalora.Areas.Admin.Pages.Admins.IndexModel
+@inject Evalora.Services.Teaching.SchoolClock Clock
+@inject Evalora.Services.Accounts.AccountEmails Emails
+@{
+    ViewData["Title"] = "Administrators";
+    ViewData["Crumbs"] = new List<Crumb> { new("Command center", Url.Page("/Index")), new("Administrators") };
+}
+
+<div class="ev-studio is-cobalt ev-stack-lg">
+<header class="ev-studio-head">
+    <div>
+        <p class="ev-studio-kicker"><span class="ev-studio-tile" aria-hidden="true"><icon name="shield-user" /></span><span class="ev-kicker">Administration · Super Admin</span></p>
+        <h1>Your <em>administrators</em></h1>
+        <p class="ev-page-sub">Administrators manage assessments, the question bank, teachers and attendance. Only you can add, change or remove administrators.</p>
+    </div>
+    <div class="ev-page-actions">
+        <a class="ev-btn ev-btn-primary" asp-page="/Admins/Add"><icon name="user-plus" class="sm" /> Add administrator</a>
+    </div>
+</header>
+
+@if (Model.Issued is not null)
+{
+    <partial name="_IssuedLink" model="Model.Issued" />
+}
+
+<section class="ev-card ev-admin-table-card" aria-labelledby="admins-title">
+    <div class="ev-card-head">
+        <h2 id="admins-title"><icon name="users" /> Accounts <span class="ev-count">@Model.Admins.Count</span></h2>
+    </div>
+    <ul class="ev-list">
+        @foreach (var a in Model.Admins)
+        {
+            <li class="ev-list-item">
+                <span class="ev-avatar @(a.IsSuperAdmin ? "tone-1" : "tone-4")" aria-hidden="true">@UiFormat.Initials(a.FullName)</span>
+                <div class="ev-li-main">
+                    <span class="ev-li-title">
+                        @if (a.IsSuperAdmin || a.IsSelf) { @a.FullName }
+                        else { <a asp-page="/Admins/Edit" asp-route-id="@a.Id">@a.FullName</a> }
+                    </span>
+                    <span class="ev-li-sub ev-truncate">@@@a.UserName · @a.Email</span>
+                </div>
+                <div class="ev-li-end ev-cluster">
+                    @if (a.IsSuperAdmin) { <span class="ev-badge ev-badge-primary"><icon name="crown" /> Super Admin</span> }
+                    @if (a.IsSelf) { <span class="ev-badge ev-badge-neutral">You</span> }
+                    @if (!a.IsActive) { <span class="ev-stamp is-draft">Deactivated</span> }
+                    else if (a.AwaitingActivation) { <span class="ev-stamp is-pending">Awaiting activation</span> }
+                    else { <span class="ev-stamp is-open">Active</span> }
+                    @if (!a.IsSuperAdmin && !a.IsSelf)
+                    {
+                        <a class="ev-btn ev-btn-secondary ev-btn-sm" asp-page="/Admins/Edit" asp-route-id="@a.Id" aria-label="Manage @a.FullName"><icon name="pencil" class="sm" /> Manage</a>
+                    }
+                </div>
+            </li>
+        }
+    </ul>
+    <div class="ev-card-foot"><span class="ev-hint">The Super Admin account can't be deactivated, demoted or deleted. Change your own details in Account settings.</span></div>
+</section>
+
+<section class="ev-card ev-admin-table-card" aria-labelledby="inv-title">
+    <div class="ev-card-head">
+        <h2 id="inv-title"><icon name="mail-plus" /> Open invitations <span class="ev-count">@Model.Invitations.Count</span></h2>
+    </div>
+    @if (Model.Invitations.Count == 0)
+    {
+        <div class="ev-empty ev-empty-sm"><span class="ev-empty-art"><icon name="mail" /></span><h3>No open invitations</h3><p>Invite someone from <a asp-page="/Admins/Add">Add administrator</a>.</p></div>
+    }
+    else
+    {
+        <ul class="ev-list">
+            @foreach (var i in Model.Invitations)
+            {
+                var expired = i.ExpiresAt <= Model.Now;
+                <li class="ev-list-item">
+                    <span class="ev-li-icon" aria-hidden="true"><icon name="mail" /></span>
+                    <div class="ev-li-main">
+                        <span class="ev-li-title">@(i.FullName ?? i.Email)</span>
+                        <span class="ev-li-sub ev-truncate">@i.Email · @(expired ? "Expired" : "Expires") @Clock.Local(i.ExpiresAt).ToString("d MMM yyyy") · @(i.DeliveredByEmail ? "Emailed" : "Shared manually")</span>
+                    </div>
+                    <div class="ev-li-end ev-cluster">
+                        @if (expired) { <span class="ev-stamp is-closed">Expired</span> }
+                        <form method="post" asp-page-handler="ReissueInvitation" asp-route-id="@i.Id"
+                              data-confirm="A new link replaces the old one, which stops working." data-confirm-title="Create a new invitation link?" data-confirm-action="Create new link" data-confirm-icon="refresh-cw">
+                            @if (Emails.CanSend) { <input type="hidden" name="sendEmail" value="true" /> }
+                            <button type="submit" class="ev-btn ev-btn-secondary ev-btn-sm" aria-label="Reissue invitation for @i.Email"><icon name="refresh-cw" class="sm" /> Reissue</button>
+                        </form>
+                        @if (!expired)
+                        {
+                            <form method="post" asp-page-handler="RevokeInvitation" asp-route-id="@i.Id"
+                                  data-confirm="The link stops working immediately." data-confirm-title="Revoke this invitation?" data-confirm-action="Revoke" data-confirm-tone="danger">
+                                <button type="submit" class="ev-btn ev-btn-danger-ghost ev-btn-sm" aria-label="Revoke invitation for @i.Email"><icon name="ban" class="sm" /> Revoke</button>
+                            </form>
+                        }
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+</section>
+</div>

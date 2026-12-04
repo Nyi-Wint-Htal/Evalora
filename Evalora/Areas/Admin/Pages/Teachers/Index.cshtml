@@ -32,7 +32,7 @@
         <div class="ev-empty">
             <mascot pose="empty" size="md" />
             <h2 class="h3">No teachers yet</h2>
-            <p>Create a teacher account with a temporary password. Ask them to change it after their first sign-in.</p>
+            <p>Create a teacher account. They set their own password from a single-use activation link.</p>
             <div class="ev-cluster"><a class="ev-btn ev-btn-primary" asp-page="/Teachers/Create"><icon name="user-plus" class="sm" /> Add the first teacher</a></div>
         </div>
     </section>
@@ -50,25 +50,27 @@ else
             <div class="ev-search">
                 <icon name="search" />
                 <label for="teacher-search" class="sr-only">Search teachers</label>
-                <input id="teacher-search" type="search" class="ev-input" placeholder="Search name or email" data-filter-text data-global-search autocomplete="off" />
+                <input id="teacher-search" type="search" class="ev-input" placeholder="Search name, username or email" data-filter-text data-global-search autocomplete="off" />
             </div>
             <span class="ev-shelf-count" data-filter-count data-filter-noun="shown" aria-live="polite">@Model.Teachers.Count shown</span>
         </div>
         <ul class="ev-people" id="teachers-list" data-filter-empty="#teachers-empty">
             @foreach (var t in Model.Teachers)
             {
-                <li class="ev-person @(t.IsActive ? "" : "is-inactive")" data-search="@($"{t.FullName} {t.Email}".ToLowerInvariant())" data-status="@(t.IsActive ? "active" : "inactive")">
+                <li class="ev-person @(t.IsActive ? "" : "is-inactive")" data-search="@($"{t.FullName} {t.Email} {t.UserName}".ToLowerInvariant())" data-status="@(t.IsActive ? "active" : "inactive")">
                     <div class="ev-person-top">
                         <span class="ev-person-avatar" aria-hidden="true">@UiFormat.Initials(t.FullName)</span>
                         <div style="min-width:0">
-                            <h3>@t.FullName</h3>
-                            <div class="ev-person-email">@t.Email</div>
+                            <h3><a class="ev-person-link" asp-page="/Teachers/Edit" asp-route-id="@t.Id">@t.FullName</a></h3>
+                            <div class="ev-person-email">@@@t.UserName · @t.Email</div>
                         </div>
                     </div>
                     <div class="ev-person-foot">
-                        @if (t.IsActive) { <span class="ev-stamp is-open">Active</span> }
-                        else { <span class="ev-stamp is-draft">Deactivated</span> }
+                        @if (!t.IsActive) { <span class="ev-stamp is-draft">Deactivated</span> }
+                        else if (t.AwaitingActivation) { <span class="ev-stamp is-pending">Awaiting activation</span> }
+                        else { <span class="ev-stamp is-open">Active</span> }
                         <div class="ev-row-actions">
+                            <a class="ev-btn ev-btn-secondary ev-btn-sm" asp-page="/Teachers/Edit" asp-route-id="@t.Id" aria-label="Edit @t.FullName"><icon name="pencil" class="sm" /> Edit</a>
                             @if (t.IsActive)
                             {
                                 <form method="post" asp-page-handler="Deactivate" asp-route-id="@t.Id"

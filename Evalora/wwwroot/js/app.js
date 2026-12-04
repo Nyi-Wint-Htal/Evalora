@@ -476,6 +476,9 @@
             form.hidden = true;
             const missing = form.parentElement.querySelector("[data-fragment-missing]");
             if (missing) missing.hidden = false;
+        } else if (form.hasAttribute("data-fragment-autosubmit")) {
+            // Only looks the link up; nothing is changed until the person submits the next form.
+            form.submit();
         }
     });
 
@@ -556,4 +559,19 @@
     // Bring a settings status message into view and focus after a save.
     const status = $("[data-autofocus-status]");
     if (status) status.focus({ preventScroll: false });
+
+    // Forms with alternative sections: <input data-mode-radio value="x"> shows
+    // <fieldset data-mode-show="x"> and disables the others so they aren't posted.
+    $$("[data-mode-form]").forEach(form => {
+        const sync = () => {
+            const mode = $("[data-mode-radio]:checked", form)?.value;
+            $$("[data-mode-show]", form).forEach(section => {
+                const on = section.dataset.modeShow === mode;
+                section.hidden = !on;
+                section.disabled = !on;
+            });
+        };
+        form.addEventListener("change", e => { if (e.target.matches("[data-mode-radio]")) sync(); });
+        sync();
+    });
 })();

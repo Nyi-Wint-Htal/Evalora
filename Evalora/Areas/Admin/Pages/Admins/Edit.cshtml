@@ -1,0 +1,34 @@
+@page "{id}"
+@model Evalora.Areas.Admin.Pages.Admins.EditModel
+@{
+    ViewData["Title"] = $"{Model.Target.FullName} · Administrators";
+    ViewData["Crumbs"] = new List<Crumb> { new("Administrators", Url.Page("/Admins/Index")), new(Model.Target.FullName) };
+}
+
+<div class="ev-studio is-cobalt ev-stack-lg">
+<header class="ev-studio-head">
+    <div>
+        <p class="ev-studio-kicker"><span class="ev-studio-tile" aria-hidden="true"><icon name="user-cog" /></span><span class="ev-kicker">Administration · Super Admin</span></p>
+        <h1>@Model.Target.FullName</h1>
+        <p class="ev-page-sub">@@@Model.Target.UserName · Administrator account. Changes are recorded in the activity log.</p>
+    </div>
+</header>
+<partial name="_StaffEditor" model="Model" />
+
+<section class="ev-card ev-card-danger-zone" aria-labelledby="rv-title">
+    <div class="ev-card-body ev-between">
+        <div class="ev-stack-xs">
+            <h2 id="rv-title" class="h3"><icon name="shield-off" /> Remove administrator access</h2>
+            <p class="ev-hint">@(Model.IsAlsoTeacher ? "They'll keep their teacher access." : "The account will also be deactivated. Their past actions stay in the activity log.") They're signed out everywhere.</p>
+        </div>
+        <form method="post" asp-page-handler="RevokeAdmin" asp-route-id="@Model.Target.Id"
+              data-confirm="@Model.Target.FullName will lose administrator access immediately." data-confirm-title="Remove administrator access?" data-confirm-action="Remove access" data-confirm-tone="danger">
+            <button type="submit" class="ev-btn ev-btn-danger"><icon name="shield-off" class="sm" /> Remove access</button>
+        </form>
+    </div>
+</section>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1099,3 +1099,23 @@ a.ev-ticket-stub:focus-visible { outline: 3px solid var(--c-focus); outline-offs
 }
 .ev-settings-main .ev-card-foot > .ev-hint { flex: 1 1 260px; }
 .ev-settings-main .ev-card-foot > .ev-btn, .ev-settings-main .ev-card-foot > form { margin-left: auto; }
+
+/* Staff management (V4) */
+.ev-stamp.is-pending { color: var(--c-warning-text, var(--c-warning)); }
+.ev-person-link { color: inherit; text-decoration: none; }
+.ev-person-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ev-settings-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); gap: var(--sp-6); align-items: start; }
+@media (max-width: 1023.98px) { .ev-settings-cols { grid-template-columns: minmax(0, 1fr); } }
+.ev-settings-cols .ev-card-head h2, .ev-admin-table-card .ev-card-head h2 { display: flex; align-items: center; gap: 10px; }
+.ev-card-issued:focus { outline: none; }
+.ev-card-issued:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 3px; }
+.ev-mono-input { font-family: var(--font-num); font-size: var(--fs-sm); }
+.ev-choice-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } @media (max-width: 767.98px) { .ev-choice-grid-2 { grid-template-columns: minmax(0, 1fr); } }
+.ev-card-danger-zone { border-color: var(--c-error); }
+.ev-seg-links { flex-wrap: wrap; }
+.ev-seg-links a { display: inline-flex; align-items: center; padding: 8px 14px; border-radius: 999px; color: var(--c-text-2); text-decoration: none; font-weight: 600; font-size: var(--fs-sm); }
+.ev-seg-links a:hover { background: var(--c-hover); }
+.ev-seg-links a[aria-current="page"] { background: var(--c-text); color: var(--c-bg); }
+.ev-nowrap { white-space: nowrap; }
+.ev-input-suffix > span { position: absolute; right: 14px; top: 50%; translate: 0 -50%; color: var(--c-text-muted); font-weight: 600; pointer-events: none; }
+.ev-input-suffix .ev-input { padding-right: 64px; }

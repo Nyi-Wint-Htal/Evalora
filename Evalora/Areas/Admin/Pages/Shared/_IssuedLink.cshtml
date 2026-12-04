@@ -1,0 +1,35 @@
+@model Evalora.Services.Accounts.IssuedLink
+@inject Evalora.Services.Teaching.SchoolClock Clock
+@{
+    var title = Model.Purpose switch { "reset" => "Password reset link", "invitation" => "Invitation link", _ => "Activation link" };
+    var what = Model.Purpose == "reset" ? "choose a new password" : "set their password and sign in";
+}
+<section class="ev-card ev-card-issued" aria-labelledby="issued-title" tabindex="-1" data-autofocus-status>
+    <div class="ev-card-body ev-stack">
+        <div class="ev-alert @(Model.Emailed ? "ev-alert-success" : "ev-alert-info")" role="status">
+            <icon name="@(Model.Emailed ? "mail" : "link")" />
+            <div class="ev-alert-body">
+                <span class="ev-alert-title" id="issued-title">@title @(Model.Emailed ? "emailed" : "ready to share")</span>
+                <span>
+                    @if (Model.Emailed)
+                    {
+                        @:We emailed it to <b>@Model.RecipientEmail</b>.
+                    }
+                    else
+                    {
+                        @:Send it to <b>@Model.RecipientName</b> privately, for example by school chat or in person.
+                    }
+                    They can use it once to @what. It expires on @Clock.Local(Model.ExpiresAt).ToString("d MMM yyyy, HH:mm") (@Clock.OffsetLabel).
+                </span>
+            </div>
+        </div>
+        <div class="ev-field">
+            <label class="ev-label" for="issued-link">Link</label>
+            <div class="ev-linkfield">
+                <input id="issued-link" class="ev-input ev-mono-input" value="@Model.Url" readonly autocomplete="off" spellcheck="false" />
+                <button type="button" class="ev-btn ev-btn-primary" data-copy="#issued-link" data-copy-message="Link copied"><icon name="copy" class="sm" /> Copy</button>
+            </div>
+            <span class="ev-hint">This is the only time the link is shown. Evalora stores only a fingerprint of it, so it can't be displayed again. If it's lost, create a new one; that cancels this one.</span>
+        </div>
+    </div>
+</section>

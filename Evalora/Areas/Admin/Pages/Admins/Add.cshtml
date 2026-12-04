@@ -1,0 +1,83 @@
+@page
+@model Evalora.Areas.Admin.Pages.Admins.AddModel
+@{
+    ViewData["Title"] = "Add administrator";
+    ViewData["Crumbs"] = new List<Crumb> { new("Administrators", Url.Page("/Admins/Index")), new("Add administrator") };
+    var create = Model.Mode == "create";
+}
+
+<div class="ev-studio is-cobalt ev-stack-lg">
+<header class="ev-studio-head">
+    <div>
+        <p class="ev-studio-kicker"><span class="ev-studio-tile" aria-hidden="true"><icon name="user-plus" /></span><span class="ev-kicker">Administration · Super Admin</span></p>
+        <h1>Add an <em>administrator</em></h1>
+        <p class="ev-page-sub">Administrators get full access to assessments, the question bank, teachers and attendance. They can't manage administrators or change system settings.</p>
+    </div>
+</header>
+
+@if (Model.Issued is not null)
+{
+    <partial name="_IssuedLink" model="Model.Issued" />
+    <div class="ev-cluster">
+        <a class="ev-btn ev-btn-secondary" asp-page="/Admins/Index"><icon name="users" class="sm" /> Back to administrators</a>
+        <a class="ev-btn ev-btn-ghost" asp-page="/Admins/Add"><icon name="user-plus" class="sm" /> Add another</a>
+    </div>
+}
+else
+{
+<form method="post" class="ev-card ev-form-card" novalidate autocomplete="off" data-mode-form>
+    <div class="ev-card-body ev-stack-lg">
+        <div asp-validation-summary="ModelOnly" class="ev-validation-summary" role="alert"></div>
+        <fieldset class="ev-fieldset-plain">
+            <legend class="ev-label">How should they get access?</legend>
+            <div class="ev-choice-grid ev-choice-grid-2">
+                <label class="ev-choice">
+                    <input type="radio" name="Mode" value="invite" checked="@(!create)" data-mode-radio />
+                    <span class="ev-choice-text"><b><icon name="mail-plus" class="sm" /> Send an invitation</b><small>They choose their own username and password from a single-use link.</small></span>
+                </label>
+                <label class="ev-choice">
+                    <input type="radio" name="Mode" value="create" checked="@create" data-mode-radio />
+                    <span class="ev-choice-text"><b><icon name="user-round-plus" class="sm" /> Create the account now</b><small>You set the username; they set a password from an activation link.</small></span>
+                </label>
+            </div>
+        </fieldset>
+
+        <fieldset class="ev-fieldset-plain" data-mode-show="invite" hidden="@create" disabled="@create">
+            <legend class="sr-only">Invitation details</legend>
+            <div class="ev-form-grid">
+                <div class="ev-field">
+                    <label for="inv-name" class="ev-label">Display name</label>
+                    <input id="inv-name" name="Input.DisplayName" value="@Model.Input.DisplayName" class="ev-input" maxlength="100" autocomplete="off" data-mode-field="invite" />
+                    <span asp-validation-for="Input.DisplayName" class="field-validation-error"></span>
+                </div>
+                <div class="ev-field">
+                    <label for="inv-email" class="ev-label">Email</label>
+                    <input id="inv-email" name="Email" value="@Model.Email" class="ev-input" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" data-mode-field="invite" />
+                    <span asp-validation-for="Email" class="field-validation-error"></span>
+                </div>
+                @if (Model.CanSend)
+                {
+                    <label class="ev-check span-2">
+                        <input type="checkbox" name="SendEmail" value="true" checked="@Model.SendEmail" data-mode-field="invite" />
+                        <span class="ev-check-text">Email the invitation to this address</span>
+                    </label>
+                }
+                else
+                {
+                    <div class="ev-alert ev-alert-neutral span-2" role="note"><icon name="info" /><div class="ev-alert-body">Email delivery isn't set up, so you'll get a single-use invitation link to share privately.</div></div>
+                }
+            </div>
+        </fieldset>
+
+        <fieldset class="ev-fieldset-plain" data-mode-show="create" hidden="@(!create)" disabled="@(!create)">
+            <legend class="sr-only">Account details</legend>
+            <partial name="_StaffCreateFields" model="Model" />
+        </fieldset>
+    </div>
+    <div class="ev-card-foot">
+        <a class="ev-btn ev-btn-ghost" asp-page="/Admins/Index">Cancel</a>
+        <button type="submit" class="ev-btn ev-btn-primary"><icon name="user-plus" class="sm" /> Continue</button>
+    </div>
+</form>
+}
+</div>

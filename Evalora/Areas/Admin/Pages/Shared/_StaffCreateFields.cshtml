@@ -1,0 +1,47 @@
+@model Evalora.Areas.Admin.Pages.Shared.CreateStaffPageModel
+@* Fields for creating a staff account now (activation link sets the password). *@
+<div class="ev-form-grid">
+    <div class="ev-field">
+        <label asp-for="Input.DisplayName" class="ev-label">Display name</label>
+        <input asp-for="Input.DisplayName" class="ev-input" maxlength="100" autocomplete="off" data-username-seed />
+        <span asp-validation-for="Input.DisplayName" class="field-validation-error"></span>
+    </div>
+    <div class="ev-field">
+        <label asp-for="Input.Username" class="ev-label">Username</label>
+        <div class="ev-input-group ev-input-prefix">
+            <span aria-hidden="true">@@</span>
+            <input asp-for="Input.Username" class="ev-input" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false"
+                   aria-describedby="new-un-hint new-un-status" data-username-check="@Url.Page(null, "CheckUsername")" />
+        </div>
+        <span class="ev-hint" id="new-un-hint">@Evalora.Services.Accounts.UsernameRules.Hint</span>
+        <span class="ev-live-check" id="new-un-status" role="status" aria-live="polite"></span>
+        <span asp-validation-for="Input.Username" class="field-validation-error"></span>
+    </div>
+    <div class="ev-field">
+        <label asp-for="Email" class="ev-label">Email</label>
+        <input asp-for="Email" class="ev-input" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" />
+        <span asp-validation-for="Email" class="field-validation-error"></span>
+    </div>
+    <div class="ev-field">
+        <label asp-for="Input.Phone" class="ev-label">Phone <span class="ev-optional">(optional)</span></label>
+        <input asp-for="Input.Phone" class="ev-input" type="tel" maxlength="24" autocomplete="off" inputmode="tel" />
+        <span asp-validation-for="Input.Phone" class="field-validation-error"></span>
+    </div>
+    <div class="ev-field span-2">
+        @if (Model.CanSend)
+        {
+            <label class="ev-check">
+                <input type="checkbox" name="SendEmail" value="true" checked="@Model.SendEmail" />
+                <span class="ev-check-text">Email the activation link to this address</span>
+            </label>
+            <input type="hidden" name="SendEmail" value="false" />
+        }
+        else
+        {
+            <div class="ev-alert ev-alert-neutral" role="note">
+                <icon name="info" />
+                <div class="ev-alert-body">Email delivery isn't set up, so you'll get a single-use activation link to share privately. The email address stays marked as not verified until it can be confirmed by email.</div>
+            </div>
+        }
+    </div>
+</div>

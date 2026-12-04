@@ -1,0 +1,21 @@
+@page "{id}"
+@model Evalora.Areas.Admin.Pages.Teachers.EditModel
+@{
+    ViewData["Title"] = $"{Model.Target.FullName} · Teachers";
+    ViewData["Crumbs"] = new List<Crumb> { new("Teachers", Url.Page("/Teachers/Index")), new(Model.Target.FullName) };
+}
+
+<div class="ev-studio is-pink ev-stack-lg">
+<header class="ev-studio-head">
+    <div>
+        <p class="ev-studio-kicker"><span class="ev-studio-tile" aria-hidden="true"><icon name="user-pen" /></span><span class="ev-kicker">People · Teachers</span></p>
+        <h1>@Model.Target.FullName</h1>
+        <p class="ev-page-sub">@@@Model.Target.UserName · Edit the teacher's sign-in details and access. Their assessments, student links and results aren't affected.</p>
+    </div>
+</header>
+<partial name="_StaffEditor" model="Model" />
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,104 @@
+using System.ComponentModel.DataAnnotations;
+using Evalora.Data;
+using Evalora.Models;
+using Evalora.Services.Accounts;
+using Evalora.Services.Teaching;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
+
+namespace Evalora.Areas.Admin.Pages.Settings;
+
+[Authorize(Roles = Roles.SuperAdmin)]
+public class IndexModel : PageModel
+{
+    private readonly EvaloraDbContext _db;
+    private readonly UserManager<ApplicationUser> _users;
+    private readonly ActivityLog _log;
+    private readonly IAppEmailSender _email;
+    private readonly TimeProvider _time;
+
+    public IndexModel(EvaloraDbContext db, UserManager<ApplicationUser> users, ActivityLog log, IAppEmailSender email, TimeProvider time)
+    {
+        _db = db;
+        _users = users;
+        _log = log;
+        _email = email;
+        _time = time;
+    }
+
+    public bool EmailConfigured => _email.IsConfigured;
+    public List<(string Id, string Label)> Zones { get; private set; } = new();
+    public DateTime? UpdatedAt { get; private set; }
+    public string? UpdatedBy { get; private set; }
+
+    [BindProperty]
+    [Required(ErrorMessage = "Choose the school's time zone.")]
+    [Display(Name = "School time zone")]
+    public string TimeZone { get; set; } = Models.SystemSettings.DefaultTimeZone;
+
+    [BindProperty]
+    [Range(1, 30, ErrorMessage = "Choose between 1 and 30 days.")]
+    [Display(Name = "Invitation and activation links expire after")]
+    public int InvitationDays { get; set; } = 7;
+
+    public async Task OnGetAsync()
+    {
+        var s = await LoadSettingsAsync();
+        TimeZone = s.SchoolTimeZone;
+        InvitationDays = s.InvitationValidityDays;
+        await LoadAsync(s);
+    }
+
+    public async Task<IActionResult> OnPostAsync()
+    {
+        var s = await LoadSettingsAsync();
+        if (!SchoolClock.IsValidZone(TimeZone)) ModelState.AddModelError(nameof(TimeZone), "Choose a time zone from the list.");
+        if (!ModelState.IsValid)
+        {
+            await LoadAsync(s);
+            return Page();
+        }
+
+        var changes = new List<string>();
+        if (s.SchoolTimeZone != TimeZone) changes.Add($"school time zone from {s.SchoolTimeZone} to {TimeZone}");
+        if (s.InvitationValidityDays != InvitationDays) changes.Add($"link validity from {s.InvitationValidityDays} to {InvitationDays} days");
+        if (changes.Count == 0)
+        {
+            TempData["SuccessMessage"] = "No changes to save.";
+            return RedirectToPage();
+        }
+
+        s.SchoolTimeZone = TimeZone;
+        s.InvitationValidityDays = InvitationDays;
+        s.UpdatedAt = _time.GetUtcNow().UtcDateTime;
+        s.UpdatedById = _users.GetUserId(User);
+        _log.Add(s.UpdatedById!, "settings.update", "System", "1", "Changed " + string.Join(" and ", changes) + ".");
+        await _db.SaveChangesAsync();
+        TempData["SuccessMessage"] = "System settings saved.";
+        return RedirectToPage();
+    }
+
+    private async Task<Models.SystemSettings> LoadSettingsAsync() =>
+        await _db.SystemSettings.FirstOrDefaultAsync(x => x.Id == Models.SystemSettings.SingletonId)
+        ?? throw new InvalidOperationException("The system settings row is missing.");
+
+    private async Task LoadAsync(Models.SystemSettings s)
+    {
+        var now = _time.GetUtcNow().UtcDateTime;
+        Zones = TimeZoneInfo.GetSystemTimeZones()
+            .Where(z => z.Id.Contains('/') || z.Id == "UTC")
+            .OrderBy(z => z.GetUtcOffset(now)).ThenBy(z => z.Id)
+            .Select(z =>
+            {
+                var o = z.GetUtcOffset(now);
+                return (z.Id, $"(UTC{(o < TimeSpan.Zero ? "-" : "+")}{o:hh\\:mm}) {z.Id.Replace('_', ' ')}");
+            })
+            .ToList();
+        if (!Zones.Any(z => z.Id == TimeZone)) Zones.Insert(0, (TimeZone, TimeZone));
+        UpdatedAt = s.UpdatedAt;
+        if (s.UpdatedById != null) UpdatedBy = (await _users.FindByIdAsync(s.UpdatedById))?.FullName;
+    }
+}
