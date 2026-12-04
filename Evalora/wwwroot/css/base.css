@@ -2,12 +2,12 @@
    Evalora base: self-hosted fonts, element defaults, utilities.
    ===================================================================== */
 
-@font-face { font-family: "Inter"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fonts/inter-400.woff2") format("woff2"); }
-@font-face { font-family: "Inter"; font-style: normal; font-weight: 500; font-display: swap; src: url("../fonts/inter-500.woff2") format("woff2"); }
-@font-face { font-family: "Inter"; font-style: normal; font-weight: 600; font-display: swap; src: url("../fonts/inter-600.woff2") format("woff2"); }
-@font-face { font-family: "Inter"; font-style: normal; font-weight: 700; font-display: swap; src: url("../fonts/inter-600.woff2") format("woff2"); }
-@font-face { font-family: "Plus Jakarta Sans"; font-style: normal; font-weight: 700; font-display: swap; src: url("../fonts/plus-jakarta-sans-700.woff2") format("woff2"); }
-@font-face { font-family: "Plus Jakarta Sans"; font-style: normal; font-weight: 800; font-display: swap; src: url("../fonts/plus-jakarta-sans-800.woff2") format("woff2"); }
+@font-face { font-family: "Figtree"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fonts/figtree-400.woff2") format("woff2"); }
+@font-face { font-family: "Figtree"; font-style: normal; font-weight: 500; font-display: swap; src: url("../fonts/figtree-500.woff2") format("woff2"); }
+@font-face { font-family: "Figtree"; font-style: normal; font-weight: 600; font-display: swap; src: url("../fonts/figtree-600.woff2") format("woff2"); }
+@font-face { font-family: "Figtree"; font-style: normal; font-weight: 700 900; font-display: swap; src: url("../fonts/figtree-700.woff2") format("woff2"); }
+@font-face { font-family: "Bricolage Grotesque"; font-style: normal; font-weight: 600 700; font-display: swap; src: url("../fonts/bricolage-grotesque-700.woff2") format("woff2"); }
+@font-face { font-family: "Bricolage Grotesque"; font-style: normal; font-weight: 800 900; font-display: swap; src: url("../fonts/bricolage-grotesque-800.woff2") format("woff2"); }
 
 *,
 *::before,
@@ -41,11 +41,12 @@ h1, h2, h3, h4, h5, h6,
     color: var(--c-text);
     margin: 0;
     line-height: var(--lh-tight);
-    letter-spacing: -.015em;
+    letter-spacing: -.02em;
 }
 
-h1, .h1 { font-size: var(--fs-2xl); font-weight: 800; }
+h1, .h1 { font-size: var(--fs-2xl); font-weight: 800; letter-spacing: -.03em; }
 h2, .h2 { font-size: var(--fs-lg); font-weight: 700; }
+h1, h2, .h1, .h2, .h3 { text-wrap: balance; }
 h3, .h3 { font-size: var(--fs-md); font-weight: 700; }
 h4, .h4, h5, .h5, h6, .h6 { font-size: var(--fs-md); font-weight: 700; }
 
@@ -75,6 +76,32 @@ hr {
 code, kbd, .font-monospace { font-family: var(--font-mono); }
 
 ::selection { background: color-mix(in srgb, var(--c-accent) 28%, transparent); }
+
+/* Gradient text for short display phrases (never body copy). The solid
+   colour underneath keeps it readable if background-clip is unsupported. */
+.ev-grad-text {
+    color: var(--c-primary-text);
+    background: var(--grad-sunrise);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+[data-theme="dark"] .ev-grad-text { background: linear-gradient(120deg, #B2ABFF, #FF9DB5); -webkit-background-clip: text; background-clip: text; }
+
+/* Lora the mascot (img from /brand/mascot). Decorative unless given alt. */
+.ev-mascot { display: block; width: var(--mascot-size, 160px); height: auto; aspect-ratio: 1; flex: none; user-select: none; -webkit-user-drag: none; }
+.ev-mascot-sm { --mascot-size: 96px; }
+.ev-mascot-md { --mascot-size: 140px; }
+.ev-mascot-lg { --mascot-size: 200px; }
+.ev-mascot-xl { --mascot-size: 260px; }
+
+/* Page entrance: content rises in gently. */
+@keyframes ev-rise-in { from { opacity: 0; transform: translateY(10px); } }
+.ev-enter > * { animation: ev-rise-in var(--dur-3) var(--ease-out) both; }
+.ev-enter > *:nth-child(2) { animation-delay: 40ms; }
+.ev-enter > *:nth-child(3) { animation-delay: 80ms; }
+.ev-enter > *:nth-child(4) { animation-delay: 120ms; }
+.ev-enter > *:nth-child(n+5) { animation-delay: 160ms; }
 
 /* The hidden attribute always wins over component display rules. */
 [hidden] { display: none !important; }

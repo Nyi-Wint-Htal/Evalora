@@ -1,0 +1,24 @@
+@* Phone/tablet navigation for staff. The same destinations as the sidebar;
+   "Menu" opens the full sidebar drawer for everything else. *@
+@{
+    var path = Context.Request.Path.Value ?? "/";
+    bool Active(string prefix, bool exact = false) =>
+        exact ? string.Equals(path.TrimEnd('/'), prefix, StringComparison.OrdinalIgnoreCase)
+              : path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
+    string? Current(bool on) => on ? "page" : null;
+}
+<nav class="ev-bottom-nav" aria-label="Quick navigation">
+    @if (User.IsInRole("Admin"))
+    {
+        <a asp-area="Admin" asp-page="/Index" aria-current="@Current(Active("/Admin", true))"><icon name="layout-dashboard" /><span>Overview</span></a>
+        <a asp-area="Admin" asp-page="/Tests/Index" aria-current="@Current(Active("/Admin/Tests"))"><icon name="clipboard-list" /><span>Assessments</span></a>
+        <a asp-area="Admin" asp-page="/Questions/Index" aria-current="@Current(Active("/Admin/Questions"))"><icon name="library-big" /><span>Questions</span></a>
+        <a asp-area="Admin" asp-page="/Teachers/Index" aria-current="@Current(Active("/Admin/Teachers"))"><icon name="users" /><span>Teachers</span></a>
+    }
+    else if (User.IsInRole("Teacher"))
+    {
+        <a asp-area="Teacher" asp-page="/Index" aria-current="@Current(Active("/Teacher", true))"><icon name="house" /><span>Workspace</span></a>
+        <a asp-area="Identity" asp-page="/Account/Manage/Index" aria-current="@Current(Active("/Identity/Account/Manage"))"><icon name="user-round" /><span>Account</span></a>
+    }
+    <button type="button" data-drawer-open aria-controls="ev-sidebar" aria-expanded="false"><icon name="menu" /><span>Menu</span></button>
+</nav>
