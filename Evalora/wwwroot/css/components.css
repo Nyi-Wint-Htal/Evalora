@@ -566,6 +566,9 @@ input.ev-checkbox {
 }
 
 .ev-table-wrap:focus-visible { outline-offset: -3px; }
+/* A table at the bottom of a card follows the card's rounded corners, so a
+   highlighted or hovered last row doesn't spill past them. */
+.ev-card > .ev-table-wrap:last-child { border-radius: 0 0 calc(var(--r-lg) - var(--bw)) calc(var(--r-lg) - var(--bw)); }
 
 table.ev-table {
     width: 100%;

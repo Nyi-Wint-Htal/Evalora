@@ -123,6 +123,8 @@
     [data-sidebar="collapsed"] .ev-sb-rule { display: block; }
     [data-sidebar="collapsed"] .ev-sb-link,
     [data-sidebar="collapsed"] .ev-sb-brand { justify-content: center; padding: 0; }
+    /* The logo spans the same width as the nav tabs, so it centres over their icons. */
+    [data-sidebar="collapsed"] .ev-sb-brand { flex: 1 1 auto; margin-right: 0; }
 }
 
 /* Main column */
@@ -153,8 +155,8 @@
 .ev-profile-btn {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 3px 10px 3px 3px;
+    gap: 12px;
+    padding: 5px 14px 5px 5px;
     margin-left: 6px;
     border-radius: var(--r-full);
     border: var(--bw) solid var(--c-line);
@@ -167,7 +169,8 @@
 }
 
 .ev-profile-btn:hover { box-shadow: 3px 3px 0 var(--c-pop); transform: translate(-1px, -1px); }
-.ev-profile-btn .who { display: grid; line-height: 1.15; }
+.ev-profile-btn .who { display: grid; gap: 2px; line-height: 1.2; padding-right: 2px; }
+.ev-profile-btn > .ev-avatar { width: 34px; height: 34px; border-radius: var(--r-full); }
 .ev-profile-btn .who b { font-size: var(--fs-sm); font-weight: 600; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ev-profile-btn .who span { font-size: 12px; color: var(--c-text-muted); }
 .ev-profile-btn .ev-icon { color: var(--c-text-muted); width: 16px; height: 16px; }
@@ -318,7 +321,7 @@
 
 @media (max-width: 767.98px) {
     .ev-topbar .ev-crumbs { display: none; }
-    .ev-profile-btn { padding: 3px; }
+    .ev-profile-btn { padding: 4px; }
     .ev-profile-btn .who, .ev-profile-btn > .ev-icon { display: none; }
     .ev-content { padding: var(--sp-5) var(--sp-4); }
     h1, .h1 { font-size: var(--fs-xl); }
