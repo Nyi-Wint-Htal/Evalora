@@ -608,4 +608,54 @@
             timer = setTimeout(() => form.requestSubmit(), 700);
         });
     });
+    // Teacher class list: Manage panels, search, and #class-N links.
+    $$("[data-class-list]").forEach(list => {
+        const setOpen = (row, open) => {
+            const btn = $("[data-class-toggle]", row);
+            const panel = btn && document.getElementById(btn.getAttribute("aria-controls"));
+            if (!panel) return;
+            btn.setAttribute("aria-expanded", String(open));
+            panel.hidden = !open;
+        };
+        $$("[data-class-toggle]", list).forEach(btn => btn.addEventListener("click", () => {
+            setOpen(btn.closest("[data-class-row]"), btn.getAttribute("aria-expanded") !== "true");
+        }));
+
+        const reveal = () => {
+            const m = /^#class-(\d+)$/.exec(location.hash);
+            const row = m && document.getElementById("class-" + m[1]);
+            if (!row || !list.contains(row)) return;
+            const fold = row.closest("[data-class-inactive]");
+            if (fold) fold.open = true;
+            setOpen(row, true);
+            row.scrollIntoView({ block: "start" });
+        };
+        reveal();
+        window.addEventListener("hashchange", reveal);
+
+        const search = $("[data-class-search]", list);
+        if (!search) return;
+        const rows = $$("[data-class-row]", list);
+        const empty = $("[data-class-search-empty]", list);
+        const status = $("[data-class-search-status]", list);
+        const fold = $("[data-class-inactive]", list);
+        const squash = t => t.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+        search.addEventListener("input", () => {
+            const q = squash(search.value);
+            let shown = 0;
+            rows.forEach(r => {
+                const hit = !q || squash(r.dataset.classText || "").includes(q);
+                r.hidden = !hit;
+                if (hit) shown++;
+            });
+            $$(".ev-class-rows", list).forEach(ul => { ul.hidden = !$$("[data-class-row]", ul).some(r => !r.hidden); });
+            if (fold) {
+                const any = $$("[data-class-row]", fold).some(r => !r.hidden);
+                fold.hidden = !any;
+                if (q && any) fold.open = true;
+            }
+            empty.hidden = shown > 0;
+            status.textContent = q ? `${shown} ${shown === 1 ? "class" : "classes"} found` : "";
+        });
+    });
 })();

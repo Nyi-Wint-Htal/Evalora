@@ -25,18 +25,15 @@ public class ResultsModel : PageModel
     [BindProperty(SupportsGet = true, Name = "class")]
     public string? ClassFilter { get; set; }
 
-    // Submitted attempts in the current class filter: private staff review.
-    public List<StudentResult> AllStudentResults { get; private set; } = new();
+    /// <summary>Teacher filter: empty = all teachers, or a teacher's user id.</summary>
+    [BindProperty(SupportsGet = true, Name = "teacher")]
+    public string? TeacherFilter { get; set; }
 
-    // Only students who consented: shareable results.
-    public List<StudentResult> StudentResults { get; private set; } = new();
+    // Submitted attempts in the current filters.
+    public List<StudentResult> AllStudentResults { get; private set; } = new();
 
     public int TotalSubmissions { get; private set; }
     public int AllSubmissionsCount { get; private set; }
-    public int ConsentedSubmissions { get; private set; }
-
-    /// <summary>Average of consented students only.</summary>
-    public decimal? AveragePercentage { get; private set; }
 
     // Statistics over every submission in the filter, null when there are none.
     public decimal? OverallAverage { get; private set; }
@@ -44,9 +41,12 @@ public class ResultsModel : PageModel
     public decimal? Lowest { get; private set; }
     public decimal? Median { get; private set; }
 
+    /// <summary>Per-class statistics within the teacher filter, including classes without submissions.</summary>
     public List<ClassResults.ClassGroup> ClassGroups { get; private set; } = new();
     public List<(string Key, string Label)> ClassOptions { get; private set; } = new();
+    public List<(string Id, string Name)> TeacherOptions { get; private set; } = new();
     public string? SelectedClassLabel { get; private set; }
+    public string? SelectedTeacherName { get; private set; }
 
     private List<ClassResults.Row> _rows = new();
 
@@ -67,21 +67,53 @@ public class ResultsModel : PageModel
                 Score = a.Score ?? 0m,
                 MaxScore = a.MaxScore ?? 0m,
                 SubmittedAt = a.SubmittedAt!.Value,
-                a.ScoreSharingConsent,
                 a.StudentClassId,
+                TeacherId = a.StudentClass != null ? a.StudentClass.TeacherId
+                    : a.TeacherAssessment != null ? a.TeacherAssessment.TeacherId : null,
                 ClassName = a.StudentClass != null ? a.StudentClass.Name : null,
-                ClassTeacher = a.StudentClass != null ? a.StudentClass.Teacher.FullName : null
+                ClassTeacher = a.StudentClass != null ? a.StudentClass.Teacher!.FullName : null
             })
             .ToListAsync();
 
-        // Classes of different teachers can share a name, so admins see the teacher too.
-        static string? Label(string? cls, string? teacher) => cls is null ? null : $"{cls} · {teacher}";
+        // Teachers who issued a link for this assessment or have submissions in it.
+        var linkTeachers = await _context.TeacherAssessments.AsNoTracking()
+            .Where(l => l.TestId == id).Select(l => l.TeacherId).ToListAsync();
+        var teacherIds = linkTeachers.Concat(attempts.Select(a => a.TeacherId).OfType<string>()).ToHashSet();
+        TeacherOptions = (await _context.Users.AsNoTracking()
+                .Where(u => teacherIds.Contains(u.Id))
+                .Select(u => new { u.Id, u.FullName })
+                .ToListAsync())
+            .OrderBy(u => u.FullName, StringComparer.CurrentCultureIgnoreCase)
+            .Select(u => (u.Id, u.FullName))
+            .ToList();
+        if (!string.IsNullOrEmpty(TeacherFilter) && TeacherOptions.All(t => t.Id != TeacherFilter))
+            TeacherFilter = null;
+        SelectedTeacherName = TeacherOptions.FirstOrDefault(t => t.Id == TeacherFilter).Name;
 
-        _rows = attempts.Select(a => new ClassResults.Row(a.AttemptId, a.StudentName, a.StudentEmail, a.StudentClassId,
-            Label(a.ClassName, a.ClassTeacher), null, a.Score, a.MaxScore, a.SubmittedAt, a.ScoreSharingConsent)).ToList();
+        // Classes of the teachers in the filter, so a class shows up before its first submission.
+        var scopeTeachers = TeacherFilter is null ? teacherIds : new HashSet<string> { TeacherFilter };
+        var classes = await _context.StudentClasses.AsNoTracking()
+            .Where(c => scopeTeachers.Contains(c.TeacherId))
+            .Select(c => new { c.Id, c.Name, Teacher = c.Teacher!.FullName })
+            .ToListAsync();
+
+        // Classes of different teachers can share a name, so admins see the teacher too.
+        static string Label(string cls, string? teacher) => $"{cls} · {teacher}";
+
+        var inScope = attempts.Where(a => TeacherFilter is null || a.TeacherId == TeacherFilter).ToList();
+        _rows = inScope.Select(a => new ClassResults.Row(a.AttemptId, a.StudentName, a.StudentEmail, a.StudentClassId,
+            a.ClassName is null ? null : Label(a.ClassName, a.ClassTeacher), null, a.Score, a.MaxScore, a.SubmittedAt)).ToList();
         AllSubmissionsCount = _rows.Count;
-        ClassGroups = ClassResults.Group(_rows);
-        ClassOptions = ClassGroups.Select(g => (g.Key, g.Label)).ToList();
+
+        var withResults = ClassResults.Group(_rows);
+        var empty = classes.Where(c => withResults.All(g => g.Key != c.Id.ToString()))
+            .Select(c => new ClassResults.ClassGroup(c.Id.ToString(), Label(c.Name, c.Teacher), false, ClassResults.Stats.Of([])));
+        ClassGroups = withResults.Concat(empty)
+            .OrderBy(g => g.IsUnassigned).ThenBy(g => g.Stats.Count == 0).ThenBy(g => g.Label, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+        ClassOptions = ClassGroups
+            .OrderBy(g => g.IsUnassigned).ThenBy(g => g.Label, StringComparer.CurrentCultureIgnoreCase)
+            .Select(g => (g.Key, g.Label)).ToList();
 
         if (!string.IsNullOrEmpty(ClassFilter) && ClassOptions.All(o => o.Key != ClassFilter))
             ClassFilter = null;
@@ -97,15 +129,10 @@ public class ResultsModel : PageModel
                 MaxScore = r.MaxScore,
                 Percentage = r.Percentage,
                 SubmittedAt = r.SubmittedAt,
-                ScoreSharingConsent = r.ScoreSharingConsent,
                 ClassName = r.ClassName
             })
             .ToList();
         TotalSubmissions = AllStudentResults.Count;
-
-        StudentResults = AllStudentResults.Where(a => a.ScoreSharingConsent).ToList();
-        ConsentedSubmissions = StudentResults.Count;
-        AveragePercentage = StudentResults.Count > 0 ? Math.Round(StudentResults.Average(a => a.Percentage), 2) : null;
 
         var stats = ClassResults.Stats.Of(ClassResults.Filter(_rows, ClassFilter).ToList());
         OverallAverage = stats.Average;
@@ -119,7 +146,9 @@ public class ResultsModel : PageModel
     {
         var result = await OnGetAsync(id);
         if (result is not PageResult) return result;
-        var name = ClassResults.Slug(Assessment!.Title) + ClassResults.FileSuffix(ClassFilter, SelectedClassLabel);
+        var name = ClassResults.Slug(Assessment!.Title)
+                   + (ClassFilter is null && SelectedTeacherName is not null ? "-" + ClassResults.Slug(SelectedTeacherName) : "")
+                   + ClassResults.FileSuffix(ClassFilter, SelectedClassLabel);
         return File(ClassResults.ToCsv(ClassResults.Filter(_rows, ClassFilter), includeAssessment: false),
             "text/csv; charset=utf-8", $"{name}-results.csv");
     }
@@ -127,7 +156,6 @@ public class ResultsModel : PageModel
     public class StudentResult
     {
         public int AttemptId { get; set; }
-        public bool ScoreSharingConsent { get; set; }
         public string StudentName { get; set; } = string.Empty;
         public string StudentEmail { get; set; } = string.Empty;
         public decimal Score { get; set; }

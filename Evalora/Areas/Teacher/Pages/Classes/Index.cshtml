@@ -15,52 +15,46 @@
     var createTimeFailed = createFailed && Model.CreateTimeError is not null;
 }
 
-<header class="ev-page-head">
-    <div>
-        <p class="ev-eyebrow"><icon name="users" class="sm" /> Teaching</p>
-        <h1>Classes</h1>
-        <p class="ev-page-sub">Students enter their class code when they start an assessment. One assessment link works for all of your classes, and results can be viewed class by class.</p>
-    </div>
-</header>
-
-<div class="ev-grid ev-grid-main">
-    <div class="ev-stack">
-        @if (Model.Rows.Count == 0)
-        {
-            <section class="ev-card">
-                <div class="ev-empty"><mascot pose="welcome" size="md" /><h2 class="h3">No classes yet</h2>
-                    <p>Create a class with the class code your school uses. Students need a class code to start any of your assessments.</p></div>
-            </section>
-        }
-        @foreach (var c in Model.Rows)
-        {
-            var codeId = $"code-{c.Id}";
-            var editOpen = Model.FailedFormId == c.Id;
-            var errId = $"edit-err-{c.Id}";
-            bool EditErr(string field) => editOpen && Model.FormError is not null && Model.FormErrorField == field;
-            <section class="ev-card ev-card-pad ev-stack-sm ev-class-card @(c.IsActive ? "" : "is-inactive")" id="class-@c.Id" aria-labelledby="class-title-@c.Id">
-                <div class="ev-class-head">
-                    <div class="ev-stack-xs">
-                        <h2 class="h4" id="class-title-@c.Id">@c.Name</h2>
-                        <p class="ev-small ev-muted">
-                            @(c.LevelName ?? "Any level") · @c.Submissions @(c.Submissions == 1 ? "submission" : "submissions")
-                        </p>
-                    </div>
-                    @if (c.IsActive) { <span class="ev-badge ev-badge-success"><icon name="check" /> Active</span> }
-                    else { <span class="ev-badge ev-badge-neutral"><icon name="ban" /> Deactivated</span> }
+@{
+    async Task ClassRowItem(Evalora.Areas.Teacher.Pages.Classes.IndexModel.ClassRow c)
+    {
+        var codeId = $"code-{c.Id}";
+        var editOpen = Model.FailedFormId == c.Id;
+        var errId = $"edit-err-{c.Id}";
+        bool EditErr(string field) => editOpen && Model.FormError is not null && Model.FormErrorField == field;
+        var times = Model.WeeklyTimes.GetValueOrDefault(c.Id) ?? new();
+        var timeOpen = Model.FailedTimeFormId == c.Id;
+        var tId = $"time-{c.Id}";
+        var panelOpen = editOpen || timeOpen;
+        var summary = times.GroupBy(t => (t.StartTime, t.EndTime))
+            .Select(g => string.Join(", ", g.Select(t => t.DayOfWeek.ToString()[..3])) + " " + TeachingPageModel.Range(g.Key.StartTime, g.Key.EndTime))
+            .ToList();
+        <li class="ev-class-row @(c.IsActive ? "" : "is-inactive")" id="class-@c.Id" data-class-row data-class-text="@($"{c.Name} {c.ShownCode} {c.Code} {c.LevelName}")">
+            <div class="ev-class-row-main">
+                <div class="ev-class-row-name">
+                    <h3 class="h5" id="class-title-@c.Id">@c.Name</h3>
+                    <span class="ev-small ev-muted">@(c.LevelName ?? "Any level") · <a asp-page="/Classes/Details" asp-route-id="@c.Id">@c.Submissions @(c.Submissions == 1 ? "submission" : "submissions")<span class="sr-only"> of @c.Name</span></a></span>
                 </div>
-
-                <div class="ev-class-code">
-                    <span class="ev-small ev-muted">Class code</span>
-                    <span class="ev-cluster">
-                        <span class="ev-code ev-code-lg" id="@codeId" >@c.ShownCode</span>
-                        <button type="button" class="ev-btn ev-btn-secondary ev-btn-sm" data-copy="#@codeId" data-copy-message="Class code copied"><icon name="copy" class="sm" /> Copy<span class="sr-only"> code for @c.Name</span></button>
-                    </span>
-                    <span class="ev-hint">@(c.IsActive ? "Students can start assessments with this code." : "This code no longer starts new attempts. Earlier submissions keep their class.") Code set @UiFormat.Date(c.CodeChangedAt).</span>
+                <div class="ev-class-row-code">
+                    <span class="ev-code" id="@codeId">@c.ShownCode</span>
+                    <button type="button" class="ev-icon-btn ev-icon-btn-sm" data-copy="#@codeId" data-copy-message="Class code copied" aria-label="Copy code for @c.Name" title="Copy code"><icon name="copy" class="sm" /></button>
                 </div>
-
+                <div class="ev-class-row-times ev-small">
+                    <icon name="calendar-clock" class="sm" />
+                    @if (summary.Count == 0) { <span class="ev-muted">No weekly lesson</span> }
+                    else { <span>@string.Join(" · ", summary)</span> }
+                </div>
+                <div class="ev-class-row-actions">
+                    @if (!c.IsActive) { <span class="ev-badge ev-badge-neutral"><icon name="ban" /> Deactivated</span> }
+                    <a class="ev-btn ev-btn-secondary ev-btn-sm" asp-page="/Classes/Details" asp-route-id="@c.Id"><icon name="chart-column" class="sm" /> Results<span class="sr-only"> of @c.Name</span></a>
+                    <button type="button" class="ev-btn ev-btn-quiet ev-btn-sm ev-class-toggle" aria-expanded="@(panelOpen ? "true" : "false")" aria-controls="manage-@c.Id" data-class-toggle>
+                        Manage<span class="sr-only"> @c.Name</span> <icon name="chevron-down" class="sm" />
+                    </button>
+                </div>
+            </div>
+            <div class="ev-class-manage ev-stack-sm" id="manage-@c.Id" hidden="@(!panelOpen)">
+                <p class="ev-hint">@(c.IsActive ? "Students can start assessments with this code." : "This code no longer starts new attempts. Earlier submissions keep their class.") Code set @UiFormat.Date(c.CodeChangedAt).</p>
                 <div class="ev-cluster ev-class-actions">
-                    <a class="ev-btn ev-btn-primary ev-btn-sm" asp-page="/Classes/Details" asp-route-id="@c.Id"><icon name="chart-column" class="sm" /> Submissions</a>
                     @if (c.IsActive)
                     {
                         <form method="post" asp-page-handler="Deactivate" asp-route-id="@c.Id"
@@ -85,11 +79,6 @@
                     }
                 </div>
 
-                @{
-                    var times = Model.WeeklyTimes.GetValueOrDefault(c.Id) ?? new();
-                    var timeOpen = Model.FailedTimeFormId == c.Id;
-                    var tId = $"time-{c.Id}";
-                }
                 <div class="ev-class-times" aria-labelledby="@tId-title">
                     <h3 class="ev-small ev-muted ev-class-times-title" id="@tId-title"><icon name="calendar-clock" class="sm" /> Weekly lessons</h3>
                     @if (times.Count == 0)
@@ -162,6 +151,67 @@
                         <div class="ev-cluster"><button type="submit" class="ev-btn ev-btn-primary ev-btn-sm">Save</button></div>
                     </form>
                 </details>
+            </div>
+        </li>
+    }
+}
+
+<header class="ev-page-head">
+    <div>
+        <p class="ev-eyebrow"><icon name="users" class="sm" /> Teaching</p>
+        <h1>Classes</h1>
+        <p class="ev-page-sub">Students enter their class code when they start an assessment. One assessment link works for all of your classes, and results can be viewed class by class.</p>
+    </div>
+</header>
+
+<div class="ev-grid ev-grid-main">
+    <div class="ev-stack">
+        @if (Model.Rows.Count == 0)
+        {
+            <section class="ev-card" data-tour="classes-list">
+                <div class="ev-empty"><mascot pose="welcome" size="md" /><h2 class="h3">No classes yet</h2>
+                    <p>Create a class with the class code your school uses. Students need a class code to start any of your assessments.</p></div>
+            </section>
+        }
+        else
+        {
+            var active = Model.Rows.Where(r => r.IsActive).ToList();
+            var inactive = Model.Rows.Where(r => !r.IsActive).ToList();
+            var inactiveOpen = inactive.Any(r => r.Id == Model.FailedFormId || r.Id == Model.FailedTimeFormId);
+            <section class="ev-card ev-class-list" aria-labelledby="class-list-title" data-tour="classes-list" data-class-list>
+                <div class="ev-card-head ev-class-list-head">
+                    <h2 id="class-list-title">Your classes</h2>
+                    <span class="ev-meta">@active.Count active@(inactive.Count > 0 ? $" · {inactive.Count} deactivated" : "")</span>
+                    @if (Model.Rows.Count > 4)
+                    {
+                        <div class="ev-class-search">
+                            <label for="class-search" class="sr-only">Find a class</label>
+                            <icon name="search" class="sm" />
+                            <input id="class-search" type="search" class="ev-input" placeholder="Find a class or code" autocomplete="off" data-class-search aria-describedby="class-search-status" />
+                            <span id="class-search-status" class="sr-only" aria-live="polite" data-class-search-status></span>
+                        </div>
+                    }
+                </div>
+                @if (active.Count == 0)
+                {
+                    <p class="ev-hint ev-class-list-note">All of your classes are deactivated. Reactivate one below or create a new class.</p>
+                }
+                else
+                {
+                    <ul class="ev-class-rows" aria-label="Active classes">
+                        @foreach (var c in active) { await ClassRowItem(c); }
+                    </ul>
+                }
+                <p class="ev-hint ev-class-list-note" data-class-search-empty hidden>No class matches your search.</p>
+                @if (inactive.Count > 0)
+                {
+                    <details class="ev-class-inactive" open="@inactiveOpen" data-class-inactive>
+                        <summary><icon name="chevron-right" class="sm" /> Deactivated classes <span class="ev-count">@inactive.Count</span></summary>
+                        <ul class="ev-class-rows" aria-label="Deactivated classes">
+                            @foreach (var c in inactive) { await ClassRowItem(c); }
+                        </ul>
+                    </details>
+                }
             </section>
         }
     </div>

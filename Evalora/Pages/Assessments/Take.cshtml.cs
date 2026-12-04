@@ -44,9 +44,6 @@ public class Take : PageModel
     [BindProperty]
     public Dictionary<int, string> Answers { get; set; } = new();
     [BindProperty]
-    public bool ScoreSharingConsent { get; set; }
-
-    [BindProperty]
     public bool AutoSubmit { get; set; }
 
     public async Task<IActionResult> OnGetAsync(Guid publicId, Guid attemptPublicId)
@@ -140,8 +137,7 @@ public class Take : PageModel
         var outcome = await _submissions.SubmitAsync(
             attemptId.Value,
             Answers,
-            AutoSubmit,
-            ScoreSharingConsent);
+            AutoSubmit);
 
         return outcome switch
         {

@@ -55,11 +55,11 @@ public class DetailsModel : PageModel
             .Where(a => a.StudentClassId == id && a.IsCompleted && a.SubmittedAt != null &&
                         a.TeacherAssessment != null && a.TeacherAssessment.TeacherId == teacherId)
             .Select(a => new { a.Id, a.StudentName, a.StudentEmail, LinkId = a.TeacherAssessmentId!.Value, a.Test.Title,
-                Score = a.Score ?? 0m, MaxScore = a.MaxScore ?? 0m, SubmittedAt = a.SubmittedAt!.Value, a.ScoreSharingConsent })
+                Score = a.Score ?? 0m, MaxScore = a.MaxScore ?? 0m, SubmittedAt = a.SubmittedAt!.Value })
             .ToListAsync();
 
         Rows = raw.Select(a => new ClassResults.Row(a.Id, a.StudentName, a.StudentEmail, id, cls.Name, a.Title,
-            a.Score, a.MaxScore, a.SubmittedAt, a.ScoreSharingConsent)).ToList();
+            a.Score, a.MaxScore, a.SubmittedAt)).ToList();
         Stats = ClassResults.Stats.Of(Rows);
         var linkOf = raw.ToDictionary(a => a.Id, a => a.LinkId);
         ByAssessment = Rows.GroupBy(r => linkOf[r.AttemptId])

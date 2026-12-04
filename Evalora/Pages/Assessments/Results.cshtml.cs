@@ -25,7 +25,6 @@ public class Results : PageModel
     public DateTime? SubmittedAt { get; private set; }
 
     // The student's own choice, shown back to them as confirmation.
-    public bool ScoreSharingConsent { get; private set; }
 
     public async Task<IActionResult> OnGetAsync(
         Guid publicId,
@@ -55,7 +54,6 @@ public class Results : PageModel
         Assessment = attempt.Test;
         StudentName = attempt.StudentName;
         SubmittedAt = attempt.SubmittedAt;
-        ScoreSharingConsent = attempt.ScoreSharingConsent;
 
         return Page();
     }

@@ -43,6 +43,9 @@
             <a class="ev-sb-link" aria-current="@Current(Active("/Admin/Teachers"))" asp-area="Admin" asp-page="/Teachers/Index">
                 <span class="ev-sb-tab" style="--tab:var(--c-coral)" aria-hidden="true"></span><icon name="users" /><span class="ev-sb-label">Teachers</span>
             </a>
+            <a class="ev-sb-link" aria-current="@Current(Active("/Admin/Classes"))" asp-area="Admin" asp-page="/Classes/Index">
+                <span class="ev-sb-tab" style="--tab:var(--c-blue)" aria-hidden="true"></span><icon name="graduation-cap" /><span class="ev-sb-label">Classes</span>
+            </a>
             <span class="ev-sb-rule" aria-hidden="true"></span>
             <p class="ev-sb-section">Teaching management</p>
             <a class="ev-sb-link" aria-current="@Current(Active("/Admin/Teaching/Schedule") || Active("/Admin/Teaching/WeeklyClass") || Active("/Admin/Teaching/OneOffClass"))" asp-area="Admin" asp-page="/Teaching/Schedule">

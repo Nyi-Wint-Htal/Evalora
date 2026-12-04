@@ -17,7 +17,7 @@ public static class ClassResults
     public sealed record Row(
         int AttemptId, string StudentName, string StudentEmail,
         int? ClassId, string? ClassName, string? Assessment,
-        decimal Score, decimal MaxScore, DateTime SubmittedAt, bool ScoreSharingConsent)
+        decimal Score, decimal MaxScore, DateTime SubmittedAt)
     {
         public decimal Percentage => MaxScore > 0 ? Math.Round(Score / MaxScore * 100m, 2) : 0m;
         public string ClassLabel => ClassName ?? UnassignedLabel;
@@ -65,13 +65,13 @@ public static class ClassResults
         var lines = new List<IEnumerable<object?>>();
         var head = new List<object?> { "Student", "Email", "Class" };
         if (includeAssessment) head.Add("Assessment");
-        head.AddRange(["Score", "Max score", "Percent", "Submitted (UTC)", "Score sharing"]);
+        head.AddRange(["Score", "Max score", "Percent", "Submitted (UTC)"]);
         lines.Add(head);
         foreach (var r in rows.OrderBy(r => r.ClassLabel).ThenBy(r => r.StudentName))
         {
             var line = new List<object?> { r.StudentName, r.StudentEmail, r.ClassLabel };
             if (includeAssessment) line.Add(r.Assessment);
-            line.AddRange([r.Score, r.MaxScore, r.Percentage, r.SubmittedAt.ToString("yyyy-MM-dd HH:mm"), r.ScoreSharingConsent ? "Consented" : "Private"]);
+            line.AddRange([r.Score, r.MaxScore, r.Percentage, r.SubmittedAt.ToString("yyyy-MM-dd HH:mm")]);
             lines.Add(line);
         }
         return AttendanceReportService.ToCsv(lines);

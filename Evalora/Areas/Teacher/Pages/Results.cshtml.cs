@@ -34,11 +34,7 @@ public class ResultsModel : PageModel
 
     public List<StudentResult> AllStudentResults { get; private set; } = new();
 
-    public List<StudentResult> StudentResults { get; private set; } = new();
-
     public int TotalSubmissions { get; private set; }
-
-    public int ConsentedSubmissions { get; private set; }
 
     public decimal? AveragePercentage { get; private set; }
 
@@ -116,7 +112,6 @@ public class ResultsModel : PageModel
                 Score = a.Score ?? 0m,
                 MaxScore = a.MaxScore ?? 0m,
                 SubmittedAt = a.SubmittedAt!.Value,
-                a.ScoreSharingConsent,
                 AttemptId = a.Id,
                 a.StudentClassId,
                 ClassName = a.StudentClass != null ? a.StudentClass.Name : null
@@ -124,7 +119,7 @@ public class ResultsModel : PageModel
             .ToListAsync();
 
         _rows = attempts.Select(a => new ClassResults.Row(a.AttemptId, a.StudentName, a.StudentEmail,
-            a.StudentClassId, a.ClassName, null, a.Score, a.MaxScore, a.SubmittedAt, a.ScoreSharingConsent)).ToList();
+            a.StudentClassId, a.ClassName, null, a.Score, a.MaxScore, a.SubmittedAt)).ToList();
         AllSubmissionsCount = _rows.Count;
         ClassGroups = ClassResults.Group(_rows);
 
@@ -153,7 +148,6 @@ public class ResultsModel : PageModel
                 Score = a.Score,
                 MaxScore = a.MaxScore,
                 SubmittedAt = a.SubmittedAt,
-                ScoreSharingConsent = a.ScoreSharingConsent,
                 ClassName = a.ClassName,
                 Percentage = a.MaxScore > 0
                     ? Math.Round(a.Score / a.MaxScore * 100m, 2)
@@ -191,13 +185,6 @@ public class ResultsModel : PageModel
             AverageMaxScore = Math.Round(
                 AllStudentResults.Average(r => r.MaxScore), 2);
         }
-
-        // Public/shareable results remain consent-only.
-        StudentResults = AllStudentResults
-            .Where(r => r.ScoreSharingConsent)
-            .ToList();
-
-        ConsentedSubmissions = StudentResults.Count;
 
         InProgressAttempts = await _context.TestAttempts
             .AsNoTracking()
@@ -310,7 +297,6 @@ public class ResultsModel : PageModel
 
         public DateTime SubmittedAt { get; set; }
 
-        public bool ScoreSharingConsent { get; set; }
 
         public string? ClassName { get; set; }
     }
