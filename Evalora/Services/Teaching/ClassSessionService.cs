@@ -191,10 +191,26 @@ public class ClassSessionService
     // Weekly schedules
     // ------------------------------------------------------------------
 
+    /// <summary>
+    /// Checks that a class chosen for a weekly slot belongs to the slot's
+    /// teacher. Returns the class name (the default label) or an error.
+    /// </summary>
+    private async Task<(string? Name, string? Error)> ClassForScheduleAsync(int? studentClassId, string teacherId)
+    {
+        if (studentClassId is not int id) return (null, null);
+        var cls = await _db.StudentClasses.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id);
+        if (cls is null) return (null, "That class no longer exists.");
+        if (cls.TeacherId != teacherId) return (null, "That class belongs to another teacher. Choose one of this teacher's classes.");
+        return (cls.Name, null);
+    }
+
     public async Task<ServiceResult> AddScheduleAsync(string teacherId, DayOfWeek day, TimeOnly start, TimeOnly end,
-        string? label, string? notes, DateOnly from, DateOnly? to, string actorId)
+        string? label, string? notes, DateOnly from, DateOnly? to, string actorId, int? studentClassId = null)
     {
         if (!await IsTeacherAsync(teacherId)) return ServiceResult.Fail("Choose a teacher.");
+        var (className, classError) = await ClassForScheduleAsync(studentClassId, teacherId);
+        if (classError is not null) return ServiceResult.Fail(classError);
+        if (string.IsNullOrWhiteSpace(label)) label = className;
         if (ValidateTimes(start, end) is string t) return ServiceResult.Fail(t);
         if (to is DateOnly until && until < from) return ServiceResult.Fail("The end date must be on or after the start date.");
         if (await ScheduleConflictAsync(teacherId, day, start, end, from, to, null) is string c) return ServiceResult.Fail(c);
@@ -202,7 +218,7 @@ public class ClassSessionService
         var schedule = new TeachingSchedule
         {
             TeacherId = teacherId, DayOfWeek = day, StartTime = start, EndTime = end,
-            Label = Clean(label, 100), Notes = Clean(notes, 500),
+            Label = Clean(label, 100), Notes = Clean(notes, 500), StudentClassId = studentClassId,
             EffectiveFrom = from, EffectiveTo = to, CreatedAt = UtcNow, CreatedById = actorId
         };
         _db.TeachingSchedules.Add(schedule);
@@ -216,17 +232,21 @@ public class ClassSessionService
     /// that are still pending and have no history are replaced.
     /// </summary>
     public async Task<ServiceResult> EditScheduleAsync(int id, string teacherId, DayOfWeek day, TimeOnly start, TimeOnly end,
-        string? label, string? notes, DateOnly changeFrom, DateOnly? to, string actorId)
+        string? label, string? notes, DateOnly changeFrom, DateOnly? to, string actorId, int? studentClassId = null)
     {
         var old = await _db.TeachingSchedules.FirstOrDefaultAsync(s => s.Id == id);
         if (old is null) return ServiceResult.Fail("That weekly class no longer exists.");
         if (old.EffectiveTo is DateOnly ended && ended < changeFrom) return ServiceResult.Fail("This weekly class has already ended.");
         if (!await IsTeacherAsync(teacherId)) return ServiceResult.Fail("Choose a teacher.");
+        var (className, classError) = await ClassForScheduleAsync(studentClassId, teacherId);
+        if (classError is not null) return ServiceResult.Fail(classError);
+        if (string.IsNullOrWhiteSpace(label)) label = className;
         if (ValidateTimes(start, end) is string t) return ServiceResult.Fail(t);
         if (to is DateOnly until && until < changeFrom) return ServiceResult.Fail("The end date must be on or after the date the change starts.");
         if (changeFrom < old.EffectiveFrom) changeFrom = old.EffectiveFrom;
 
-        var sameSlot = old.TeacherId == teacherId && old.DayOfWeek == day && old.StartTime == start && old.EndTime == end;
+        var sameSlot = old.TeacherId == teacherId && old.DayOfWeek == day && old.StartTime == start && old.EndTime == end &&
+                       old.StudentClassId == studentClassId;
         if (await ScheduleConflictAsync(teacherId, day, start, end, changeFrom, to, old.Id) is string c) return ServiceResult.Fail(c);
 
         await using var tx = await _db.Database.BeginTransactionAsync();
@@ -238,7 +258,7 @@ public class ClassSessionService
                 return ServiceResult.Fail($"The class on {keptDate:d MMM yyyy} already has a recorded outcome or history. Start the change after that date.");
             await RemoveUntouchedOccurrencesAsync(old.Id, changeFrom);
             old.TeacherId = teacherId; old.DayOfWeek = day; old.StartTime = start; old.EndTime = end;
-            old.Label = Clean(label, 100); old.Notes = Clean(notes, 500); old.EffectiveTo = to;
+            old.Label = Clean(label, 100); old.Notes = Clean(notes, 500); old.EffectiveTo = to; old.StudentClassId = studentClassId;
             await _db.SaveChangesAsync();
             await tx.CommitAsync();
             return ServiceResult.Success(old.Id);
@@ -264,7 +284,7 @@ public class ClassSessionService
         var next = new TeachingSchedule
         {
             TeacherId = teacherId, DayOfWeek = day, StartTime = start, EndTime = end,
-            Label = Clean(label, 100), Notes = Clean(notes, 500),
+            Label = Clean(label, 100), Notes = Clean(notes, 500), StudentClassId = studentClassId,
             EffectiveFrom = changeFrom, EffectiveTo = to, ReplacesScheduleId = old.Id,
             CreatedAt = UtcNow, CreatedById = actorId
         };

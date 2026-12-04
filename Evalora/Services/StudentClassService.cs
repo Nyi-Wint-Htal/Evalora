@@ -1,6 +1,9 @@
 using System.Security.Cryptography;
 using Evalora.Data;
 using Evalora.Models;
+using Evalora.Models.Teaching;
+using Evalora.Services.Accounts;
+using Evalora.Services.Teaching;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -20,11 +23,17 @@ public class StudentClassService
 
     private readonly EvaloraDbContext _db;
     private readonly TimeProvider _time;
+    private readonly ClassSessionService _sessions;
+    private readonly SchoolClock _clock;
+    private readonly ActivityLog _log;
 
-    public StudentClassService(EvaloraDbContext db, TimeProvider time)
+    public StudentClassService(EvaloraDbContext db, TimeProvider time, ClassSessionService sessions, SchoolClock clock, ActivityLog log)
     {
         _db = db;
         _time = time;
+        _sessions = sessions;
+        _clock = clock;
+        _log = log;
     }
 
     // ------------------------------------------------------------------
@@ -140,9 +149,28 @@ public class StudentClassService
         var cls = await OwnedBy(teacherId).FirstOrDefaultAsync(c => c.Id == classId);
         if (cls is null) return new Result(false);
         if (await ValidateAsync(teacherId, name, levelId, classId) is string error) return new Result(false, error, cls);
+        var renamed = cls.Name != name!.Trim();
         cls.Name = name!.Trim();
         cls.LevelId = levelId;
+        await using var tx = await _db.Database.BeginTransactionAsync();
         await _db.SaveChangesAsync();
+        if (renamed)
+        {
+            // The timetable shows the class name: relabel weekly slots that are
+            // still running and their classes still to come. Past classes keep
+            // the name they had.
+            var today = _clock.Today;
+            var label = cls.Name.Length > 100 ? cls.Name[..100] : cls.Name;
+            var scheduleIds = await _db.TeachingSchedules
+                .Where(x => x.StudentClassId == cls.Id && (x.EffectiveTo == null || x.EffectiveTo >= today))
+                .Select(x => x.Id).ToListAsync();
+            await _db.TeachingSchedules.Where(x => scheduleIds.Contains(x.Id))
+                .ExecuteUpdateAsync(u => u.SetProperty(x => x.Label, label));
+            await _db.ClassSessions
+                .Where(x => x.ScheduleId != null && scheduleIds.Contains(x.ScheduleId.Value) && x.Date >= today && x.Status == ClassStatus.Pending)
+                .ExecuteUpdateAsync(u => u.SetProperty(x => x.Label, label));
+        }
+        await tx.CommitAsync();
         return new Result(true, Class: cls);
     }
 
@@ -186,5 +214,79 @@ public class StudentClassService
                 // Retry with another code.
             }
         }
+    }
+
+    // ------------------------------------------------------------------
+    // Weekly times: the class's lessons in the admin teaching timetable
+    // ------------------------------------------------------------------
+
+    /// <summary>The class's weekly slots that are running or still to start.</summary>
+    public Task<List<TeachingSchedule>> CurrentWeeklyTimesAsync(string teacherId)
+    {
+        var today = _clock.Today;
+        return _db.TeachingSchedules.AsNoTracking()
+            .Where(x => x.TeacherId == teacherId && x.StudentClassId != null && (x.EffectiveTo == null || x.EffectiveTo >= today))
+            .OrderBy(x => x.DayOfWeek).ThenBy(x => x.StartTime)
+            .ToListAsync();
+    }
+
+    /// <summary>
+    /// Adds a weekly lesson of the class to the teaching timetable, so its
+    /// classes appear in Daily attendance without an admin entering them.
+    /// Teachers can only start it today or later (no back-dated obligations).
+    /// </summary>
+    public async Task<Result> AddWeeklyTimeAsync(string teacherId, int classId, DayOfWeek? day, TimeOnly? start, TimeOnly? end, DateOnly? from)
+    {
+        var cls = await OwnedBy(teacherId).AsNoTracking().FirstOrDefaultAsync(c => c.Id == classId);
+        if (cls is null) return new Result(false);
+        if (day is null) return new Result(false, "Choose a day.", cls);
+        if (start is null || end is null) return new Result(false, "Enter the start and end time.", cls);
+        var first = from ?? _clock.Today;
+        if (first < _clock.Today) return new Result(false, "The first lesson can be today at the earliest.", cls);
+
+        var result = await _sessions.AddScheduleAsync(teacherId, day.Value, start.Value, end.Value, cls.Name, null, first, null, teacherId, cls.Id);
+        if (!result.Ok) return new Result(false, result.Error, cls);
+        await _log.RecordAsync(teacherId, "class.timetable-added", "TeachingSchedule", result.Id?.ToString(),
+            $"Added weekly lesson for class “{cls.Name}”: {day}s {start:HH:mm}–{end:HH:mm} from {first:yyyy-MM-dd}.");
+        return new Result(true, Class: cls);
+    }
+
+    public enum RemoveOutcome { Removed, NotFound, AlreadyStarted }
+
+    /// <summary>
+    /// Removes a weekly lesson the class doesn't need, but only before its
+    /// first lesson has taken place. After that, ending or changing it is an
+    /// admin task, so attendance obligations can't disappear unnoticed.
+    /// </summary>
+    public async Task<RemoveOutcome> RemoveWeeklyTimeAsync(string teacherId, int scheduleId)
+    {
+        var schedule = await _db.TeachingSchedules.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == scheduleId && x.TeacherId == teacherId && x.StudentClassId != null &&
+                                      x.StudentClass!.TeacherId == teacherId);
+        if (schedule is null) return RemoveOutcome.NotFound;
+        if (!CanTeacherRemove(schedule, _clock.Today)) return RemoveOutcome.AlreadyStarted;
+        if (await _db.ClassSessions.AnyAsync(x => x.ScheduleId == scheduleId && (x.Status != ClassStatus.Pending || x.AuditEntries.Any())))
+            return RemoveOutcome.AlreadyStarted;
+
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        await _db.ClassSessions.Where(x => x.ScheduleId == scheduleId).ExecuteDeleteAsync();
+        await _db.TeachingSchedules.Where(x => x.Id == scheduleId).ExecuteDeleteAsync();
+        _log.Add(teacherId, "class.timetable-removed", "TeachingSchedule", scheduleId.ToString(),
+            $"Removed weekly lesson “{schedule.Label}”: {schedule.DayOfWeek}s {schedule.StartTime:HH:mm}–{schedule.EndTime:HH:mm} before its first lesson.");
+        await _db.SaveChangesAsync();
+        await tx.CommitAsync();
+        return RemoveOutcome.Removed;
+    }
+
+    /// <summary>True while the first lesson of the slot is still in the future.</summary>
+    public static bool CanTeacherRemove(TeachingSchedule s, DateOnly today) =>
+        FirstLesson(s) > today && s.ReplacesScheduleId is null;
+
+    /// <summary>Date of the slot's first lesson (its first matching weekday).</summary>
+    public static DateOnly FirstLesson(TeachingSchedule s)
+    {
+        var first = s.EffectiveFrom;
+        while (first.DayOfWeek != s.DayOfWeek) first = first.AddDays(1);
+        return first;
     }
 }

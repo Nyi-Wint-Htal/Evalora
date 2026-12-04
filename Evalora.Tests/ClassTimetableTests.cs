@@ -1,0 +1,256 @@
+using System.Net;
+using Evalora.Models;
+using Evalora.Models.Teaching;
+using Evalora.Services;
+using Evalora.Services.Teaching;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Evalora.Tests;
+
+/// <summary>Teachers' classes in the admin teaching timetable (synthetic data only).</summary>
+public class ClassTimetableTests : IClassFixture<EvaloraFactory>
+{
+    private readonly EvaloraFactory _factory;
+
+    public ClassTimetableTests(EvaloraFactory factory) => _factory = factory;
+
+    private const string ClassesUrl = "/Teacher/Classes";
+
+    private DateOnly Today()
+    {
+        using var scope = _factory.Services.CreateScope();
+        return scope.ServiceProvider.GetRequiredService<SchoolClock>().Today;
+    }
+
+    private async Task<(ApplicationUser Teacher, HttpClient Client)> TeacherAsync()
+    {
+        var teacher = await TestStaff.CreateAsync(_factory, "Timetable Teacher", Roles.Teacher);
+        return (teacher, await TestStaff.SignInAsync(_factory, teacher.UserName!));
+    }
+
+    private static Task<HttpResponseMessage> PostAsync(HttpClient client, string handler, Dictionary<string, string> fields, string query = "") =>
+        TestStaff.PostFormAsync(client, ClassesUrl, fields, $"{ClassesUrl}?handler={handler}{query}");
+
+    private static Dictionary<string, string> Lesson(DayOfWeek day, string start, string end, DateOnly? from = null)
+    {
+        var f = new Dictionary<string, string> { ["Day"] = day.ToString(), ["Start"] = start, ["End"] = end };
+        if (from is DateOnly d) f["From"] = d.ToString("yyyy-MM-dd");
+        return f;
+    }
+
+    private async Task<List<TeachingSchedule>> SchedulesOfAsync(string teacherId)
+    {
+        await using var db = _factory.CreateDbContext();
+        return await db.TeachingSchedules.AsNoTracking().Where(s => s.TeacherId == teacherId).ToListAsync();
+    }
+
+    /// <summary>A weekly slot of the class that started two weeks ago, with one recorded lesson.</summary>
+    private async Task<(TeachingSchedule Schedule, ClassSession Recorded)> StartedScheduleAsync(string teacherId, int classId, string label)
+    {
+        var today = Today();
+        var from = today.AddDays(-14);
+        await using var db = _factory.CreateDbContext();
+        var schedule = new TeachingSchedule
+        {
+            TeacherId = teacherId, DayOfWeek = from.DayOfWeek, StartTime = new TimeOnly(9, 0), EndTime = new TimeOnly(10, 0),
+            Label = label, StudentClassId = classId, EffectiveFrom = from, CreatedAt = DateTime.UtcNow, CreatedById = teacherId
+        };
+        db.TeachingSchedules.Add(schedule);
+        await db.SaveChangesAsync();
+        var recorded = new ClassSession
+        {
+            TeacherId = teacherId, Date = from, StartTime = schedule.StartTime, EndTime = schedule.EndTime, Label = label,
+            ScheduleId = schedule.Id, Status = ClassStatus.Conducted, CreatedAt = DateTime.UtcNow
+        };
+        var upcoming = new ClassSession
+        {
+            TeacherId = teacherId, Date = from.AddDays(21), StartTime = schedule.StartTime, EndTime = schedule.EndTime, Label = label,
+            ScheduleId = schedule.Id, Status = ClassStatus.Pending, CreatedAt = DateTime.UtcNow
+        };
+        db.ClassSessions.AddRange(recorded, upcoming);
+        await db.SaveChangesAsync();
+        return (schedule, recorded);
+    }
+
+    [Fact]
+    public async Task Creating_a_class_with_a_weekly_lesson_adds_it_to_the_timetable()
+    {
+        var (teacher, client) = await TeacherAsync();
+        var fields = Lesson(DayOfWeek.Wednesday, "10:00", "11:00");
+        fields["Name"] = "M.3/1";
+        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Create", fields)).StatusCode);
+
+        await using var db = _factory.CreateDbContext();
+        var cls = await db.StudentClasses.SingleAsync(c => c.TeacherId == teacher.Id);
+        var schedule = Assert.Single(await SchedulesOfAsync(teacher.Id));
+        Assert.Equal(cls.Id, schedule.StudentClassId);
+        Assert.Equal("M.3/1", schedule.Label);
+        Assert.Equal(DayOfWeek.Wednesday, schedule.DayOfWeek);
+        Assert.Equal(new TimeOnly(10, 0), schedule.StartTime);
+        Assert.Equal(Today(), schedule.EffectiveFrom);
+        Assert.Equal(teacher.Id, schedule.CreatedById);
+        Assert.True(await db.AdminActivities.AnyAsync(a => a.ActorId == teacher.Id && a.Action == "class.timetable-added"));
+    }
+
+    [Fact]
+    public async Task The_lessons_appear_in_attendance_without_admin_entry()
+    {
+        var (teacher, client) = await TeacherAsync();
+        var cls = await ClassSeed.AddClassAsync(_factory, teacher.Id, "Attendance class");
+        var day = Today().AddDays(2).DayOfWeek;
+        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "AddTime", Lesson(day, "13:00", "14:00"), $"&id={cls.Id}")).StatusCode);
+
+        using var scope = _factory.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<ClassSessionService>().EnsureOccurrencesAsync(Today(), Today().AddDays(13));
+        await using var db = _factory.CreateDbContext();
+        var sessions = await db.ClassSessions.Where(s => s.TeacherId == teacher.Id).ToListAsync();
+        Assert.Equal(2, sessions.Count);
+        Assert.All(sessions, s =>
+        {
+            Assert.Equal("Attendance class", s.Label);
+            Assert.Equal(ClassStatus.Pending, s.Status);
+            Assert.Equal(day, s.Date.DayOfWeek);
+        });
+
+        var admin = await TestStaff.SignInSuperAdminAsync(_factory);
+        var schedulePage = WebUtility.HtmlDecode(await admin.GetStringAsync($"/Admin/Teaching/Schedule?teacher={teacher.Id}"));
+        Assert.Contains("Attendance class", schedulePage);
+        Assert.Contains("Added by teacher", schedulePage);
+    }
+
+    [Fact]
+    public async Task Incomplete_or_back_dated_lessons_are_refused_and_nothing_is_created()
+    {
+        var (teacher, client) = await TeacherAsync();
+        var partial = new Dictionary<string, string> { ["Name"] = "Half", ["Day"] = "Monday" };
+        var r1 = await PostAsync(client, "Create", partial);
+        Assert.Equal(HttpStatusCode.OK, r1.StatusCode);
+        Assert.Contains("Enter the start and end time", await ClassSeed.PageTextAsync(r1));
+
+        var past = Lesson(DayOfWeek.Monday, "09:00", "10:00", Today().AddDays(-7));
+        past["Name"] = "Past";
+        var r2 = await PostAsync(client, "Create", past);
+        Assert.Contains("today at the earliest", await ClassSeed.PageTextAsync(r2));
+
+        var backwards = Lesson(DayOfWeek.Monday, "10:00", "09:00");
+        backwards["Name"] = "Backwards";
+        Assert.Contains("must end after it starts", await ClassSeed.PageTextAsync(await PostAsync(client, "Create", backwards)));
+
+        await using var db = _factory.CreateDbContext();
+        Assert.False(await db.StudentClasses.AnyAsync(c => c.TeacherId == teacher.Id));
+        Assert.Empty(await SchedulesOfAsync(teacher.Id));
+    }
+
+    [Fact]
+    public async Task Overlapping_lessons_for_the_same_teacher_are_refused()
+    {
+        var (teacher, client) = await TeacherAsync();
+        var a = await ClassSeed.AddClassAsync(_factory, teacher.Id, "A");
+        var b = await ClassSeed.AddClassAsync(_factory, teacher.Id, "B");
+        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "AddTime", Lesson(DayOfWeek.Friday, "09:00", "10:00"), $"&id={a.Id}")).StatusCode);
+        var clash = await PostAsync(client, "AddTime", Lesson(DayOfWeek.Friday, "09:30", "10:30"), $"&id={b.Id}");
+        Assert.Equal(HttpStatusCode.OK, clash.StatusCode);
+        Assert.Contains("overlaps", await ClassSeed.PageTextAsync(clash));
+        Assert.Single(await SchedulesOfAsync(teacher.Id));
+    }
+
+    [Fact]
+    public async Task Teacher_can_remove_a_lesson_only_before_it_starts()
+    {
+        var (teacher, client) = await TeacherAsync();
+        var cls = await ClassSeed.AddClassAsync(_factory, teacher.Id, "Removable");
+        var future = Today().AddDays(3);
+        await PostAsync(client, "AddTime", Lesson(future.DayOfWeek, "15:00", "16:00", future), $"&id={cls.Id}");
+        var upcoming = Assert.Single(await SchedulesOfAsync(teacher.Id));
+        using (var scope = _factory.Services.CreateScope())
+            await scope.ServiceProvider.GetRequiredService<ClassSessionService>().EnsureOccurrencesAsync(Today(), Today().AddDays(20));
+
+        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "RemoveTime", new(), $"&id={cls.Id}&scheduleId={upcoming.Id}")).StatusCode);
+        Assert.Empty(await SchedulesOfAsync(teacher.Id));
+        await using (var db = _factory.CreateDbContext())
+        {
+            Assert.False(await db.ClassSessions.AnyAsync(s => s.TeacherId == teacher.Id));
+            Assert.True(await db.AdminActivities.AnyAsync(a => a.ActorId == teacher.Id && a.Action == "class.timetable-removed"));
+        }
+
+        var (started, recorded) = await StartedScheduleAsync(teacher.Id, cls.Id, "Removable");
+        var refused = await PostAsync(client, "RemoveTime", new(), $"&id={cls.Id}&scheduleId={started.Id}");
+        Assert.Equal(HttpStatusCode.Redirect, refused.StatusCode);
+        await using var check = _factory.CreateDbContext();
+        Assert.True(await check.TeachingSchedules.AnyAsync(s => s.Id == started.Id));
+        Assert.Equal(ClassStatus.Conducted, (await check.ClassSessions.SingleAsync(s => s.Id == recorded.Id)).Status);
+    }
+
+    [Fact]
+    public async Task Another_teacher_cannot_add_or_remove_lessons_of_a_class()
+    {
+        var (owner, ownerClient) = await TeacherAsync();
+        var (_, intruder) = await TeacherAsync();
+        var cls = await ClassSeed.AddClassAsync(_factory, owner.Id, "Owned");
+        var future = Today().AddDays(4);
+        await PostAsync(ownerClient, "AddTime", Lesson(future.DayOfWeek, "08:00", "09:00", future), $"&id={cls.Id}");
+        var schedule = Assert.Single(await SchedulesOfAsync(owner.Id));
+
+        Assert.Equal(HttpStatusCode.NotFound, (await PostAsync(intruder, "AddTime", Lesson(DayOfWeek.Monday, "12:00", "13:00"), $"&id={cls.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await PostAsync(intruder, "RemoveTime", new(), $"&id={cls.Id}&scheduleId={schedule.Id}")).StatusCode);
+        Assert.Single(await SchedulesOfAsync(owner.Id));
+    }
+
+    [Fact]
+    public async Task Renaming_a_class_relabels_running_lessons_but_not_recorded_ones()
+    {
+        var (teacher, client) = await TeacherAsync();
+        var cls = await ClassSeed.AddClassAsync(_factory, teacher.Id, "Old label");
+        var (schedule, recorded) = await StartedScheduleAsync(teacher.Id, cls.Id, "Old label");
+
+        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Update", new() { ["Name"] = "New label" }, $"&id={cls.Id}")).StatusCode);
+
+        await using var db = _factory.CreateDbContext();
+        Assert.Equal("New label", (await db.TeachingSchedules.SingleAsync(s => s.Id == schedule.Id)).Label);
+        Assert.Equal("Old label", (await db.ClassSessions.SingleAsync(s => s.Id == recorded.Id)).Label);
+        Assert.Equal("New label", (await db.ClassSessions.SingleAsync(s => s.ScheduleId == schedule.Id && s.Status == ClassStatus.Pending)).Label);
+    }
+
+    [Fact]
+    public async Task Admin_links_a_weekly_class_to_a_teachers_class_but_not_to_another_teachers()
+    {
+        var teacher = await TestStaff.CreateAsync(_factory, "Linked Teacher", Roles.Teacher);
+        var other = await TestStaff.CreateAsync(_factory, "Other Teacher", Roles.Teacher);
+        var mine = await ClassSeed.AddClassAsync(_factory, teacher.Id, "Admin linked");
+        var theirs = await ClassSeed.AddClassAsync(_factory, other.Id, "Not theirs");
+        var admin = await TestStaff.SignInSuperAdminAsync(_factory);
+        const string url = "/Admin/Teaching/WeeklyClass";
+        Dictionary<string, string> Form(int classId) => new()
+        {
+            ["Input.TeacherId"] = teacher.Id, ["Input.Day"] = "Tuesday", ["Input.Start"] = "11:00", ["Input.End"] = "12:00",
+            ["Input.From"] = Today().ToString("yyyy-MM-dd"), ["Input.StudentClassId"] = classId.ToString(), ["Input.Label"] = ""
+        };
+
+        var wrong = await TestStaff.PostFormAsync(admin, url, Form(theirs.Id));
+        Assert.Equal(HttpStatusCode.OK, wrong.StatusCode);
+        Assert.Contains("belongs to another teacher", await ClassSeed.PageTextAsync(wrong));
+        Assert.Empty(await SchedulesOfAsync(teacher.Id));
+
+        Assert.Equal(HttpStatusCode.Redirect, (await TestStaff.PostFormAsync(admin, url, Form(mine.Id))).StatusCode);
+        var schedule = Assert.Single(await SchedulesOfAsync(teacher.Id));
+        Assert.Equal(mine.Id, schedule.StudentClassId);
+        Assert.Equal("Admin linked", schedule.Label);
+
+        // The teacher sees the admin's slot on the class card.
+        var client = await TestStaff.SignInAsync(_factory, teacher.UserName!);
+        var page = await client.GetStringAsync(ClassesUrl);
+        Assert.Contains("Tuesdays", page);
+    }
+
+    [Fact]
+    public void A_slot_can_be_removed_by_the_teacher_only_while_its_first_lesson_is_in_the_future()
+    {
+        var today = new DateOnly(2026, 12, 2); // a Wednesday
+        TeachingSchedule S(DayOfWeek day, DateOnly from) => new() { DayOfWeek = day, EffectiveFrom = from };
+        Assert.True(StudentClassService.CanTeacherRemove(S(DayOfWeek.Thursday, today), today));
+        Assert.False(StudentClassService.CanTeacherRemove(S(DayOfWeek.Wednesday, today), today));
+        Assert.False(StudentClassService.CanTeacherRemove(S(DayOfWeek.Monday, today.AddDays(-7)), today));
+        Assert.True(StudentClassService.CanTeacherRemove(S(DayOfWeek.Monday, today.AddDays(-1)), today)); // first Monday is next week
+    }
+}

@@ -1,11 +1,15 @@
 @page
 @model Evalora.Areas.Teacher.Pages.Classes.IndexModel
 @using Evalora.Services
+@using Evalora.Areas.Admin.Pages.Teaching
 @{
+    var today = TeachingPageModel.Iso(Model.Clock.Today);
     ViewData["Title"] = "Classes";
     ViewData["Crumbs"] = new List<Crumb> { new("Workspace", Url.Page("/Index")), new("Classes") };
     const string createId = "new-class";
     var createFailed = Model.FailedFormId == 0;
+    var nameFailed = createFailed && Model.FormError is not null;
+    var createTimeFailed = createFailed && Model.CreateTimeError is not null;
 }
 
 <header class="ev-page-head">
@@ -74,6 +78,53 @@
                     }
                 </div>
 
+                @{
+                    var times = Model.WeeklyTimes.GetValueOrDefault(c.Id) ?? new();
+                    var timeOpen = Model.FailedTimeFormId == c.Id;
+                    var tId = $"time-{c.Id}";
+                }
+                <div class="ev-class-times" aria-labelledby="@tId-title">
+                    <h3 class="ev-small ev-muted ev-class-times-title" id="@tId-title"><icon name="calendar-clock" class="sm" /> Weekly lessons</h3>
+                    @if (times.Count == 0)
+                    {
+                        <p class="ev-hint">Not in the teaching timetable yet. Add the weekly lesson times so attendance is tracked automatically.</p>
+                    }
+                    else
+                    {
+                        <ul class="ev-class-time-list">
+                            @foreach (var t in times)
+                            {
+                                var canRemove = StudentClassService.CanTeacherRemove(t, Model.Clock.Today);
+                                <li>
+                                    <span><b>@(t.DayOfWeek)s</b> <span class="ev-num">@TeachingPageModel.Range(t.StartTime, t.EndTime)</span></span>
+                                    <span class="ev-hint">@(StudentClassService.FirstLesson(t) is var first && first > Model.Clock.Today ? $"First lesson {first:d MMM yyyy}" : $"Since {first:d MMM yyyy}")@(t.EffectiveTo is DateOnly to ? $" · until {to:d MMM yyyy}" : "")</span>
+                                    @if (canRemove)
+                                    {
+                                        <form method="post" asp-page-handler="RemoveTime" asp-route-id="@c.Id" asp-route-scheduleId="@t.Id"
+                                              data-confirm="It is removed from the teaching timetable before its first lesson." data-confirm-title="Remove this weekly lesson?"
+                                              data-confirm-action="Remove" data-confirm-tone="danger" data-confirm-icon="calendar-x">
+                                            <button type="submit" class="ev-btn ev-btn-quiet ev-btn-sm"><icon name="x" class="sm" /> Remove<span class="sr-only"> @(t.DayOfWeek) lesson of @c.Name</span></button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="ev-hint">An admin can change or end it.</span>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    }
+                    <details class="ev-class-edit" open="@timeOpen">
+                        <summary class="ev-btn ev-btn-quiet ev-btn-sm"><icon name="plus" class="sm" /> Add weekly lesson<span class="sr-only"> for @c.Name</span></summary>
+                        <form method="post" asp-page-handler="AddTime" asp-route-id="@c.Id" class="ev-form ev-class-form" novalidate>
+                            <partial name="_WeeklyTimeFields" model="@(new Evalora.Areas.Teacher.Pages.Classes.WeeklyTimeFields(tId, today,
+                                timeOpen ? Model.Day : null, timeOpen ? Model.Start : null, timeOpen ? Model.End : null, timeOpen ? Model.From : null, timeOpen))" />
+                            @if (timeOpen) { <span class="ev-error-text" role="alert">@Model.TimeError</span> }
+                            <div class="ev-cluster"><button type="submit" class="ev-btn ev-btn-primary ev-btn-sm">Add to timetable</button></div>
+                        </form>
+                    </details>
+                </div>
+
                 <details class="ev-class-edit" open="@editOpen">
                     <summary class="ev-btn ev-btn-quiet ev-btn-sm"><icon name="pencil" class="sm" /> Edit details<span class="sr-only"> of @c.Name</span></summary>
                     <form method="post" asp-page-handler="Update" asp-route-id="@c.Id" class="ev-form ev-class-form" novalidate>
@@ -106,8 +157,8 @@
                 <div class="ev-field">
                     <label class="ev-label" for="@createId-name">Class name</label>
                     <input class="ev-input" id="@createId-name" name="Name" value="@(createFailed ? Model.Name : null)" maxlength="@StudentClassService.NameMaxLength" required
-                           aria-invalid="@(createFailed ? "true" : "false")" aria-describedby="@(createFailed ? createId + "-err" : createId + "-name-hint")" />
-                    @if (createFailed) { <span class="ev-error-text" id="@createId-err">@Model.FormError</span> }
+                           aria-invalid="@(nameFailed ? "true" : "false")" aria-describedby="@(nameFailed ? createId + "-err" : createId + "-name-hint")" />
+                    @if (nameFailed) { <span class="ev-error-text" id="@createId-err">@Model.FormError</span> }
                     else { <span class="ev-hint" id="@createId-name-hint">For example the group's room or timetable name.</span> }
                 </div>
                 <div class="ev-field">
@@ -118,6 +169,13 @@
                     </select>
                     <span class="ev-hint" id="@createId-level-hint">With a level set, the code only works for assessments of that level.</span>
                 </div>
+                <fieldset class="ev-fieldset ev-class-time" aria-describedby="@createId-time-hint@(createTimeFailed ? " " + createId + "-time-err" : "")">
+                    <legend class="ev-label">Weekly lesson <span class="ev-optional">(optional)</span></legend>
+                    <span class="ev-hint" id="@createId-time-hint">Adds the class to the teaching timetable, so its lessons appear in attendance. You can add more times later.</span>
+                    <partial name="_WeeklyTimeFields" model="@(new Evalora.Areas.Teacher.Pages.Classes.WeeklyTimeFields(createId, today,
+                        createFailed ? Model.Day : null, createFailed ? Model.Start : null, createFailed ? Model.End : null, createFailed ? Model.From : null, createTimeFailed))" />
+                    @if (createTimeFailed) { <span class="ev-error-text" id="@createId-time-err">@Model.CreateTimeError</span> }
+                </fieldset>
                 <button type="submit" class="ev-btn ev-btn-primary ev-btn-block"><icon name="plus" class="sm" /> Create class</button>
             </form>
         </section>
@@ -128,6 +186,7 @@
                 <li><icon name="link" /><span>Students open your assessment link and enter their class code. The same link works for every class.</span></li>
                 <li><icon name="refresh-cw" /><span><strong>New code</strong> replaces a code that was shared too widely. Earlier submissions stay in the class.</span></li>
                 <li><icon name="ban" /><span><strong>Deactivate</strong> stops new attempts with the code without removing any results.</span></li>
+                <li><icon name="calendar-clock" /><span><strong>Weekly lessons</strong> go straight into the school's teaching timetable for attendance. Once a lesson has started, admins change or end it.</span></li>
             </ul>
         </section>
     </aside>

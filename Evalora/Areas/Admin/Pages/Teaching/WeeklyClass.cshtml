@@ -63,8 +63,26 @@
                 <span asp-validation-for="Input.End" class="field-validation-error"></span>
             </div>
             <div class="ev-field span-2">
+                <label asp-for="Input.StudentClassId" class="ev-label">Teacher's class <span class="ev-optional">(optional)</span></label>
+                <select asp-for="Input.StudentClassId" class="ev-select" aria-describedby="class-hint">
+                    <option value="">Not linked to a class</option>
+                    @foreach (var g in Model.ClassOptions.GroupBy(c => c.TeacherName))
+                    {
+                        <optgroup label="@g.Key">
+                            @foreach (var c in g)
+                            {
+                                <option value="@c.Id" selected="@(c.Id == Model.Input.StudentClassId)">@c.Name@(c.IsActive ? "" : " (deactivated)")</option>
+                            }
+                        </optgroup>
+                    }
+                </select>
+                <span class="ev-hint" id="class-hint">A class created by the teacher (with a class code). It must belong to the teacher chosen above. Teachers can also add their classes' weekly lessons themselves.</span>
+                <span asp-validation-for="Input.StudentClassId" class="field-validation-error"></span>
+            </div>
+            <div class="ev-field span-2">
                 <label asp-for="Input.Label" class="ev-label">Class name <span class="ev-optional">(optional)</span></label>
-                <input asp-for="Input.Label" class="ev-input" maxlength="100" placeholder="e.g. Grade 8 Mathematics" />
+                <input asp-for="Input.Label" class="ev-input" maxlength="100" placeholder="e.g. Grade 8 Mathematics" aria-describedby="label-hint" />
+                <span class="ev-hint" id="label-hint">Left empty, the linked class's name is used.</span>
                 <span asp-validation-for="Input.Label" class="field-validation-error"></span>
             </div>
             <div class="ev-field span-2">

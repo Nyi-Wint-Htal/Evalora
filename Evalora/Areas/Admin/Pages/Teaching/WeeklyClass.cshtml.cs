@@ -37,7 +37,15 @@ public class WeeklyClassModel : TeachingPageModel
         public DateOnly? From { get; set; }
 
         public DateOnly? To { get; set; }
+
+        /// <summary>Optional: the teacher's class (with a class code) these lessons are for.</summary>
+        public int? StudentClassId { get; set; }
     }
+
+    public sealed record ClassOption(int Id, string Name, string TeacherId, string TeacherName, bool IsActive);
+
+    /// <summary>Teachers' classes, for linking a weekly class to one.</summary>
+    public List<ClassOption> ClassOptions { get; private set; } = new();
 
     [BindProperty] public InputModel Input { get; set; } = new();
 
@@ -48,6 +56,10 @@ public class WeeklyClassModel : TeachingPageModel
     private async Task<bool> LoadAsync(int? id)
     {
         await LoadTeachersAsync();
+        ClassOptions = await _db.StudentClasses.AsNoTracking()
+            .OrderBy(c => c.Teacher.FullName).ThenBy(c => c.Name)
+            .Select(c => new ClassOption(c.Id, c.Name, c.TeacherId, c.Teacher.FullName, c.IsActive))
+            .ToListAsync();
         if (id is null) return true;
         Existing = await _db.TeachingSchedules.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id);
         if (Existing is null || (Existing.EffectiveTo is DateOnly to && to < Clock.Today)) return false;
@@ -70,7 +82,7 @@ public class WeeklyClassModel : TeachingPageModel
             Input = new InputModel
             {
                 TeacherId = s.TeacherId, Day = s.DayOfWeek, Start = s.StartTime, End = s.EndTime,
-                Label = s.Label, Notes = s.Notes, To = s.EffectiveTo,
+                Label = s.Label, Notes = s.Notes, To = s.EffectiveTo, StudentClassId = s.StudentClassId,
                 From = HasStarted ? Clock.Today : s.EffectiveFrom
             };
         }
@@ -94,9 +106,9 @@ public class WeeklyClassModel : TeachingPageModel
 
         ServiceResult result = Existing is null
             ? await Sessions.AddScheduleAsync(Input.TeacherId!, Input.Day!.Value, Input.Start!.Value, Input.End!.Value,
-                Input.Label, Input.Notes, Input.From!.Value, Input.To, ActorId)
+                Input.Label, Input.Notes, Input.From!.Value, Input.To, ActorId, Input.StudentClassId)
             : await Sessions.EditScheduleAsync(Existing.Id, Input.TeacherId!, Input.Day!.Value, Input.Start!.Value, Input.End!.Value,
-                Input.Label, Input.Notes, Input.From!.Value, Input.To, ActorId);
+                Input.Label, Input.Notes, Input.From!.Value, Input.To, ActorId, Input.StudentClassId);
         if (!result.Ok)
         {
             ModelState.AddModelError(string.Empty, result.Error!);

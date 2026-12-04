@@ -11,8 +11,21 @@ Students enter a **class code** when they start an assessment. The code links th
 - **Edit details** renames the class or changes its level.
 - **Submissions** (`/Teacher/Classes/{id}`) lists the class's submissions across all the teacher's assessments, with statistics per assessment and a CSV export.
 - The workspace warns when the teacher has no active class, because students can't start without a code.
+- **Weekly lessons** put the class into the admin teaching timetable (see below).
 
 Every action is checked on the server against the signed-in teacher. Another teacher's class answers **404**.
+
+## Weekly lessons and the teaching timetable
+
+A class can have weekly lessons (day, start, end, first lesson date). Each one is a normal weekly class in **Teaching schedule**, for the class's teacher, labelled with the class name and linked to the class (`TeachingSchedules.StudentClassId`). Its lessons are generated into **Daily attendance** and **Attendance reports** like any other weekly class, so admins don't enter them again.
+
+- **Where teachers add them:** in the optional *Weekly lesson* fields when creating a class, or with **Add weekly lesson** on a class card.
+- **Checks:** the same as for admins. The end must be after the start, and the lesson must not overlap the teacher's other weekly or one-off classes. Teachers can only start lessons today or later, so they can't create back-dated attendance obligations.
+- **Removing:** a teacher can remove a weekly lesson only before its first lesson date. After that it is part of attendance records, and only an admin can change or end it (as for any weekly class: past lessons and recorded outcomes are kept).
+- **Renaming** a class relabels its running weekly lessons and their lessons still to come. Past lessons keep the name they had.
+- **Admins:** the timetable marks these slots **Added by teacher** (or **Linked class** when an admin linked them). The weekly-class form has a **Teacher's class** picker to link any slot to one of that teacher's classes. A class of another teacher is refused. Left empty, the label defaults to the class name.
+- **Deactivating** a class's code does not end its lessons; the class may still be taught. An admin ends them in the timetable when the class stops.
+- **Activity log:** `class.timetable-added` and `class.timetable-removed` record each teacher change.
 
 ## Students: the start form
 
@@ -58,5 +71,7 @@ Additive only:
   - unique indexes on `Code` and on `(TeacherId, Name)`
   - foreign keys to `AspNetUsers` and `Levels` with `RESTRICT`
 - new nullable column `TestAttempts.StudentClassId`, indexed, foreign key `RESTRICT`
+
+Migration `V6ClassTimetable` (also additive) adds the nullable column `TeachingSchedules.StudentClassId`, an index and a foreign key `RESTRICT` to `StudentClasses`.
 
 No existing column changes and no data is rewritten. `deploy/supabase-post-migration.sql` already grants on every table in the schema, so RLS and grants cover the new table.

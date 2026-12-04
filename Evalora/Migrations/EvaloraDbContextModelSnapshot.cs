@@ -810,6 +810,9 @@ namespace Evalora.Migrations
                     b.Property<TimeOnly>("StartTime")
                         .HasColumnType("time without time zone");
 
+                    b.Property<int?>("StudentClassId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("TeacherId")
                         .IsRequired()
                         .HasColumnType("text");
@@ -817,6 +820,8 @@ namespace Evalora.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ReplacesScheduleId");
+
+                    b.HasIndex("StudentClassId");
 
                     b.HasIndex("TeacherId", "DayOfWeek");
 
@@ -1568,6 +1573,11 @@ namespace Evalora.Migrations
                         .HasForeignKey("ReplacesScheduleId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("Evalora.Models.StudentClass", "StudentClass")
+                        .WithMany("Schedules")
+                        .HasForeignKey("StudentClassId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Evalora.Models.ApplicationUser", "Teacher")
                         .WithMany()
                         .HasForeignKey("TeacherId")
@@ -1575,6 +1585,8 @@ namespace Evalora.Migrations
                         .IsRequired();
 
                     b.Navigation("ReplacesSchedule");
+
+                    b.Navigation("StudentClass");
 
                     b.Navigation("Teacher");
                 });
@@ -1788,6 +1800,8 @@ namespace Evalora.Migrations
             modelBuilder.Entity("Evalora.Models.StudentClass", b =>
                 {
                     b.Navigation("Attempts");
+
+                    b.Navigation("Schedules");
                 });
 
             modelBuilder.Entity("Evalora.Models.Subject", b =>

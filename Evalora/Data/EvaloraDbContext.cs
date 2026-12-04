@@ -473,6 +473,7 @@ public class EvaloraDbContext : IdentityDbContext<ApplicationUser>, IDataProtect
         {
             s.HasOne(x => x.Teacher).WithMany().HasForeignKey(x => x.TeacherId).OnDelete(DeleteBehavior.Restrict);
             s.HasOne(x => x.ReplacesSchedule).WithMany().HasForeignKey(x => x.ReplacesScheduleId).OnDelete(DeleteBehavior.Restrict);
+            s.HasOne(x => x.StudentClass).WithMany(c => c.Schedules).HasForeignKey(x => x.StudentClassId).OnDelete(DeleteBehavior.Restrict);
             s.Property(x => x.Label).HasMaxLength(100);
             s.Property(x => x.Notes).HasMaxLength(500);
             s.Property(x => x.CreatedById).HasMaxLength(450);

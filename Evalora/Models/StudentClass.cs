@@ -31,4 +31,7 @@ public class StudentClass
     public DateTime CodeChangedAt { get; set; }
 
     public ICollection<TestAttempt> Attempts { get; set; } = new List<TestAttempt>();
+
+    /// <summary>Weekly lessons of this class in the teaching timetable (used for attendance).</summary>
+    public ICollection<Teaching.TeachingSchedule> Schedules { get; set; } = new List<Teaching.TeachingSchedule>();
 }

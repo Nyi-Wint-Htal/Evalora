@@ -20,6 +20,10 @@ public class TeachingSchedule
     public string? Label { get; set; }
     public string? Notes { get; set; }
 
+    /// <summary>The teacher's class (with a class code) these lessons are for, if any.</summary>
+    public int? StudentClassId { get; set; }
+    public StudentClass? StudentClass { get; set; }
+
     public DateOnly EffectiveFrom { get; set; }
     /// <summary>Last date the schedule applies (inclusive). Null means open-ended.</summary>
     public DateOnly? EffectiveTo { get; set; }
