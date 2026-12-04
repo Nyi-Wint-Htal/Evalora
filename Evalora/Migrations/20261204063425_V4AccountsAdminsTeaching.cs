@@ -4,7 +4,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
-namespace Evalora.Data.Migrations
+namespace Evalora.Migrations
 {
     /// <inheritdoc />
     public partial class V4AccountsAdminsTeaching : Migration

@@ -9,7 +9,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
-namespace Evalora.Data.Migrations
+namespace Evalora.Migrations
 {
     [DbContext(typeof(EvaloraDbContext))]
     [Migration("20261204063425_V4AccountsAdminsTeaching")]
