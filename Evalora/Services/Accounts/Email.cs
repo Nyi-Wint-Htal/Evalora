@@ -29,6 +29,9 @@ public interface IAppEmailSender
 {
     bool IsConfigured { get; }
 
+    /// <summary>Name of the delivery service, shown to the Super Admin.</summary>
+    string Provider => "Email";
+
     /// <summary>Returns false if the message could not be handed to the mail server.</summary>
     Task<bool> SendAsync(string to, string subject, string textBody, CancellationToken cancellationToken = default);
 }
@@ -45,6 +48,8 @@ public sealed class SmtpEmailSender : IAppEmailSender
     }
 
     public bool IsConfigured => _options.IsConfigured;
+
+    public string Provider => "SMTP";
 
     public async Task<bool> SendAsync(string to, string subject, string textBody, CancellationToken cancellationToken = default)
     {

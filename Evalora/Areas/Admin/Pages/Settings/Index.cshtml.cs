@@ -30,6 +30,8 @@ public class IndexModel : PageModel
     }
 
     public bool EmailConfigured => _email.IsConfigured;
+    public string EmailProvider => _email.Provider;
+    public string? MyEmail { get; private set; }
     public List<(string Id, string Label)> Zones { get; private set; } = new();
     public DateTime? UpdatedAt { get; private set; }
     public string? UpdatedBy { get; private set; }
@@ -81,6 +83,30 @@ public class IndexModel : PageModel
         return RedirectToPage();
     }
 
+    /// <summary>Sends a test message to the signed-in Super Admin's own address.</summary>
+    public async Task<IActionResult> OnPostTestEmailAsync(CancellationToken cancellationToken)
+    {
+        var me = await _users.GetUserAsync(User);
+        if (!_email.IsConfigured || me?.Email is not string to)
+        {
+            TempData["ErrorMessage"] = "Email isn't configured, so no test message was sent.";
+            return RedirectToPage();
+        }
+
+        var sent = await _email.SendAsync(to, "Evalora test email",
+            $"Hello {me.FullName},\n\n" +
+            $"This is a test message from Evalora, sent with {_email.Provider} at {_time.GetUtcNow():d MMMM yyyy, HH:mm} UTC. " +
+            "Email delivery is working.\n\n" +
+            "You can ignore this email.", cancellationToken);
+        _log.Add(me.Id, "settings.test-email", "System", "1",
+            sent ? "Sent a test email." : "A test email could not be sent.");
+        await _db.SaveChangesAsync(cancellationToken);
+        TempData[sent ? "SuccessMessage" : "ErrorMessage"] = sent
+            ? $"Test email sent to {to}. It can take a minute to arrive; check spam if it doesn't."
+            : $"{_email.Provider} didn't accept the test email. The application log names the reason (for example, an unverified sending domain).";
+        return RedirectToPage();
+    }
+
     private async Task<Models.SystemSettings> LoadSettingsAsync() =>
         await _db.SystemSettings.FirstOrDefaultAsync(x => x.Id == Models.SystemSettings.SingletonId)
         ?? throw new InvalidOperationException("The system settings row is missing.");
@@ -98,6 +124,7 @@ public class IndexModel : PageModel
             })
             .ToList();
         if (!Zones.Any(z => z.Id == TimeZone)) Zones.Insert(0, (TimeZone, TimeZone));
+        MyEmail = (await _users.GetUserAsync(User))?.Email;
         UpdatedAt = s.UpdatedAt;
         if (s.UpdatedById != null) UpdatedBy = (await _users.FindByIdAsync(s.UpdatedById))?.FullName;
     }

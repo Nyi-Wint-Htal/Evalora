@@ -24,3 +24,10 @@ services:
         sync: false
       - key: InitialAdmin__Password
         sync: false
+      # Email through Resend (optional). Without these, staff share links by hand.
+      - key: Email__Resend__ApiKey
+        sync: false            # secret: a Resend API key with "Sending access"
+      - key: Email__Resend__From
+        sync: false            # e.g. no-reply@your-verified-domain
+      - key: App__PublicUrl
+        sync: false            # e.g. https://evalora-2tve.onrender.com (used in email links)

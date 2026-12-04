@@ -53,14 +53,21 @@
         <div class="ev-card-body ev-stack">
             @if (Model.EmailConfigured)
             {
-                <p><span class="ev-badge ev-badge-success"><icon name="circle-check" /> Configured</span></p>
+                <p><span class="ev-badge ev-badge-success"><icon name="circle-check" /> Configured</span> <span class="ev-small ev-muted">Sent with @Model.EmailProvider</span></p>
                 <p class="ev-hint">Invitations, password resets, email confirmations and notifications are sent by email.</p>
+                @if (!string.IsNullOrEmpty(Model.MyEmail))
+                {
+                    <form method="post" asp-page-handler="TestEmail">
+                        <button type="submit" class="ev-btn ev-btn-secondary ev-btn-sm"><icon name="send" class="sm" /> Send a test email</button>
+                    </form>
+                    <p class="ev-hint">Sends a short message to @Model.MyEmail.</p>
+                }
             }
             else
             {
                 <p><span class="ev-badge ev-badge-warning"><icon name="circle-alert" /> Not configured</span></p>
                 <p class="ev-hint">Evalora can't send email, so you share invitation, activation and reset links yourself, people can't change their own email, and notifications are off.</p>
-                <p class="ev-hint">To turn email on, set these environment variables on the hosting service (Render) and redeploy: <code>Email__Smtp__Host</code>, <code>Email__Smtp__Port</code>, <code>Email__Smtp__Username</code>, <code>Email__Smtp__Password</code>, <code>Email__Smtp__From</code>, and <code>App__PublicUrl</code> (the site's address for links).</p>
+                <p class="ev-hint">To turn email on, set these environment variables on the hosting service (Render) and redeploy: <code>Email__Resend__ApiKey</code> and <code>Email__Resend__From</code> (an address on a domain verified in Resend), and <code>App__PublicUrl</code> (the site's address for links). SMTP settings (<code>Email__Smtp__…</code>) also work.</p>
             }
         </div>
     </section>
