@@ -970,3 +970,25 @@ a.ev-ticket-stub:focus-visible { outline: 3px solid var(--c-focus); outline-offs
     .ev-config-table .ev-input { max-width: none; }
     .ev-config-table td.num { text-align: left; font: 700 var(--fs-lg)/40px var(--font-num); }
 }
+
+/* Status pages (404, 403, ...): cut-paper numerals with Curio */
+.ev-status-page { width: 100%; max-width: 1040px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: var(--sp-8); align-items: center; }
+.ev-status-art { position: relative; display: grid; justify-items: center; gap: var(--sp-4); }
+.ev-status-code { display: flex; gap: 10px; }
+.ev-status-code span { display: grid; place-items: center; width: clamp(76px, 11vw, 120px); height: clamp(100px, 14vw, 156px); border: var(--bw) solid var(--c-pop); border-radius: 18px; box-shadow: 5px 5px 0 var(--c-pop); font: 700 clamp(3.4rem, 8vw, 5.6rem)/1 var(--font-num); letter-spacing: -.04em; color: var(--ink); background: var(--c-amber); transform: rotate(-5deg); }
+.ev-status-code span:nth-child(2) { background: var(--ember-400); transform: rotate(3deg) translateY(10px); }
+.ev-status-code span:nth-child(3) { background: var(--c-mint); transform: rotate(-2deg); }
+.ev-status-art .ev-mascot { margin-top: -18px; }
+.ev-status-body h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 1.04; }
+.ev-status-note { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; padding: var(--sp-4) var(--sp-5); background: var(--c-surface); border: var(--bw) solid var(--c-line); border-radius: var(--r-md); box-shadow: var(--shadow-1); }
+.ev-status-note p { margin: 0; font-size: var(--fs-sm); color: var(--c-text-2); }
+.ev-status-note .ev-icon { width: 22px; height: 22px; color: var(--c-primary-text); }
+@media (max-width: 767.98px) {
+    .ev-status-page { grid-template-columns: minmax(0, 1fr); gap: var(--sp-6); text-align: left; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .ev-status-code span { animation: ev-status-drop .5s var(--ease-out, ease-out) both; }
+    .ev-status-code span:nth-child(2) { animation-delay: .08s; }
+    .ev-status-code span:nth-child(3) { animation-delay: .16s; }
+}
+@keyframes ev-status-drop { from { opacity: 0; translate: 0 -24px; } }

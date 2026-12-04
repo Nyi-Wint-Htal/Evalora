@@ -1,0 +1,51 @@
+@page "/status"
+@model StatusCodeModel
+@{
+    var (title, accent, text, pose) = Model.Code switch
+    {
+        404 => ("This page took a", "wrong turn", "The link may be mistyped, or the page has moved or been removed.", "confused"),
+        403 => ("This page is", "not for you", "Your account or this browser doesn't have access to this page.", "thinking"),
+        400 => ("That request", "didn't work", "Something in the request wasn't quite right. Go back and try again.", "confused"),
+        410 => ("This page is", "gone", "It has been removed and won't be coming back.", "empty"),
+        429 => ("Let's take a", "breather", "There were too many requests in a short time. Wait a minute, then try again.", "waiting"),
+        _ => ("Something went", "wrong", "We couldn't complete your request. Please try again in a moment.", "confused"),
+    };
+    ViewData["Title"] = $"{title} {accent} (error {Model.Code})";
+    var isAdmin = User.IsInRole("Admin");
+    var isTeacher = User.IsInRole("Teacher");
+}
+
+<section class="ev-status-page" aria-labelledby="status-title">
+    <div class="ev-status-art" aria-hidden="true">
+        <span class="ev-status-code">
+            @foreach (var c in Model.Code.ToString())
+            {
+                <span>@c</span>
+            }
+        </span>
+        <mascot pose="@pose" size="md" eager="true" />
+    </div>
+    <div class="ev-status-body ev-stack">
+        <p class="ev-kicker">Error @Model.Code</p>
+        <h1 id="status-title">@title <em class="ev-squig">@accent</em></h1>
+        <p class="lead">@text</p>
+        @if (Model.Code is 403 or 404)
+        {
+            <div class="ev-status-note">
+                <icon name="graduation-cap" />
+                <p><strong>Taking an assessment?</strong> Open the full link your teacher gave you again. On a different device or browser, enter your email and resume code to continue. Your saved answers are kept.</p>
+            </div>
+        }
+        <div class="ev-cluster">
+            @if (isAdmin)
+            {
+                <a class="ev-btn ev-btn-primary" asp-area="Admin" asp-page="/Index"><icon name="layout-dashboard" class="sm" /> Command center</a>
+            }
+            else if (isTeacher)
+            {
+                <a class="ev-btn ev-btn-primary" asp-area="Teacher" asp-page="/Index"><icon name="layout-dashboard" class="sm" /> Your workspace</a>
+            }
+            <a class="ev-btn @(isAdmin || isTeacher ? "ev-btn-secondary" : "ev-btn-primary")" href="~/"><icon name="house" class="sm" /> Home</a>
+        </div>
+    </div>
+</section>

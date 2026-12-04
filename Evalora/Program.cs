@@ -214,6 +214,16 @@ app.UseWhen(
     context => !context.Request.Path.StartsWithSegments("/healthz"),
     branch => branch.UseHttpsRedirection());
 
+// Friendly page for empty error responses (such as NotFound()) to page
+// navigations: GET requests that accept HTML. Autosave, submission and other
+// script calls keep their plain status codes, and the original status code
+// is kept on the response.
+app.UseWhen(
+    context => HttpMethods.IsGet(context.Request.Method)
+        && context.Request.Headers.Accept.ToString().Contains("text/html", StringComparison.OrdinalIgnoreCase)
+        && !context.Request.Path.StartsWithSegments("/healthz"),
+    branch => branch.UseStatusCodePagesWithReExecute("/status", "?code={0}"));
+
 app.UseMiddleware<SecurityHeadersMiddleware>();
 
 app.UseStaticFiles();
