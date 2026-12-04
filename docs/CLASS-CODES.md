@@ -71,6 +71,10 @@ Statistics come from the stored effective score (`TestAttempt.Score / MaxScore`)
 - Attempts made before class codes have no class. They stay visible everywhere and are grouped as **Unassigned (before class codes)**. They are never guessed into a class.
 - Existing assessment links keep working. Students just need a class code from now on.
 
+## Deleting attempts made before class codes
+
+**System settings** (Super Admin only) has a *Submissions without a class* card. It shows how many submitted and unfinished attempts have no class (made before class codes; *Unassigned* in results) and deletes all of them, with their answers and question snapshots, from every assessment. This is for removing test data and cannot be undone. It needs the word DELETE typed and a confirmation, and it refuses if the number changed since the page was opened. The activity log records the counts (`attempts.unassigned-deleted`), never student names, emails or answers. Attempts with a class are never touched.
+
 ## Codes
 
 - Teachers type the school's existing code. It may use letters (any language), numbers, spaces and `- . / _`, up to 40 characters, with 3 to 32 letters or numbers.
