@@ -28,7 +28,7 @@
 
 @if (Model.Teachers.Count == 0)
 {
-    <section class="ev-card">
+    <section class="ev-card" data-tour="teachers-list">
         <div class="ev-empty">
             <mascot pose="empty" size="md" />
             <h2 class="h3">No teachers yet</h2>
@@ -39,7 +39,7 @@
 }
 else
 {
-    <section class="ev-stack" data-filter-scope="#teachers-list" aria-labelledby="teachers-title">
+    <section class="ev-stack" data-filter-scope="#teachers-list" aria-labelledby="teachers-title" data-tour="teachers-list">
         <h2 id="teachers-title" class="sr-only">Teacher accounts</h2>
         <div class="ev-shelf">
             <div class="ev-seg" role="group" aria-label="Filter by status">

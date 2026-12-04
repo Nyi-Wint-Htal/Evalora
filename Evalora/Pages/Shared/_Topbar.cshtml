@@ -47,6 +47,21 @@
     }
 
     <div class="ev-top-actions">
+        <div class="ev-menu-wrap" data-tour="help-menu">
+            <button type="button" class="ev-icon-btn" id="ev-help-button" data-menu-button aria-controls="ev-help-menu" aria-expanded="false" aria-haspopup="menu" aria-label="Help and tours" data-tooltip="Help and tours">
+                <icon name="circle-help" />
+            </button>
+            <div class="ev-menu ev-help-menu" id="ev-help-menu" role="menu" aria-labelledby="ev-help-button" hidden>
+                <p class="ev-menu-label">Help</p>
+                <button type="button" class="ev-menu-item" role="menuitem" data-tour-here hidden><icon name="sparkles" /> Guide to this page</button>
+                @foreach (var t in Evalora.Services.Onboarding.TourCatalog.For(User))
+                {
+                    <button type="button" class="ev-menu-item" role="menuitem" data-tour-start="@t.Key"><icon name="play" /> Take the @t.Title.ToLowerInvariant()</button>
+                }
+                <div class="ev-menu-sep" role="separator"></div>
+                <a class="ev-menu-item" role="menuitem" asp-area="" asp-page="/Help"><icon name="circle-help" /> Help and tours</a>
+            </div>
+        </div>
         <button type="button" class="ev-icon-btn" data-theme-toggle aria-label="Switch theme" data-tooltip="Switch theme">
             <icon name="moon" class="ev-theme-icon-moon" /><icon name="sun" class="ev-theme-icon-sun" />
         </button>

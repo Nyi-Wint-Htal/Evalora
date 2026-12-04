@@ -12,7 +12,7 @@
     var drafts = Model.TestCount - Model.PublishedTestCount;
 }
 
-<section class="ev-card ev-card-brand is-cobalt ev-welcome" aria-labelledby="welcome-title">
+<section class="ev-card ev-card-brand is-cobalt ev-welcome" aria-labelledby="welcome-title" data-tour="admin-welcome">
     <div>
         <p class="ev-eyebrow"><icon name="sparkles" class="sm" /> @DateTime.Now.ToString("dddd, d MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))</p>
         <h1 id="welcome-title">@greeting, <em>@firstName</em></h1>
@@ -167,7 +167,7 @@
         }
     </section>
 
-    <section class="ev-card" aria-labelledby="actions-title">
+    <section class="ev-card" aria-labelledby="actions-title" data-tour="admin-quick">
         <div class="ev-card-head"><h2 id="actions-title" class="ev-marker">Quick actions</h2></div>
         <div class="ev-quick">
             <a class="ev-quick-tile" asp-page="/Tests/Create"><span class="ev-stat-icon"><icon name="file-plus" /></span><b>Create an assessment</b><span>Title, subject, level and time limit</span></a>

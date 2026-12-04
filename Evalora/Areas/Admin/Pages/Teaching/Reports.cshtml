@@ -19,7 +19,7 @@
         <h1>Attendance <em>reports</em></h1>
         <p class="ev-page-sub">Figures are counted from the class records each time you open the report, so they always match Daily attendance.</p>
     </div>
-    <div class="ev-page-actions">
+    <div class="ev-page-actions" data-tour="reports-export">
         <a class="ev-btn ev-btn-secondary" asp-page-handler="Export" asp-route-view="@view" asp-route-month="@(Model.Monthly ? Model.MonthIso : null)" asp-route-date="@(Model.Monthly ? null : TeachingPageModel.Iso(Model.Date))" asp-route-teacher="@Model.TeacherId" asp-route-kind="classes"><icon name="file-spreadsheet" class="sm" /> Class list (CSV)</a>
         <a class="ev-btn ev-btn-primary" asp-page-handler="Export" asp-route-view="@view" asp-route-month="@(Model.Monthly ? Model.MonthIso : null)" asp-route-date="@(Model.Monthly ? null : TeachingPageModel.Iso(Model.Date))" asp-route-teacher="@Model.TeacherId" asp-route-kind="summary"><icon name="download" class="sm" /> Summary (CSV)</a>
     </div>
@@ -35,7 +35,7 @@
         <h2 class="ev-day-title">@Model.PeriodLabel</h2>
         <a class="ev-btn ev-btn-secondary ev-btn-sm" asp-route-view="@view" asp-route-month="@next.m" asp-route-date="@next.d" asp-route-teacher="@Model.TeacherId" aria-label="Next @(Model.Monthly ? "month" : "day")"><icon name="chevron-right" class="sm" /></a>
     </nav>
-    <form method="get" class="ev-cluster ev-day-form" role="search" aria-label="Report filters">
+    <form method="get" class="ev-cluster ev-day-form" role="search" aria-label="Report filters" data-tour="reports-filters">
         <input type="hidden" name="view" value="@view" />
         @if (Model.Monthly)
         {

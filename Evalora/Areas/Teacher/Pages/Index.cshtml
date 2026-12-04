@@ -9,7 +9,7 @@
     var openLinks = Model.MyAssessments.Count(a => a.IsOpen);
 }
 
-<section class="ev-card ev-card-brand is-mint ev-welcome" aria-labelledby="welcome-title">
+<section class="ev-card ev-card-brand is-mint ev-welcome" aria-labelledby="welcome-title" data-tour="teacher-welcome">
     <div>
         <p class="ev-eyebrow"><icon name="graduation-cap" class="sm" /> Teaching workspace</p>
         <h1 id="welcome-title">@greeting, <em>@firstName</em></h1>
@@ -27,7 +27,7 @@
     <mascot pose="welcome" size="lg" eager="true" />
 </section>
 
-<section aria-labelledby="t-stats"><h2 id="t-stats" class="sr-only">Summary</h2>
+<section aria-labelledby="t-stats" data-tour="teacher-stats"><h2 id="t-stats" class="sr-only">Summary</h2>
     <dl class="ev-scoreboard">
         <div class="ev-score"><dt>My assessments</dt><dd><span class="n">@Model.MyAssessments.Count</span><span class="sub">@openLinks open @(openLinks == 1 ? "link" : "links")</span></dd></div>
         <div class="ev-score"><dt>Submissions</dt><dd><span class="n">@Model.TotalSubmissions</span><span class="sub">Across all your links</span></dd></div>
@@ -37,7 +37,7 @@
 </section>
 
 <div class="ev-grid ev-grid-main">
-    <section class="ev-stack" aria-labelledby="mine-title">
+    <section class="ev-stack" aria-labelledby="mine-title" data-tour="teacher-mine">
         <div class="ev-section-title"><h2 id="mine-title">My assessments</h2></div>
         @if (Model.MyAssessments.Count == 0)
         {
@@ -76,7 +76,7 @@
                             <div class="ev-mini-stat"><div class="k">Average</div><div class="v @(st.Average is null ? "is-empty" : "")">@UiFormat.Percent(st.Average)</div></div>
                         </div>
 
-                        <div class="ev-field">
+                        <div class="ev-field" data-tour="teacher-link">
                             <label class="ev-label" for="link-@a.Id">Student link</label>
                             <div class="ev-linkfield">
                                 <input id="link-@a.Id" class="ev-input" value="@url" readonly />
@@ -88,7 +88,7 @@
                             }
                         </div>
                     </div>
-                    <div class="ev-card-foot">
+                    <div class="ev-card-foot" data-tour="teacher-manage">
                         <span class="ev-small ev-muted">@(st.LastSubmittedAt is DateTime last ? "Last submission " + UiFormat.Relative(last, DateTime.UtcNow) : "No submissions yet")</span>
                         <div class="ev-cluster">
                             <form method="post" asp-page-handler="SetLinkOpen" asp-route-id="@a.Id"
@@ -106,7 +106,7 @@
         }
     </section>
 
-    <section class="ev-card" aria-labelledby="t-recent">
+    <section class="ev-card" aria-labelledby="t-recent" data-tour="teacher-recent">
         <div class="ev-card-head"><h2 id="t-recent" class="ev-marker">Recent submissions</h2></div>
         @if (Model.RecentSubmissions.Count == 0)
         {
@@ -135,7 +135,7 @@
     </section>
 </div>
 
-<section class="ev-stack" id="library" aria-labelledby="lib-title" tabindex="-1">
+<section class="ev-stack" id="library" aria-labelledby="lib-title" tabindex="-1" data-tour="teacher-library">
     <div class="ev-section-title">
         <div><h2 id="lib-title">Assessment library</h2><p class="ev-small ev-muted">Published assessments you have not added yet.</p></div>
     </div>

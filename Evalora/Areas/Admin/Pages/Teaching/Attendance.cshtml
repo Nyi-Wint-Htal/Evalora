@@ -34,7 +34,7 @@
         <a class="ev-btn ev-btn-secondary ev-btn-sm" asp-route-date="@TeachingPageModel.Iso(d.AddDays(1))" asp-route-teacher="@Model.TeacherId" aria-label="Next day"><icon name="chevron-right" class="sm" /></a>
         @if (d != Model.Today) { <a class="ev-btn ev-btn-ghost ev-btn-sm" asp-route-teacher="@Model.TeacherId">Today</a> }
     </nav>
-    <form method="get" class="ev-cluster ev-day-form" role="search" aria-label="Choose day and teacher">
+    <form method="get" class="ev-cluster ev-day-form" role="search" aria-label="Choose day and teacher" data-tour="attendance-day">
         <label class="sr-only" for="pick-date">Date</label>
         <input id="pick-date" name="date" type="date" class="ev-input" value="@iso" max="@TeachingPageModel.Iso(Model.Today.AddDays(Evalora.Services.Teaching.ClassSessionService.HorizonDays))" data-autosubmit />
         <label class="sr-only" for="pick-teacher">Teacher</label>
@@ -54,7 +54,7 @@
     <div class="ev-alert ev-alert-info" role="note"><icon name="calendar-off" /><div><b>School closed: @closure.Name.</b> Classes this day are school cancellations and don't count against teachers.</div></div>
 }
 
-<section aria-labelledby="totals-title">
+<section aria-labelledby="totals-title" data-tour="attendance-totals">
     <h2 id="totals-title" class="sr-only">Totals for the day</h2>
     <div class="ev-grid ev-grid-5 ev-att-stats">
         <div class="ev-card ev-stat"><div class="ev-stat-top"><span class="ev-stat-label">Classes</span><span class="ev-stat-icon" aria-hidden="true"><icon name="calendar-days" /></span></div><span class="ev-stat-value @(t.Classes == 0 ? "is-empty" : null)">@t.Classes</span><span class="ev-stat-foot">@withClasses of @o.Teachers.Count teachers teaching@(t.Rescheduled > 0 ? $" · {t.Rescheduled} moved away" : "")</span></div>

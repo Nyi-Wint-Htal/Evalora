@@ -62,6 +62,7 @@ builder.Services.AddScoped<AccountEmails>();
 builder.Services.AddScoped<StaffAccounts>();
 builder.Services.AddScoped<Evalora.Services.Teaching.SchoolClock>();
 builder.Services.AddScoped<Evalora.Services.Teaching.ClassSessionService>();
+builder.Services.AddScoped<Evalora.Services.Onboarding.TourProgressService>();
 builder.Services.AddScoped<Evalora.Services.Teaching.AttendanceReportService>();
 
 // ---------------------------------------------------------------------

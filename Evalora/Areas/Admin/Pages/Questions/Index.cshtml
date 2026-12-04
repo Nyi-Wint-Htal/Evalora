@@ -21,14 +21,14 @@
             @if (filtered) { <li><b>@Model.TotalCount</b> match the filters</li> }
         </ul>
     </div>
-    <div class="ev-page-actions">
+    <div class="ev-page-actions" data-tour="questions-new">
         <a class="ev-btn ev-btn-primary" asp-page="/Questions/Create"><icon name="plus" class="sm" /> New question</a>
     </div>
 </header>
 
 <section class="ev-stack" aria-labelledby="qb-title">
     <h2 id="qb-title" class="sr-only">Questions</h2>
-    <form method="get" class="ev-shelf ev-filter-bar" role="search" aria-label="Filter questions">
+    <form method="get" class="ev-shelf ev-filter-bar" role="search" aria-label="Filter questions" data-tour="questions-filter">
         <div class="ev-search">
             <icon name="search" />
             <label for="Search" class="sr-only">Search question text</label>
