@@ -45,6 +45,8 @@ public class EvaloraFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Assessment:SubmissionGraceSeconds", "120");
         builder.UseSetting("RateLimiting:StudentStartPerMinute", "10000");
         builder.UseSetting("RateLimiting:LoginPerMinute", "10000");
+        builder.UseSetting("RateLimiting:AccountPerMinute", "10000");
+        builder.UseSetting("App:PublicUrl", "https://localhost");
     }
 
     public virtual async Task InitializeAsync()
