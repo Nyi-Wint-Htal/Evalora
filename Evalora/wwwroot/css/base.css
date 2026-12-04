@@ -81,7 +81,7 @@ code, kbd, .font-monospace { font-family: var(--font-mono); }
    colour underneath keeps it readable if background-clip is unsupported. */
 .ev-grad-text {
     color: var(--c-primary-text);
-    background: var(--grad-sunrise);
+    background: linear-gradient(120deg, #5146D4 0%, #8A3FB8 50%, #C23A62 100%);   /* every stop >= 4.7:1 on the page background */
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;

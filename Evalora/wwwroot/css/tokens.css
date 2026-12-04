@@ -55,7 +55,7 @@
     --night-600: #403B63;
 
     /* Brand gradients */
-    --grad-brand: linear-gradient(135deg, #7A6FF5 0%, #6257E8 48%, #4436C9 100%);
+    --grad-brand: linear-gradient(135deg, #6A5FEE 0%, #5A4FE0 45%, #4436C9 100%);   /* white text >= 4.6:1 throughout */
     --grad-sunrise: linear-gradient(120deg, #6257E8 0%, #9A5BE0 45%, #F36F91 100%);
     --grad-mint: linear-gradient(135deg, #5FD6BE 0%, #39BFA5 100%);
     --grad-amber: linear-gradient(135deg, #FFD27E 0%, #FFB547 100%);

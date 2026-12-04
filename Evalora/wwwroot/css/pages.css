@@ -617,12 +617,12 @@ button.ev-switch:focus-visible { outline: 3px solid var(--c-focus); }
     min-height: 220px;
 }
 .ev-welcome h1 { font-size: var(--fs-4xl); letter-spacing: -.04em; line-height: 1.02; }
-.ev-welcome .ev-eyebrow { color: rgba(255, 255, 255, .88); font-weight: 700; }
+.ev-welcome .ev-eyebrow { color: #fff; font-weight: 700; }
 .ev-welcome .ev-page-sub { font-size: var(--fs-base); max-width: 56ch; margin-top: 10px; }
 .ev-welcome .ev-page-actions { margin-top: var(--sp-5); }
 .ev-welcome .ev-mascot { margin: -12px 0 -28px; filter: drop-shadow(0 18px 22px rgba(10, 6, 40, .35)); }
 .ev-welcome-facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; padding: 0; list-style: none; }
-.ev-welcome-facts li { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: var(--r-full); background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .22); font-size: var(--fs-sm); font-weight: 600; }
+.ev-welcome-facts li { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: var(--r-full); background: rgba(255, 255, 255, .10); border: 1px solid rgba(255, 255, 255, .28); font-size: var(--fs-sm); font-weight: 600; }
 .ev-welcome-facts .ev-icon { width: 16px; height: 16px; color: #FFD27E; }
 .ev-welcome::before, .ev-welcome::after { content: ""; position: absolute; pointer-events: none; border-radius: 50%; }
 .ev-welcome::before { width: 140px; height: 140px; right: 26%; top: -70px; border: 2px dashed rgba(255, 255, 255, .18); }
