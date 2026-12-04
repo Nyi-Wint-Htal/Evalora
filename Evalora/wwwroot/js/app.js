@@ -414,4 +414,27 @@
         if (!e.persisted) return;
         if (document.querySelector("button[data-busy-label][aria-busy='true']")) window.location.reload();
     });
+
+    // Field errors: expose them to assistive tech. Each validation message
+    // (server-rendered or added by client validation) marks its field
+    // aria-invalid and is linked to it with aria-describedby.
+    const syncFieldErrors = () => {
+        $$("[data-valmsg-for]").forEach((msg, i) => {
+            const field = document.querySelector(`[name="${CSS.escape(msg.dataset.valmsgFor)}"]`);
+            if (!field) return;
+            if (!msg.id) msg.id = "err-" + (field.id || "f" + i);
+            const ids = (field.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+            const hasError = msg.textContent.trim().length > 0;
+            if (hasError && !ids.includes(msg.id)) {
+                ids.push(msg.id);
+                field.setAttribute("aria-describedby", ids.join(" "));
+            }
+            if (hasError) field.setAttribute("aria-invalid", "true");
+            else if (field.getAttribute("aria-invalid") === "true") field.setAttribute("aria-invalid", "false");
+        });
+    };
+    syncFieldErrors();
+    if ($$("[data-valmsg-for]").length) {
+        new MutationObserver(syncFieldErrors).observe(document.body, { subtree: true, childList: true, characterData: true });
+    }
 })();

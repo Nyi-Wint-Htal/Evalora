@@ -76,9 +76,9 @@
         }
     </section>
 
-    <aside>
+    <aside aria-labelledby="add-title">
         <form method="post" asp-page-handler="Create" class="ev-card ev-card-brand is-sun ev-form-block ev-sticky-card" novalidate>
-            <div class="ev-card-head"><h2>Add a subject</h2></div>
+            <div class="ev-card-head"><h2 id="add-title">Add a subject</h2></div>
             <div class="ev-card-body ev-stack">
                 <div asp-validation-summary="ModelOnly" class="ev-validation-summary" role="alert"></div>
                 <div class="ev-field">

@@ -404,3 +404,8 @@
     .ev-public-head .in { padding: 0 var(--sp-4); }
     .ev-public-main { padding: var(--sp-6) var(--sp-4) var(--sp-12); gap: var(--sp-10); }
 }
+
+/* Keep keyboard focus clear of the fixed bottom navigation (WCAG 2.4.11). */
+@media (max-width: 1023.98px) {
+    html:has(.ev-bottom-nav) { scroll-padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+}

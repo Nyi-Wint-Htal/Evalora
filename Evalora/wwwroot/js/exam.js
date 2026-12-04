@@ -567,6 +567,10 @@
         sheetBtn.setAttribute("aria-expanded", String(open));
         if (scrim) scrim.hidden = !open;
         document.body.classList.toggle("ev-sheet-open", open);
+        // While open, the sheet behaves as a modal dialog: announced as one,
+        // and Tab stays inside it (the page behind is covered by the scrim).
+        if (open) { nav.setAttribute("role", "dialog"); nav.setAttribute("aria-modal", "true"); }
+        else { nav.removeAttribute("role"); nav.removeAttribute("aria-modal"); }
         if (open) nav.querySelector(".ev-qbtn.is-current, .ev-qbtn")?.focus();
     }
 
@@ -595,6 +599,15 @@
         if (event.key === "Escape" && nav && nav.classList.contains("is-open")) {
             setSheet(false);
             sheetBtn?.focus();
+        }
+        if (event.key === "Tab" && nav && nav.classList.contains("is-open")) {
+            const items = [...nav.querySelectorAll("button, a[href], input, [tabindex]:not([tabindex='-1'])")]
+                .filter(el => !el.disabled && el.offsetParent !== null);
+            if (!items.length) return;
+            const first = items[0], last = items[items.length - 1];
+            const inside = nav.contains(document.activeElement);
+            if (event.shiftKey && (document.activeElement === first || !inside)) { event.preventDefault(); last.focus(); }
+            else if (!event.shiftKey && (document.activeElement === last || !inside)) { event.preventDefault(); first.focus(); }
         }
     });
 
