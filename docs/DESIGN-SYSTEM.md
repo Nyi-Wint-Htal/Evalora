@@ -123,23 +123,41 @@ light-paper colours in both themes, so ink text on them stays at 15:1.
 
 ## Accessibility conventions
 
-- One `h1` per page. A skip link leads to `#main`. Landmarks are used throughout.
-- Every input has a visible `<label>`. Errors come from the server-side and
-  unobtrusive validation messages.
+- One `h1` per page. A skip link leads to `#main`. Landmarks are used
+  throughout, and complementary regions are named.
+- Every input has a visible `<label>`. Validation messages (server-side and
+  unobtrusive) set `aria-invalid` on their field and are linked to it with
+  `aria-describedby` (`app.js`, `syncFieldErrors`).
 - Interactive targets are at least 24×24 px (WCAG 2.2 AA). Primary touch
   targets on student screens are 44–56 px.
-- Focus is always visible (`--c-focus`, 3 px outline).
+- Focus is always visible (`--c-focus`, 3 px outline). Below 1024 px,
+  `scroll-padding-bottom` keeps focused items clear of the fixed bottom
+  navigation (WCAG 2.4.11).
 - `prefers-reduced-motion` disables animations and transitions.
 - Status changes such as toasts, autosave state, timer warnings and exam
-  navigation are announced through polite live regions.
+  navigation are announced through polite live regions. The timer is
+  `role="timer"` with `aria-live="off"`; only the 5-minute and 1-minute
+  warnings are announced.
 - Dialogs use the native `<dialog>` element, which gives a focus trap,
-  Escape to close and a backdrop.
+  Escape to close and a backdrop. Focus returns to the control that opened
+  them.
+- The question-map bottom sheet acts as a modal dialog while open
+  (`role="dialog"`, `aria-modal`, Tab kept inside). Escape or the close
+  button returns focus to the header map button; choosing a question closes
+  it and moves focus to that question's heading.
 
-Checked with axe-core 4.14 (WCAG 2.0/2.1/2.2 A and AA rules) on 26 page
-states at widths of 375, 390, 430, 768, 1024, 1366 and 1440 px, in both
-themes. No violations, no horizontal overflow, no console errors. Automated
-checks don't cover everything. Keyboard and screen-reader passes are still
-recommended before major releases.
+### Testing
+
+| Check | Coverage |
+|---|---|
+| axe-core 4.14 (WCAG 2.0/2.1/2.2 A and AA) | 26 page states × 7 widths (375–1440 px) × 2 themes: no violations, no horizontal overflow, no console errors |
+| Keyboard | Every major staff and student page walked with Tab at 1366 and 390 px: every stop has a visible focus style and none is hidden behind sticky or fixed bars. Skip link, row menus, confirm dialogs, the mobile drawer, the question map (rail and sheet) and the submit dialog work by keyboard only |
+| Accessibility tree | Playwright ARIA snapshots of the landing, sign-in, student start, exam and staff pages: heading outline, landmarks, named regions and controls |
+| Device emulation | iPhone 13 (portrait and landscape), iPhone SE, Pixel 7, Galaxy S9+, iPad (7th gen), iPad Pro 11 landscape, 1440 px desktop: start, answer by tap, autosave, sticky timer while scrolling, map sheet, jump to a question, review, submit dialog and completion page |
+
+These runs use Chromium only. They are not a substitute for a screen-reader
+pass (VoiceOver, NVDA, TalkBack) or for testing on real iOS Safari and
+Android devices before a major release.
 
 ## Components
 
@@ -168,6 +186,17 @@ recommended before major releases.
 | Toast | `TempData["SuccessMessage"]` / `["ErrorMessage"]`, or `Evalora.toast(message, kind)` |
 | Charts | `ev-bars`, `ev-columns`, `ev-donut`, `ev-progress`, `ev-typebar`: CSS only, each with a text alternative |
 | Bottom navigation | `_BottomNav.cshtml` (staff, below 1024 px): an ink bar; "Menu" opens the sidebar drawer |
+| Studio page | `div.ev-studio[.is-sun|.is-mint|.is-lilac|.is-pink|.is-cobalt]` sets `--accent` (ember by default) to the page's sidebar colour. Header: `header.ev-studio-head` with `.ev-studio-kicker` > `.ev-studio-tile` (tilted icon) + `.ev-kicker`, an `h1` with one `em` word, `.ev-page-sub`, `ul.ev-tally` (real counts; the first chip takes the accent), `.ev-page-actions` |
+| Setup steps | `ol.ev-steps` inside a studio header becomes paper pills; the current step (`aria-current="step"`) takes the accent |
+| Shelf | `.ev-shelf`: the toolbar sheet above a collection (segmented filter, search, `.ev-shelf-count`); with `data-filter-scope` it filters client-side |
+| Question card | `ol.ev-qcards` > `li.ev-qcard[data-type]` (colour strip per question type, `.is-inactive` dashed); `.ev-type-key` > `i.ev-qkey[data-type]` legend |
+| People card | `ul.ev-people` > `li.ev-person` (tilted initials avatar, `.is-inactive` dashed) |
+| Catalogue tile | `.ev-catalog-layout` (list + side form); `ul.ev-catalog` > `li.ev-cat-tile` with `.ev-cat-band`, `.ev-cat-body`, `.ev-cat-foot` |
+| Form on a block | `ev-card ev-card-brand is-sun ev-form-block`: paper inputs, ink labels, AA error colour |
+| Next steps | `aside.ev-card-brand.is-cobalt.ev-next` > `ol.ev-next-steps` |
+| Receipt | `.ev-receipt` with `.ev-receipt-top` and an ink `dl.ev-receipt-nums` (Review & publish summary) |
+| Ink totals | `.ev-ink-totals` on `.ev-mini-stats` (live totals on Configure) |
+| Percent bar | `.ev-pct` > `strong` + `.ev-pct-bar` (decorative; the number is the content) |
 | Question map | `#exam-navigator`: counts, progress, numbered grid, "Next unanswered", "Review & submit"; a sticky rail at 1024 px and up, a bottom sheet below |
 
 ## Exam page contract
