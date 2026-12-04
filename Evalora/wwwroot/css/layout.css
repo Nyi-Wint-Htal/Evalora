@@ -99,8 +99,14 @@
 .ev-sb-link .ev-sb-label { overflow: hidden; text-overflow: ellipsis; }
 .ev-sb-link .ev-sb-count { margin-left: auto; font-size: 12px; padding: 1px 8px; border-radius: var(--r-full); background: rgba(255, 255, 255, .08); font-variant-numeric: tabular-nums; }
 
-.ev-sb-foot { margin-top: auto; padding-top: var(--sp-3); border-top: 1px solid var(--sidebar-border); display: grid; gap: 2px; margin-right: var(--sp-3); }
-.ev-sb-foot .ev-sb-link { border-radius: 14px; }
+/* The foot links run to the sidebar's right edge like the main links, so an
+   active foot item joins the page with the same tab and curved corners.
+   The separator is drawn inset instead (it used to be a border on a box with
+   a right margin, which pulled the active tab away from the edge and clipped
+   its corners). The extra top padding leaves room for the upper corner. */
+.ev-sb-foot { position: relative; margin-top: auto; padding-top: calc(var(--sp-3) + 16px); display: grid; gap: 2px; }
+.ev-sb-foot::before { content: ""; position: absolute; top: var(--sp-2); left: 0; right: var(--sp-3); height: 1px; background: var(--sidebar-border); }
+.ev-sb-foot .ev-sb-link:not([aria-current="page"]) { border-radius: 14px; width: calc(100% - var(--sp-3)); }
 
 .ev-sb-collapse .collapse-open { display: none; }
 [data-sidebar="collapsed"] .ev-sb-collapse .collapse-open { display: block; }
@@ -286,7 +292,10 @@
     .ev-sidebar .ev-sb-link { border-radius: 14px; }
     .ev-sidebar .ev-sb-link[aria-current="page"]::before,
     .ev-sidebar .ev-sb-link[aria-current="page"]::after { content: none; }
-    .ev-sb-brand, .ev-sb-foot { margin-right: 0; }
+    .ev-sb-brand { margin-right: 0; }
+    .ev-sb-foot { padding-top: var(--sp-4); }
+    .ev-sb-foot::before { right: 0; }
+    .ev-sb-foot .ev-sb-link:not([aria-current="page"]) { width: 100%; }
 
     [data-drawer="open"] .ev-sidebar {
         transform: none;

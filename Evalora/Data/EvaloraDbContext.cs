@@ -1,4 +1,5 @@
 using Evalora.Models;
+using Evalora.Models.Teaching;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -40,6 +41,16 @@ public class EvaloraDbContext : IdentityDbContext<ApplicationUser>, IDataProtect
     // login cookies and antiforgery tokens survive container restarts.
     public DbSet<DataProtectionKey> DataProtectionKeys =>
         Set<DataProtectionKey>();
+
+    // V4: accounts, administration and teaching management
+    public DbSet<UserSession> UserSessions => Set<UserSession>();
+    public DbSet<AccountInvitation> AccountInvitations => Set<AccountInvitation>();
+    public DbSet<AdminActivity> AdminActivities => Set<AdminActivity>();
+    public DbSet<SystemSettings> SystemSettings => Set<SystemSettings>();
+    public DbSet<TeachingSchedule> TeachingSchedules => Set<TeachingSchedule>();
+    public DbSet<ClassSession> ClassSessions => Set<ClassSession>();
+    public DbSet<AttendanceAudit> AttendanceAudits => Set<AttendanceAudit>();
+    public DbSet<SchoolClosure> SchoolClosures => Set<SchoolClosure>();
 
     public const string Schema = "evalora";
 
@@ -343,5 +354,122 @@ public class EvaloraDbContext : IdentityDbContext<ApplicationUser>, IDataProtect
             .WithMany(ta => ta.TestAttempts)
             .HasForeignKey(a => a.TeacherAssessmentId)
             .OnDelete(DeleteBehavior.Restrict);
+    
+        ConfigureAccounts(modelBuilder);
+        ConfigureTeaching(modelBuilder);
+    }
+
+    private static void ConfigureAccounts(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<ApplicationUser>(u =>
+        {
+            u.Property(x => x.ThemePreference).HasMaxLength(10).HasDefaultValue(ThemePreferences.System);
+            u.Property(x => x.NotifyAccountEmails).HasDefaultValue(true).HasSentinel(true);
+            u.Property(x => x.NotifyAssessmentEmails).HasDefaultValue(true).HasSentinel(true);
+            u.Property(x => x.PendingEmail).HasMaxLength(256);
+        });
+
+        modelBuilder.Entity<UserSession>(s =>
+        {
+            s.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            s.Property(x => x.IpAddress).HasMaxLength(64);
+            s.Property(x => x.UserAgent).HasMaxLength(300);
+            s.Property(x => x.RevokedReason).HasMaxLength(100);
+            s.HasIndex(x => new { x.UserId, x.RevokedAt });
+        });
+
+        modelBuilder.Entity<AccountInvitation>(i =>
+        {
+            i.Property(x => x.Role).HasMaxLength(32);
+            i.Property(x => x.Email).HasMaxLength(256);
+            i.Property(x => x.NormalizedEmail).HasMaxLength(256);
+            i.Property(x => x.FullName).HasMaxLength(100);
+            i.Property(x => x.TokenHash).HasMaxLength(64);
+            i.HasIndex(x => x.TokenHash).IsUnique();
+            // At most one open invitation or activation per address.
+            i.HasIndex(x => x.NormalizedEmail).IsUnique()
+                .HasFilter("\"AcceptedAt\" IS NULL AND \"RevokedAt\" IS NULL")
+                .HasDatabaseName("IX_AccountInvitations_OpenPerEmail");
+            i.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            i.HasOne(x => x.CreatedBy).WithMany().HasForeignKey(x => x.CreatedById).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<AdminActivity>(a =>
+        {
+            a.Property(x => x.Action).HasMaxLength(64);
+            a.Property(x => x.TargetType).HasMaxLength(32);
+            a.Property(x => x.TargetId).HasMaxLength(64);
+            a.Property(x => x.Summary).HasMaxLength(500);
+            a.HasOne(x => x.Actor).WithMany().HasForeignKey(x => x.ActorId).OnDelete(DeleteBehavior.Restrict);
+            a.HasIndex(x => x.CreatedAt);
+        });
+
+        modelBuilder.Entity<SystemSettings>(s =>
+        {
+            s.ToTable("SystemSettings", t => t.HasCheckConstraint("CK_SystemSettings_Singleton", "\"Id\" = 1"));
+            s.Property(x => x.Id).ValueGeneratedNever();
+            s.Property(x => x.SchoolTimeZone).HasMaxLength(64);
+            s.Property(x => x.UpdatedById).HasMaxLength(450);
+            s.HasData(new SystemSettings
+            {
+                Id = Models.SystemSettings.SingletonId,
+                SchoolTimeZone = Models.SystemSettings.DefaultTimeZone,
+                InvitationValidityDays = 7
+            });
+        });
+    }
+
+    private static void ConfigureTeaching(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<TeachingSchedule>(s =>
+        {
+            s.HasOne(x => x.Teacher).WithMany().HasForeignKey(x => x.TeacherId).OnDelete(DeleteBehavior.Restrict);
+            s.HasOne(x => x.ReplacesSchedule).WithMany().HasForeignKey(x => x.ReplacesScheduleId).OnDelete(DeleteBehavior.Restrict);
+            s.Property(x => x.Label).HasMaxLength(100);
+            s.Property(x => x.Notes).HasMaxLength(500);
+            s.Property(x => x.CreatedById).HasMaxLength(450);
+            s.HasIndex(x => new { x.TeacherId, x.DayOfWeek });
+            s.ToTable(t => t.HasCheckConstraint("CK_TeachingSchedules_Times", "\"EndTime\" > \"StartTime\""));
+        });
+
+        modelBuilder.Entity<ClassSession>(c =>
+        {
+            c.HasOne(x => x.Teacher).WithMany().HasForeignKey(x => x.TeacherId).OnDelete(DeleteBehavior.Restrict);
+            c.HasOne(x => x.Schedule).WithMany().HasForeignKey(x => x.ScheduleId).OnDelete(DeleteBehavior.Restrict);
+            c.HasOne(x => x.RescheduledFrom).WithOne(x => x.RescheduledTo)
+                .HasForeignKey<ClassSession>(x => x.RescheduledFromId).OnDelete(DeleteBehavior.Restrict);
+            c.HasOne(x => x.Closure).WithMany().HasForeignKey(x => x.ClosureId).OnDelete(DeleteBehavior.SetNull);
+            c.Property(x => x.Label).HasMaxLength(100);
+            c.Property(x => x.Notes).HasMaxLength(500);
+            c.Property(x => x.StatusNote).HasMaxLength(500);
+            c.Property(x => x.StatusChangedById).HasMaxLength(450);
+            c.Property(x => x.CreatedById).HasMaxLength(450);
+            c.Property(x => x.Version).IsRowVersion();
+            // One generated occurrence per weekly schedule per date.
+            c.HasIndex(x => new { x.ScheduleId, x.Date }).IsUnique()
+                .HasFilter("\"ScheduleId\" IS NOT NULL")
+                .HasDatabaseName("IX_ClassSessions_Schedule_Date");
+            // A class can be rescheduled to only one replacement.
+            c.HasIndex(x => x.RescheduledFromId).IsUnique()
+                .HasFilter("\"RescheduledFromId\" IS NOT NULL");
+            c.HasIndex(x => x.Date);
+            c.HasIndex(x => new { x.TeacherId, x.Date });
+            c.ToTable(t => t.HasCheckConstraint("CK_ClassSessions_Times", "\"EndTime\" > \"StartTime\""));
+        });
+
+        modelBuilder.Entity<AttendanceAudit>(a =>
+        {
+            a.HasOne(x => x.ClassSession).WithMany(x => x.AuditEntries).HasForeignKey(x => x.ClassSessionId).OnDelete(DeleteBehavior.Restrict);
+            a.HasOne(x => x.ChangedBy).WithMany().HasForeignKey(x => x.ChangedById).OnDelete(DeleteBehavior.Restrict);
+            a.Property(x => x.Note).HasMaxLength(500);
+            a.HasIndex(x => new { x.ClassSessionId, x.ChangedAt });
+        });
+
+        modelBuilder.Entity<SchoolClosure>(h =>
+        {
+            h.Property(x => x.Name).HasMaxLength(100);
+            h.Property(x => x.CreatedById).HasMaxLength(450);
+            h.HasIndex(x => x.Date).IsUnique();
+        });
     }
 }
