@@ -124,7 +124,7 @@
                         <summary class="ev-btn ev-btn-quiet ev-btn-sm"><icon name="plus" class="sm" /> Add weekly lesson<span class="sr-only"> for @c.Name</span></summary>
                         <form method="post" asp-page-handler="AddTime" asp-route-id="@c.Id" class="ev-form ev-class-form" novalidate>
                             <partial name="_WeeklyTimeFields" model="@(new Evalora.Areas.Teacher.Pages.Classes.WeeklyTimeFields(tId, today,
-                                timeOpen ? Model.Day : null, timeOpen ? Model.Start : null, timeOpen ? Model.End : null, timeOpen ? Model.From : null, timeOpen))" />
+                                timeOpen ? Model.Days : Array.Empty<DayOfWeek>(), timeOpen ? Model.Start : null, timeOpen ? Model.End : null, timeOpen ? Model.From : null, timeOpen))" />
                             @if (timeOpen) { <span class="ev-error-text" role="alert">@Model.TimeError</span> }
                             <div class="ev-cluster"><button type="submit" class="ev-btn ev-btn-primary ev-btn-sm">Add to timetable</button></div>
                         </form>
@@ -197,7 +197,7 @@
                     <legend class="ev-label">Weekly lesson <span class="ev-optional">(optional)</span></legend>
                     <span class="ev-hint" id="@createId-time-hint">Adds the class to the teaching timetable, so its lessons appear in attendance. You can add more times later.</span>
                     <partial name="_WeeklyTimeFields" model="@(new Evalora.Areas.Teacher.Pages.Classes.WeeklyTimeFields(createId, today,
-                        createFailed ? Model.Day : null, createFailed ? Model.Start : null, createFailed ? Model.End : null, createFailed ? Model.From : null, createTimeFailed))" />
+                        createFailed ? Model.Days : Array.Empty<DayOfWeek>(), createFailed ? Model.Start : null, createFailed ? Model.End : null, createFailed ? Model.From : null, createTimeFailed))" />
                     @if (createTimeFailed) { <span class="ev-error-text" id="@createId-time-err">@Model.CreateTimeError</span> }
                 </fieldset>
                 <button type="submit" class="ev-btn ev-btn-primary ev-btn-block"><icon name="plus" class="sm" /> Create class</button>

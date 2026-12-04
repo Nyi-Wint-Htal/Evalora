@@ -18,8 +18,11 @@ public class WeeklyClassModel : TeachingPageModel
         [Required(ErrorMessage = "Choose a teacher.")]
         public string? TeacherId { get; set; }
 
-        [Required(ErrorMessage = "Choose a day.")]
+        /// <summary>The day, when changing an existing weekly class.</summary>
         public DayOfWeek? Day { get; set; }
+
+        /// <summary>One or more days, when adding: each becomes its own weekly class.</summary>
+        public List<DayOfWeek> Days { get; set; } = new();
 
         [Required(ErrorMessage = "Enter a start time.")]
         public TimeOnly? Start { get; set; }
@@ -96,6 +99,10 @@ public class WeeklyClassModel : TeachingPageModel
     public async Task<IActionResult> OnPostAsync(int? id)
     {
         if (!await LoadAsync(id)) return NotFound();
+        if (Existing is null && Input.Days.Count == 0)
+            ModelState.AddModelError("Input.Days", "Choose at least one day.");
+        if (Existing is not null && Input.Day is null)
+            ModelState.AddModelError("Input.Day", "Choose a day.");
         if (Input.Start is TimeOnly st && Input.End is TimeOnly en && en <= st)
             ModelState.AddModelError("Input.End", "The end time must be after the start time.");
         if (Input.From is DateOnly f && Input.To is DateOnly t && t < f)
@@ -105,8 +112,8 @@ public class WeeklyClassModel : TeachingPageModel
         if (!ModelState.IsValid) return Page();
 
         ServiceResult result = Existing is null
-            ? await Sessions.AddScheduleAsync(Input.TeacherId!, Input.Day!.Value, Input.Start!.Value, Input.End!.Value,
-                Input.Label, Input.Notes, Input.From!.Value, Input.To, ActorId, Input.StudentClassId)
+            ? (await Sessions.AddSchedulesAsync(Input.TeacherId!, Input.Days, Input.Start!.Value, Input.End!.Value,
+                Input.Label, Input.Notes, Input.From!.Value, Input.To, ActorId, Input.StudentClassId)).Result
             : await Sessions.EditScheduleAsync(Existing.Id, Input.TeacherId!, Input.Day!.Value, Input.Start!.Value, Input.End!.Value,
                 Input.Label, Input.Notes, Input.From!.Value, Input.To, ActorId, Input.StudentClassId);
         if (!result.Ok)
@@ -114,8 +121,11 @@ public class WeeklyClassModel : TeachingPageModel
             ModelState.AddModelError(string.Empty, result.Error!);
             return Page();
         }
+        var dayCount = Input.Days.Distinct().Count();
         TempData["SuccessMessage"] = Existing is null
-            ? "Weekly class added. It now appears in Daily attendance on each matching day."
+            ? dayCount == 1
+                ? "Weekly class added. It now appears in Daily attendance on each matching day."
+                : $"Weekly classes added on {Services.StudentClassService.DayList(Input.Days)}. They now appear in Daily attendance on each matching day."
             : HasStarted ? $"Weekly class changed from {Input.From:d MMM yyyy}. Earlier classes keep their original details." : "Weekly class updated.";
         return RedirectToPage("/Teaching/Schedule");
     }

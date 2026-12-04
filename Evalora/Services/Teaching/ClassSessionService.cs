@@ -227,6 +227,33 @@ public class ClassSessionService
     }
 
     /// <summary>
+    /// Adds the same weekly time on several days (one weekly class per day, so
+    /// each can be changed or deactivated on its own). All or nothing: if one
+    /// day can't be added, none are.
+    /// </summary>
+    public async Task<(ServiceResult Result, List<int> Ids)> AddSchedulesAsync(string teacherId, IEnumerable<DayOfWeek> days,
+        TimeOnly start, TimeOnly end, string? label, string? notes, DateOnly from, DateOnly? to, string actorId, int? studentClassId = null)
+    {
+        var ordered = days.Distinct().OrderBy(d => ((int)d + 6) % 7).ToList(); // Monday first
+        if (ordered.Count == 0) return (ServiceResult.Fail("Choose at least one day."), new());
+        var ids = new List<int>();
+        await using var tx = await _db.Database.BeginTransactionAsync();
+        foreach (var day in ordered)
+        {
+            var r = await AddScheduleAsync(teacherId, day, start, end, label, notes, from, to, actorId, studentClassId);
+            if (!r.Ok)
+            {
+                await tx.RollbackAsync();
+                _db.ChangeTracker.Clear();
+                return (ServiceResult.Fail(ordered.Count > 1 ? $"{day}: {r.Error}" : r.Error!), new());
+            }
+            ids.Add(r.Id!.Value);
+        }
+        await tx.CommitAsync();
+        return (ServiceResult.Success(ids[0]), ids);
+    }
+
+    /// <summary>
     /// Changes a weekly class from a given date. Earlier classes keep the old
     /// version, so past attendance is never rewritten. Only future classes
     /// that are still pending and have no history are replaced.

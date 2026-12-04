@@ -5,13 +5,16 @@
     var invalid = Model.Invalid ? "true" : "false";
 }
 <div class="ev-class-time-grid">
-    <div class="ev-field">
-        <label class="ev-label" for="@p-day">Day</label>
-        <select class="ev-select" id="@p-day" name="Day" aria-invalid="@invalid">
-            <option value="">Choose…</option>
-            @foreach (var d in TeachingPageModel.Week) { <option value="@d" selected="@(Model.Day == d)">@d</option> }
-        </select>
-    </div>
+    <fieldset class="ev-field ev-day-picker" aria-describedby="@p-days-hint">
+        <legend class="ev-label">Days</legend>
+        <div class="ev-day-options">
+            @foreach (var d in TeachingPageModel.Week)
+            {
+                <label class="ev-day-option"><input type="checkbox" name="Days" value="@d" id="@p-day-@d" checked="@Model.Days.Contains(d)" aria-invalid="@invalid" /><span aria-hidden="true">@d.ToString()[..3]</span><span class="sr-only">@d</span></label>
+            }
+        </div>
+        <span class="ev-hint" id="@p-days-hint">Tick every day the class meets at this time.</span>
+    </fieldset>
     <div class="ev-field">
         <label class="ev-label" for="@p-start">Starts</label>
         <input class="ev-input" id="@p-start" name="Start" type="time" value="@(Model.Start?.ToString("HH:mm"))" aria-invalid="@invalid" />
