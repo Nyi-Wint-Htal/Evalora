@@ -61,7 +61,30 @@ The two migrator secrets use `SSL Mode=Require` because the GitHub runner doesn'
 2. Enter the secret environment variables when prompted:
    - `ConnectionStrings__EvaloraConnection`: the app connection string from step 1
    - `InitialAdmin__Email`, `InitialAdmin__FullName`, `InitialAdmin__Password`: **first deployment only**
+   - Email (optional, see [Email](#email-resend) below): `Email__Resend__ApiKey`, `Email__Resend__From`, `App__PublicUrl`
 3. Under **Settings → Deploy Hook**, copy the hook URL and save it as the GitHub secret `RENDER_DEPLOY_HOOK_URL`. Treat it like a password, because anyone holding it can trigger deploys.
+
+---
+
+### Email (Resend)
+
+Evalora sends invitations, activation and password-reset links, email-change confirmations and notices through [Resend](https://resend.com) when these environment variables are set on Render:
+
+| Variable | Value |
+|---|---|
+| `Email__Resend__ApiKey` | A Resend API key. Create one under **API Keys** with **Sending access** only. It's a secret: enter it only in the Render dashboard. |
+| `Email__Resend__From` | The sender address, e.g. `no-reply@school.example`. Its domain must be verified in Resend (**Domains**, add the DNS records Resend shows). |
+| `Email__Resend__FromName` | Optional. Display name, default `Evalora`. |
+| `Email__Resend__ReplyTo` | Optional. Where replies go, e.g. the school office. |
+| `App__PublicUrl` | The site's address, e.g. `https://evalora-2tve.onrender.com`. Links in emails start with it. |
+
+1. Set the variables, then redeploy (or restart) the service.
+2. Sign in as the Super Admin, open **System settings** and check that **Email delivery** says *Configured · Sent with Resend*.
+3. Choose **Send a test email**. It goes to your own address. If Resend refuses it, Render's log has a line starting `Resend rejected message` with the reason (usually an unverified domain).
+
+Without a verified domain, Resend only accepts `onboarding@resend.dev` as the sender and only delivers to the Resend account owner's address. That's enough for the test email, not for invitations to other people.
+
+If `Email__Resend__ApiKey` isn't set, the SMTP settings (`Email__Smtp__Host`, `__Port`, `__Username`, `__Password`, `__From`) are used instead; if neither is set, email is off. Message bodies (which hold single-use links) and the API key are never logged.
 
 ---
 
@@ -179,6 +202,6 @@ Manual, on the deployed site:
 - **Backups:** up to 24 hours of data can be lost, unless you run the manual backup after each session.
 - **Student identity is self-declared** (name and email). This isn't suitable for high-stakes examinations.
 - **Data Protection keys are stored unencrypted** in the database. Anyone with database access could forge sessions, but they'd already be able to read all the data.
-- **Password reset:** the default Identity pages (password reset, manage account) are reachable, but no email sender is configured. The admin resets teacher passwords.
+- **Email is optional.** Without it, admins share invitation, activation and reset links by hand. See [Email](#email-resend).
 - **Alerting:** there's no monitoring or alerting beyond Render's email notifications.
 - **Data protection review:** no formal review of consent, retention or deletion of student records has been done yet.

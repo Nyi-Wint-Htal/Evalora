@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -52,10 +53,23 @@ builder.Services.AddScoped<AttemptSubmissionService>();
 
 builder.Services.AddSingleton(TimeProvider.System);
 
-// Accounts: optional SMTP email, server-side sessions, admin activity log.
+// Accounts: optional email (Resend if its API key is set, else SMTP),
+// server-side sessions, admin activity log.
 builder.Services.Configure<SmtpOptions>(
     builder.Configuration.GetSection(SmtpOptions.SectionName));
-builder.Services.AddSingleton<IAppEmailSender, SmtpEmailSender>();
+builder.Services.Configure<ResendOptions>(
+    builder.Configuration.GetSection(ResendOptions.SectionName));
+builder.Services.AddHttpClient(ResendEmailSender.HttpClientName, client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(15);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("Evalora/1.0");
+});
+builder.Services.AddSingleton<SmtpEmailSender>();
+builder.Services.AddSingleton<ResendEmailSender>();
+builder.Services.AddSingleton<IAppEmailSender>(sp =>
+    sp.GetRequiredService<IOptions<ResendOptions>>().Value.IsConfigured
+        ? sp.GetRequiredService<ResendEmailSender>()
+        : sp.GetRequiredService<SmtpEmailSender>());
 builder.Services.AddScoped<SessionService>();
 builder.Services.AddScoped<ActivityLog>();
 builder.Services.AddScoped<AccountEmails>();
