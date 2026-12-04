@@ -135,7 +135,10 @@ public class IndexModel : PageModel
 
         var teacher = await _userManager.FindByIdAsync(id);
 
-        if (teacher == null)
+        // Only teacher accounts can be deleted here; never administrators.
+        if (teacher == null ||
+            !await _userManager.IsInRoleAsync(teacher, Roles.Teacher) ||
+            await _userManager.IsInRoleAsync(teacher, Roles.Admin))
         {
             TempData["ErrorMessage"] = "Teacher not found.";
             return RedirectToPage();

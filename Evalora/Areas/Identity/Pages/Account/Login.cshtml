@@ -11,17 +11,25 @@
     <p class="ev-muted">Sign in to Evalora with your staff account.</p>
 </div>
 
+@if (!string.IsNullOrEmpty(Model.StatusMessage))
+{
+    <div class="ev-alert ev-alert-success" role="status"><icon name="circle-check" /><div>@Model.StatusMessage</div></div>
+}
+
 <form id="account" method="post" class="ev-form" novalidate>
     <div asp-validation-summary="ModelOnly" class="ev-validation-summary" role="alert"></div>
 
     <div class="ev-field">
-        <label asp-for="Input.Email" class="ev-label">Email</label>
-        <input asp-for="Input.Email" class="ev-input ev-input-lg" type="email" autocomplete="username" aria-required="true" placeholder="name@school.ac.th" autofocus />
-        <span asp-validation-for="Input.Email" class="field-validation-error"></span>
+        <label asp-for="Input.Login" class="ev-label">Username or email</label>
+        <input asp-for="Input.Login" class="ev-input ev-input-lg" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" aria-required="true" autofocus />
+        <span asp-validation-for="Input.Login" class="field-validation-error"></span>
     </div>
 
     <div class="ev-field">
-        <label asp-for="Input.Password" for="login-password" class="ev-label">Password</label>
+        <div class="ev-label-row">
+            <label asp-for="Input.Password" for="login-password" class="ev-label">Password</label>
+            <a asp-page="./ForgotPassword" class="ev-link-sm">Forgot password?</a>
+        </div>
         <div class="ev-password">
             <input asp-for="Input.Password" id="login-password" class="ev-input ev-input-lg" autocomplete="current-password" aria-required="true" />
             <button type="button" class="ev-icon-btn" data-password-toggle="#login-password" aria-controls="login-password" aria-pressed="false" aria-label="Show password">
@@ -40,22 +48,7 @@
         <icon name="log-in" class="sm" /> Sign in
     </button>
 
-    @if ((Model.ExternalLogins?.Count ?? 0) > 0)
-    {
-        <div class="ev-stack-sm">
-            <p class="ev-hint ev-center">Or continue with</p>
-            @foreach (var provider in Model.ExternalLogins!)
-            {
-                <button type="submit" form="external-account" class="ev-btn ev-btn-secondary ev-btn-block" name="provider" value="@provider.Name">@provider.DisplayName</button>
-            }
-        </div>
-    }
 </form>
-
-@if ((Model.ExternalLogins?.Count ?? 0) > 0)
-{
-    <form id="external-account" asp-page="./ExternalLogin" asp-route-returnUrl="@Model.ReturnUrl" method="post" hidden></form>
-}
 
 <p class="ev-hint">Students do not need an account: open the assessment link your teacher shared with you.</p>
 

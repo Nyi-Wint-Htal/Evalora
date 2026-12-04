@@ -1,20 +1,12 @@
-// Licensed to the .NET Foundation under one or more agreements.
-// The .NET Foundation licenses this file to you under the MIT license.
 #nullable disable
 
-using System;
-using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
-using System.Linq;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 using Evalora.Models;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.Extensions.Logging;
 
 namespace Evalora.Areas.Identity.Pages.Account
 {
@@ -24,7 +16,7 @@ namespace Evalora.Areas.Identity.Pages.Account
         private readonly SignInManager<ApplicationUser> _signInManager;
         private readonly ILogger<LoginModel> _logger;
         private readonly UserManager<ApplicationUser> _userManager;
-        
+
         public LoginModel(
             SignInManager<ApplicationUser> signInManager,
             UserManager<ApplicationUser> userManager,
@@ -35,59 +27,29 @@ namespace Evalora.Areas.Identity.Pages.Account
             _logger = logger;
         }
 
-        /// <summary>
-        ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-        ///     directly from your code. This API may change or be removed in future releases.
-        /// </summary>
         [BindProperty]
         public InputModel Input { get; set; }
 
-        /// <summary>
-        ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-        ///     directly from your code. This API may change or be removed in future releases.
-        /// </summary>
-        public IList<AuthenticationScheme> ExternalLogins { get; set; }
-
-        /// <summary>
-        ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-        ///     directly from your code. This API may change or be removed in future releases.
-        /// </summary>
         public string ReturnUrl { get; set; }
 
-        /// <summary>
-        ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-        ///     directly from your code. This API may change or be removed in future releases.
-        /// </summary>
         [TempData]
         public string ErrorMessage { get; set; }
 
-        /// <summary>
-        ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-        ///     directly from your code. This API may change or be removed in future releases.
-        /// </summary>
+        [TempData]
+        public string StatusMessage { get; set; }
+
         public class InputModel
         {
-            /// <summary>
-            ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-            ///     directly from your code. This API may change or be removed in future releases.
-            /// </summary>
-            [Required]
-            [EmailAddress]
-            public string Email { get; set; }
+            [Required(ErrorMessage = "Enter your username or email.")]
+            [StringLength(256)]
+            [Display(Name = "Username or email")]
+            public string Login { get; set; }
 
-            /// <summary>
-            ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-            ///     directly from your code. This API may change or be removed in future releases.
-            /// </summary>
-            [Required]
+            [Required(ErrorMessage = "Enter your password.")]
             [DataType(DataType.Password)]
             public string Password { get; set; }
 
-            /// <summary>
-            ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-            ///     directly from your code. This API may change or be removed in future releases.
-            /// </summary>
-            [Display(Name = "Remember me?")]
+            [Display(Name = "Keep me signed in on this device")]
             public bool RememberMe { get; set; }
         }
 
@@ -98,100 +60,79 @@ namespace Evalora.Areas.Identity.Pages.Account
                 ModelState.AddModelError(string.Empty, ErrorMessage);
             }
 
-            returnUrl ??= Url.Content("~/");
-
-            // Clear the existing external cookie to ensure a clean login process
             await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
-
-            ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
-
-            ReturnUrl = returnUrl;
+            ReturnUrl = returnUrl ?? Url.Content("~/");
         }
 
         public async Task<IActionResult> OnPostAsync(string returnUrl = null)
-{
-    returnUrl ??= Url.Content("~/");
-
-    ExternalLogins =
-        (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
-
-    if (!ModelState.IsValid)
-    {
-        return Page();
-    }
-
-    // Find the account before attempting sign-in.
-    var user = await _userManager.FindByEmailAsync(Input.Email);
-
-    // Give deactivated teachers a clear message.
-    if (user != null &&
-        await _userManager.IsInRoleAsync(user, "Teacher") &&
-        !user.IsActive)
-    {
-        ModelState.AddModelError(
-            string.Empty,
-            "Your teacher account has been deactivated. Please contact your administrator.");
-
-        return Page();
-    }
-
-    var result = await _signInManager.PasswordSignInAsync(
-        Input.Email,
-        Input.Password,
-        Input.RememberMe,
-        lockoutOnFailure: true);
-
-    if (result.Succeeded)
-    {
-        _logger.LogInformation("User logged in.");
-
-        if (!string.IsNullOrWhiteSpace(returnUrl) &&
-            Url.IsLocalUrl(returnUrl) &&
-            returnUrl != "/" &&
-            returnUrl != "~/")
         {
-            return LocalRedirect(returnUrl);
-        }
+            returnUrl ??= Url.Content("~/");
+            ReturnUrl = returnUrl;
 
-        user = await _userManager.GetUserAsync(User);
-
-        if (user != null &&
-            await _userManager.IsInRoleAsync(user, "Admin"))
-        {
-            return LocalRedirect("/Admin");
-        }
-
-        if (user != null &&
-            await _userManager.IsInRoleAsync(user, "Teacher"))
-        {
-            return LocalRedirect("/Teacher");
-        }
-
-        return LocalRedirect("/");
-    }
-
-    if (result.RequiresTwoFactor)
-    {
-        return RedirectToPage(
-            "./LoginWith2fa",
-            new
+            if (!ModelState.IsValid)
             {
-                ReturnUrl = returnUrl,
-                RememberMe = Input.RememberMe
-            });
-    }
+                return Page();
+            }
 
-    if (result.IsLockedOut)
-    {
-        _logger.LogWarning("User account locked out.");
-        return RedirectToPage("./Lockout");
-    }
+            var user = await FindUserAsync(Input.Login.Trim());
+            if (user is null)
+            {
+                ModelState.AddModelError(string.Empty, "That username, email or password isn't right.");
+                return Page();
+            }
 
-    ModelState.AddModelError(
-        string.Empty,
-        "Invalid login attempt.");
+            // Counts failures towards lockout; only a correct password gets past here.
+            var check = await _signInManager.CheckPasswordSignInAsync(user, Input.Password, lockoutOnFailure: true);
+            if (check.IsLockedOut)
+            {
+                _logger.LogWarning("Account {UserId} locked out after failed sign-ins.", user.Id);
+                return RedirectToPage("./Lockout");
+            }
+            if (!check.Succeeded)
+            {
+                ModelState.AddModelError(string.Empty, "That username, email or password isn't right.");
+                return Page();
+            }
 
-    return Page();
-}
+            if (!user.IsActive)
+            {
+                ModelState.AddModelError(string.Empty,
+                    "Your account has been deactivated. Please contact your administrator.");
+                return Page();
+            }
+
+            await _signInManager.SignInWithClaimsAsync(user, Input.RememberMe,
+                new[] { new Claim("amr", "pwd") });
+            _logger.LogInformation("User {UserId} signed in.", user.Id);
+
+            if (Url.IsLocalUrl(returnUrl) && returnUrl != "/" && returnUrl != "~/")
+            {
+                return LocalRedirect(returnUrl);
+            }
+
+            if (await _userManager.IsInRoleAsync(user, Roles.Admin))
+            {
+                return LocalRedirect("/Admin");
+            }
+
+            if (await _userManager.IsInRoleAsync(user, Roles.Teacher))
+            {
+                return LocalRedirect("/Teacher");
+            }
+
+            return LocalRedirect("/");
+        }
+
+        // An entry with '@' is tried as an email first; anything else is a username.
+        private async Task<ApplicationUser> FindUserAsync(string login)
+        {
+            if (login.Contains('@'))
+            {
+                return await _userManager.FindByEmailAsync(login)
+                       ?? await _userManager.FindByNameAsync(login);
+            }
+
+            return await _userManager.FindByNameAsync(login);
+        }
     }
 }

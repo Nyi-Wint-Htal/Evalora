@@ -3,6 +3,8 @@ using Evalora.Data;
 using Evalora.Models;
 using Evalora.Services;
 using Evalora.Configuration;
+using Evalora.Services.Accounts;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -48,6 +50,16 @@ builder.Services.Configure<AssessmentOptions>(
 builder.Services.AddScoped<AttemptAccessService>();
 builder.Services.AddScoped<AttemptSubmissionService>();
 
+builder.Services.AddSingleton(TimeProvider.System);
+
+// Accounts: optional SMTP email, server-side sessions, admin activity log.
+builder.Services.Configure<SmtpOptions>(
+    builder.Configuration.GetSection(SmtpOptions.SectionName));
+builder.Services.AddSingleton<IAppEmailSender, SmtpEmailSender>();
+builder.Services.AddScoped<SessionService>();
+builder.Services.AddScoped<ActivityLog>();
+builder.Services.AddScoped<AccountEmails>();
+
 // ---------------------------------------------------------------------
 // Data Protection: keys persisted in PostgreSQL so authentication and
 // antiforgery tokens survive Render restarts, spin-downs and redeploys.
@@ -74,6 +86,9 @@ builder.Services
         options.Lockout.AllowedForNewUsers = true;
         options.Lockout.MaxFailedAccessAttempts = 5;
         options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+
+        // Sign-in accepts a username or an email address, so both must be unique.
+        options.User.RequireUniqueEmail = true;
     })
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<EvaloraDbContext>();
@@ -89,38 +104,104 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.Cookie.SecurePolicy = cookieSecurePolicy;
     options.Cookie.SameSite = SameSiteMode.Lax;
 
+    // Every sign-in gets a server-side session ("ev_sid" claim) that can be
+    // revoked from Account settings. A refresh of the current sign-in (after a
+    // profile or password change) keeps the same session.
+    options.Events.OnSigningIn = async context =>
+    {
+        if (context.Principal?.Identity is not ClaimsIdentity identity ||
+            identity.HasClaim(c => c.Type == SessionService.ClaimType))
+        {
+            return;
+        }
+
+        var userId = identity.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (userId is null)
+        {
+            return;
+        }
+
+        var sessions = context.HttpContext.RequestServices.GetRequiredService<SessionService>();
+        var current = context.HttpContext.User;
+        var currentSid = SessionService.GetSessionId(current);
+        Guid sid;
+        if (currentSid is Guid existing &&
+            current.FindFirstValue(ClaimTypes.NameIdentifier) == userId &&
+            await sessions.IsActiveAsync(existing, userId))
+        {
+            sid = existing;
+        }
+        else
+        {
+            sid = await sessions.CreateAsync(userId, context.HttpContext,
+                context.Properties.IsPersistent);
+        }
+
+        identity.AddClaim(new Claim(SessionService.ClaimType, sid.ToString()));
+    };
+
+    // On every request: the user must exist and be active, the cookie's
+    // security stamp must match (password changes, resets and "sign out
+    // everywhere" change it), and its session must not be revoked.
     options.Events.OnValidatePrincipal = async context =>
     {
-        var userManager = context.HttpContext.RequestServices
-            .GetRequiredService<UserManager<ApplicationUser>>();
-
+        var services = context.HttpContext.RequestServices;
+        var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
         var principal = context.Principal;
+
+        async Task RejectAsync()
+        {
+            context.RejectPrincipal();
+            await context.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
+        }
 
         if (principal is null)
         {
-            context.RejectPrincipal();
-
-            await context.HttpContext.SignOutAsync(
-                IdentityConstants.ApplicationScheme);
-
+            await RejectAsync();
             return;
         }
 
         var userId = userManager.GetUserId(principal);
-
-        var user = userId is null
-            ? null
-            : await userManager.FindByIdAsync(userId);
-
+        var user = userId is null ? null : await userManager.FindByIdAsync(userId);
         if (user is null || !user.IsActive)
         {
-            context.RejectPrincipal();
+            await RejectAsync();
+            return;
+        }
 
-            await context.HttpContext.SignOutAsync(
-                IdentityConstants.ApplicationScheme);
+        var stampClaimType = userManager.Options.ClaimsIdentity.SecurityStampClaimType;
+        var cookieStamp = principal.FindFirstValue(stampClaimType);
+        if (userManager.SupportsUserSecurityStamp &&
+            !string.Equals(cookieStamp, await userManager.GetSecurityStampAsync(user), StringComparison.Ordinal))
+        {
+            await RejectAsync();
+            return;
+        }
+
+        var sessions = services.GetRequiredService<SessionService>();
+        var sid = SessionService.GetSessionId(principal);
+        if (sid is null)
+        {
+            // A cookie issued before sessions existed: start tracking it.
+            var newSid = await sessions.CreateAsync(user.Id, context.HttpContext,
+                context.Properties.IsPersistent);
+            var identity = new ClaimsIdentity(principal.Identity);
+            identity.AddClaim(new Claim(SessionService.ClaimType, newSid.ToString()));
+            context.ReplacePrincipal(new ClaimsPrincipal(identity));
+            context.ShouldRenew = true;
+            return;
+        }
+
+        if (!await sessions.IsActiveAsync(sid.Value, user.Id))
+        {
+            await RejectAsync();
         }
     };
 });
+
+// Single-use links (password reset, email change) expire after 24 hours.
+builder.Services.Configure<DataProtectionTokenProviderOptions>(options =>
+    options.TokenLifespan = TimeSpan.FromHours(24));
 
 builder.Services.AddAntiforgery(options =>
 {
@@ -177,6 +258,20 @@ builder.Services.AddRateLimiter(options =>
                     QueueLimit = 0
                 })
             : RateLimitPartition.GetNoLimiter("get"));
+
+    // Password reset requests, activation and username checks.
+    options.AddPolicy(RateLimitPolicies.Account, context =>
+        HttpMethods.IsPost(context.Request.Method) || context.Request.Query.ContainsKey("handler")
+            ? RateLimitPartition.GetFixedWindowLimiter(
+                "acct:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = builder.Configuration.GetValue(
+                        "RateLimiting:AccountPerMinute", 20),
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0
+                })
+            : RateLimitPartition.GetNoLimiter("get"));
 });
 
 // ---------------------------------------------------------------------
@@ -225,6 +320,8 @@ app.UseWhen(
     branch => branch.UseStatusCodePagesWithReExecute("/status", "?code={0}"));
 
 app.UseMiddleware<SecurityHeadersMiddleware>();
+
+app.UseMiddleware<IdentityPageGuardMiddleware>();
 
 app.UseStaticFiles();
 

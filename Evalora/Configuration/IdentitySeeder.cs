@@ -19,7 +19,7 @@ public static class IdentitySeeder
             .GetRequiredService<UserManager<ApplicationUser>>();
 
         // Create roles if they do not exist.
-        string[] roles = { "Admin", "Teacher" };
+        string[] roles = { Roles.SuperAdmin, Roles.Admin, Roles.Teacher };
 
         foreach (var role in roles)
         {
@@ -49,6 +49,7 @@ public static class IdentitySeeder
             // removed once the Admin account exists.
             logger.LogInformation(
                 "InitialAdmin is not configured; skipping Admin bootstrap.");
+            await EnsureSuperAdminAsync(userManager, configuration, logger);
             return;
         }
 
@@ -109,5 +110,71 @@ public static class IdentitySeeder
                         roleResult.Errors.Select(e => e.Description)));
             }
         }
+    
+        await EnsureSuperAdminAsync(userManager, configuration, logger);
+    }
+
+    /// <summary>
+    /// Makes sure exactly one account can manage administrators. Runs only
+    /// while no Super Admin exists, so an existing Super Admin is never
+    /// replaced and nobody is promoted later by accident. The account is
+    /// chosen, in order: SuperAdmin:Email (must already be an Admin), the
+    /// InitialAdmin account, or the only Admin if there is exactly one.
+    /// </summary>
+    private static async Task EnsureSuperAdminAsync(
+        UserManager<ApplicationUser> userManager,
+        IConfiguration configuration,
+        ILogger logger)
+    {
+        if ((await userManager.GetUsersInRoleAsync(Roles.SuperAdmin)).Count > 0)
+        {
+            return;
+        }
+
+        ApplicationUser? candidate = null;
+        string source = string.Empty;
+
+        foreach (var (key, label) in new[] { ("SuperAdmin:Email", "SuperAdmin:Email"), ("InitialAdmin:Email", "InitialAdmin:Email") })
+        {
+            var email = configuration[key];
+            if (string.IsNullOrWhiteSpace(email)) continue;
+            var user = await userManager.FindByEmailAsync(email);
+            if (user is not null && user.IsActive && await userManager.IsInRoleAsync(user, Roles.Admin))
+            {
+                candidate = user;
+                source = label;
+                break;
+            }
+        }
+
+        if (candidate is null)
+        {
+            var admins = (await userManager.GetUsersInRoleAsync(Roles.Admin))
+                .Where(a => a.IsActive)
+                .ToList();
+            if (admins.Count == 1)
+            {
+                candidate = admins[0];
+                source = "the only active Admin";
+            }
+            else
+            {
+                logger.LogWarning(
+                    "No Super Admin exists and one could not be chosen safely ({Count} active Admins). " +
+                    "Set SuperAdmin__Email to an existing Admin's email address and restart.",
+                    admins.Count);
+                return;
+            }
+        }
+
+        var result = await userManager.AddToRoleAsync(candidate, Roles.SuperAdmin);
+        if (!result.Succeeded)
+        {
+            throw new InvalidOperationException(
+                "Failed to assign the Super Admin role: " +
+                string.Join(", ", result.Errors.Select(e => e.Description)));
+        }
+
+        logger.LogWarning("Super Admin role assigned to account {UserId} ({Source}).", candidate.Id, source);
     }
 }
