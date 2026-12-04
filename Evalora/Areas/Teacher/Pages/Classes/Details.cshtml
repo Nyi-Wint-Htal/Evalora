@@ -14,7 +14,7 @@
         <p class="ev-eyebrow"><icon name="users" class="sm" /> Class</p>
         <h1>@Model.Class.Name</h1>
         <p class="ev-page-sub">
-            @(Model.Class.Level?.Name ?? "Any level") · Code <span class="ev-code">@StudentClassService.Format(Model.Class.Code)</span>
+            @(Model.Class.Level?.Name ?? "Any level") · Code <span class="ev-code">@StudentClassService.Format(Model.Class)</span>
             @if (!Model.Class.IsActive) { <span class="ev-badge ev-badge-neutral"><icon name="ban" /> Deactivated</span> }
         </p>
     </div>
@@ -42,7 +42,7 @@
 {
     <section class="ev-card">
         <div class="ev-empty"><mascot pose="waiting" size="md" /><h2 class="h3">No submissions yet</h2>
-            <p>Give students the class code <span class="ev-code">@StudentClassService.Format(Model.Class.Code)</span> with your assessment link. Their submissions appear here.</p></div>
+            <p>Give students the class code <span class="ev-code">@StudentClassService.Format(Model.Class)</span> with your assessment link. Their submissions appear here.</p></div>
     </section>
 }
 else

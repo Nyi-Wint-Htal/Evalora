@@ -327,8 +327,11 @@ public class EvaloraDbContext : IdentityDbContext<ApplicationUser>, IDataProtect
         modelBuilder.Entity<StudentClass>(c =>
         {
             c.Property(x => x.Name).HasMaxLength(100).IsRequired();
-            c.Property(x => x.Code).HasMaxLength(16).IsRequired();
-            c.HasIndex(x => x.Code).IsUnique();
+            c.Property(x => x.Code).HasMaxLength(32).IsRequired();
+            c.Property(x => x.CodeDisplay).HasMaxLength(40).IsRequired();
+            // Codes are the school's own, so two teachers of the same class may
+            // share one; a code is only ever resolved within its teacher's classes.
+            c.HasIndex(x => new { x.TeacherId, x.Code }).IsUnique();
             c.HasIndex(x => new { x.TeacherId, x.Name }).IsUnique();
             c.HasOne(x => x.Teacher).WithMany().HasForeignKey(x => x.TeacherId).OnDelete(DeleteBehavior.Restrict);
             c.HasOne(x => x.Level).WithMany().HasForeignKey(x => x.LevelId).OnDelete(DeleteBehavior.Restrict);

@@ -26,7 +26,10 @@ public class IndexModel : PageModel
 
     public SchoolClock Clock { get; }
 
-    public sealed record ClassRow(int Id, string Name, int? LevelId, string? LevelName, string Code, bool IsActive, DateTime CreatedAt, DateTime CodeChangedAt, int Submissions);
+    public sealed record ClassRow(int Id, string Name, int? LevelId, string? LevelName, string Code, string CodeDisplay, bool IsActive, DateTime CreatedAt, DateTime CodeChangedAt, int Submissions)
+    {
+        public string ShownCode => string.IsNullOrEmpty(CodeDisplay) ? Code : CodeDisplay;
+    }
     public sealed record LevelOption(int Id, string Name);
 
     public List<ClassRow> Rows { get; private set; } = new();
@@ -34,6 +37,7 @@ public class IndexModel : PageModel
 
     [BindProperty] public string? Name { get; set; }
     [BindProperty] public int? LevelId { get; set; }
+    [BindProperty] public string? Code { get; set; }
 
     // A weekly lesson (create form, or "Add weekly lesson" on a class).
     [BindProperty] public DayOfWeek? Day { get; set; }
@@ -54,6 +58,9 @@ public class IndexModel : PageModel
     /// <summary>Which class's edit form failed validation (to reopen it), 0 for the create form.</summary>
     public int? FailedFormId { get; private set; }
     public string? FormError { get; private set; }
+
+    /// <summary>Which field <see cref="FormError"/> belongs to (Name, Code or LevelId).</summary>
+    public string? FormErrorField { get; private set; }
 
     private string TeacherId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
@@ -76,17 +83,17 @@ public class IndexModel : PageModel
             return Page();
         }
 
-        var result = await _classes.CreateAsync(TeacherId, Name, LevelId);
+        var result = await _classes.CreateAsync(TeacherId, Name, LevelId, Code);
         if (!result.Ok)
         {
             FailedFormId = 0;
             FormError = result.Error;
-            ModelState.AddModelError(nameof(Name), result.Error ?? "The class wasn't created.");
+            FormErrorField = result.Field ?? StudentClassService.FieldName;
             await LoadAsync();
             return Page();
         }
         var created = result.Class!;
-        TempData["SuccessMessage"] = $"Class “{created.Name}” created. Its code is {StudentClassService.Format(created.Code)}.";
+        TempData["SuccessMessage"] = $"Class “{created.Name}” created with the code {StudentClassService.Format(created)}.";
         if (AnyTimeGiven)
         {
             var time = await _classes.AddWeeklyTimeAsync(TeacherId, created.Id, Day, Start, End, From);
@@ -100,12 +107,13 @@ public class IndexModel : PageModel
 
     public async Task<IActionResult> OnPostUpdateAsync(int id)
     {
-        var result = await _classes.UpdateAsync(TeacherId, id, Name, LevelId);
+        var result = await _classes.UpdateAsync(TeacherId, id, Name, LevelId, Code);
         if (result.Class is null) return NotFound();
         if (!result.Ok)
         {
             FailedFormId = id;
             FormError = result.Error;
+            FormErrorField = result.Field ?? StudentClassService.FieldName;
             await LoadAsync();
             return Page();
         }
@@ -123,14 +131,6 @@ public class IndexModel : PageModel
         TempData["SuccessMessage"] = active
             ? $"“{result.Class!.Name}” is active. Students can use its code again."
             : $"“{result.Class!.Name}” is deactivated. Its code no longer starts new attempts.";
-        return RedirectToPage(null, null, null, $"class-{id}");
-    }
-
-    public async Task<IActionResult> OnPostRegenerateAsync(int id)
-    {
-        var result = await _classes.RegenerateAsync(TeacherId, id);
-        if (!result.Ok) return NotFound();
-        TempData["SuccessMessage"] = $"New code for “{result.Class!.Name}”: {StudentClassService.Format(result.Class.Code)}. The old code no longer works.";
         return RedirectToPage(null, null, null, $"class-{id}");
     }
 
@@ -176,7 +176,7 @@ public class IndexModel : PageModel
     {
         Rows = await _classes.OwnedBy(TeacherId).AsNoTracking()
             .OrderByDescending(c => c.IsActive).ThenBy(c => c.Name)
-            .Select(c => new ClassRow(c.Id, c.Name, c.LevelId, c.Level != null ? c.Level.Name : null, c.Code, c.IsActive, c.CreatedAt, c.CodeChangedAt,
+            .Select(c => new ClassRow(c.Id, c.Name, c.LevelId, c.Level != null ? c.Level.Name : null, c.Code, c.CodeDisplay, c.IsActive, c.CreatedAt, c.CodeChangedAt,
                 c.Attempts.Count(a => a.IsCompleted && a.SubmittedAt != null)))
             .ToListAsync();
         WeeklyTimes = (await _classes.CurrentWeeklyTimesAsync(TeacherId))

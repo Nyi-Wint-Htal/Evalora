@@ -8,7 +8,9 @@
     ViewData["Crumbs"] = new List<Crumb> { new("Workspace", Url.Page("/Index")), new("Classes") };
     const string createId = "new-class";
     var createFailed = Model.FailedFormId == 0;
-    var nameFailed = createFailed && Model.FormError is not null;
+    var nameFailed = createFailed && Model.FormError is not null && Model.FormErrorField == StudentClassService.FieldName;
+    var codeFailed = createFailed && Model.FormError is not null && Model.FormErrorField == StudentClassService.FieldCode;
+    var levelFailed = createFailed && Model.FormError is not null && Model.FormErrorField == StudentClassService.FieldLevel;
     var createTimeFailed = createFailed && Model.CreateTimeError is not null;
 }
 
@@ -26,7 +28,7 @@
         {
             <section class="ev-card">
                 <div class="ev-empty"><mascot pose="welcome" size="md" /><h2 class="h3">No classes yet</h2>
-                    <p>Create a class to get its code. Students need a class code to start any of your assessments.</p></div>
+                    <p>Create a class with the class code your school uses. Students need a class code to start any of your assessments.</p></div>
             </section>
         }
         @foreach (var c in Model.Rows)
@@ -34,6 +36,7 @@
             var codeId = $"code-{c.Id}";
             var editOpen = Model.FailedFormId == c.Id;
             var errId = $"edit-err-{c.Id}";
+            bool EditErr(string field) => editOpen && Model.FormError is not null && Model.FormErrorField == field;
             <section class="ev-card ev-card-pad ev-stack-sm ev-class-card @(c.IsActive ? "" : "is-inactive")" id="class-@c.Id" aria-labelledby="class-title-@c.Id">
                 <div class="ev-class-head">
                     <div class="ev-stack-xs">
@@ -49,19 +52,14 @@
                 <div class="ev-class-code">
                     <span class="ev-small ev-muted">Class code</span>
                     <span class="ev-cluster">
-                        <span class="ev-code ev-code-lg" id="@codeId" aria-label="Class code @string.Join(" ", StudentClassService.Format(c.Code).ToCharArray())">@StudentClassService.Format(c.Code)</span>
+                        <span class="ev-code ev-code-lg" id="@codeId" >@c.ShownCode</span>
                         <button type="button" class="ev-btn ev-btn-secondary ev-btn-sm" data-copy="#@codeId" data-copy-message="Class code copied"><icon name="copy" class="sm" /> Copy<span class="sr-only"> code for @c.Name</span></button>
                     </span>
-                    <span class="ev-hint">@(c.IsActive ? "Students can start assessments with this code." : "This code no longer starts new attempts. Earlier submissions keep their class.") Code issued @UiFormat.Date(c.CodeChangedAt).</span>
+                    <span class="ev-hint">@(c.IsActive ? "Students can start assessments with this code." : "This code no longer starts new attempts. Earlier submissions keep their class.") Code set @UiFormat.Date(c.CodeChangedAt).</span>
                 </div>
 
                 <div class="ev-cluster ev-class-actions">
                     <a class="ev-btn ev-btn-primary ev-btn-sm" asp-page="/Classes/Details" asp-route-id="@c.Id"><icon name="chart-column" class="sm" /> Submissions</a>
-                    <form method="post" asp-page-handler="Regenerate" asp-route-id="@c.Id"
-                          data-confirm="Students will need the new code to start assessments. The current code stops working immediately. Submissions already made stay in this class."
-                          data-confirm-title="New code for @c.Name?" data-confirm-action="Issue new code" data-confirm-tone="warning" data-confirm-icon="refresh-cw">
-                        <button type="submit" class="ev-btn ev-btn-secondary ev-btn-sm"><icon name="refresh-cw" class="sm" /> New code<span class="sr-only"> for @c.Name</span></button>
-                    </form>
                     @if (c.IsActive)
                     {
                         <form method="post" asp-page-handler="Deactivate" asp-route-id="@c.Id"
@@ -131,8 +129,16 @@
                         <div class="ev-field">
                             <label class="ev-label" for="name-@c.Id">Class name</label>
                             <input class="ev-input" id="name-@c.Id" name="Name" value="@(editOpen ? Model.Name : c.Name)" maxlength="@StudentClassService.NameMaxLength" required
-                                   aria-invalid="@(editOpen ? "true" : "false")" aria-describedby="@(editOpen ? errId : null)" />
-                            @if (editOpen) { <span class="ev-error-text" id="@errId">@Model.FormError</span> }
+                                   aria-invalid="@(EditErr(StudentClassService.FieldName) ? "true" : "false")" aria-describedby="@(EditErr(StudentClassService.FieldName) ? errId : null)" />
+                            @if (EditErr(StudentClassService.FieldName)) { <span class="ev-error-text" id="@errId">@Model.FormError</span> }
+                        </div>
+                        <div class="ev-field">
+                            <label class="ev-label" for="code-in-@c.Id">Class code</label>
+                            <input class="ev-input ev-mono-input" id="code-in-@c.Id" name="Code" value="@(editOpen ? Model.Code : c.ShownCode)" maxlength="@StudentClassService.CodeDisplayMaxLength" required
+                                   autocomplete="off" spellcheck="false" autocapitalize="characters"
+                                   aria-invalid="@(EditErr(StudentClassService.FieldCode) ? "true" : "false")" aria-describedby="code-hint-@c.Id@(EditErr(StudentClassService.FieldCode) ? " " + errId + "-code" : "")" />
+                            <span class="ev-hint" id="code-hint-@c.Id">Changing it stops the old code from starting new attempts. Earlier submissions stay in this class.</span>
+                            @if (EditErr(StudentClassService.FieldCode)) { <span class="ev-error-text" id="@errId-code">@Model.FormError</span> }
                         </div>
                         <div class="ev-field">
                             <label class="ev-label" for="level-@c.Id">Level</label>
@@ -142,6 +148,7 @@
                                 @foreach (var l in Model.Levels) { <option value="@l.Id" selected="@(selectedLevel == l.Id)">@l.Name</option> }
                             </select>
                             <span class="ev-hint" id="level-hint-@c.Id">With a level set, the code only works for assessments of that level.</span>
+                            @if (EditErr(StudentClassService.FieldLevel)) { <span class="ev-error-text">@Model.FormError</span> }
                         </div>
                         <div class="ev-cluster"><button type="submit" class="ev-btn ev-btn-primary ev-btn-sm">Save</button></div>
                     </form>
@@ -162,12 +169,21 @@
                     else { <span class="ev-hint" id="@createId-name-hint">For example the group's room or timetable name.</span> }
                 </div>
                 <div class="ev-field">
+                    <label class="ev-label" for="@createId-code">Class code</label>
+                    <input class="ev-input ev-mono-input" id="@createId-code" name="Code" value="@(createFailed ? Model.Code : null)" maxlength="@StudentClassService.CodeDisplayMaxLength" required
+                           autocomplete="off" spellcheck="false" autocapitalize="characters"
+                           aria-invalid="@(codeFailed ? "true" : "false")" aria-describedby="@createId-code-hint@(codeFailed ? " " + createId + "-code-err" : "")" />
+                    <span class="ev-hint" id="@createId-code-hint">The code your school already uses for this class. Students type it in; capitals, spaces and punctuation don't matter.</span>
+                    @if (codeFailed) { <span class="ev-error-text" id="@createId-code-err">@Model.FormError</span> }
+                </div>
+                <div class="ev-field">
                     <label class="ev-label" for="@createId-level">Level <span class="ev-optional">(optional)</span></label>
                     <select class="ev-select" id="@createId-level" name="LevelId" aria-describedby="@createId-level-hint">
                         <option value="">Any level</option>
                         @foreach (var l in Model.Levels) { <option value="@l.Id" selected="@(createFailed && Model.LevelId == l.Id)">@l.Name</option> }
                     </select>
                     <span class="ev-hint" id="@createId-level-hint">With a level set, the code only works for assessments of that level.</span>
+                    @if (levelFailed) { <span class="ev-error-text">@Model.FormError</span> }
                 </div>
                 <fieldset class="ev-fieldset ev-class-time" aria-describedby="@createId-time-hint@(createTimeFailed ? " " + createId + "-time-err" : "")">
                     <legend class="ev-label">Weekly lesson <span class="ev-optional">(optional)</span></legend>
@@ -182,9 +198,9 @@
         <section class="ev-card ev-card-pad ev-stack-sm" aria-labelledby="how-title">
             <h2 class="h5" id="how-title">How class codes work</h2>
             <ul class="ev-rules">
-                <li><icon name="key-round" /><span>Each class has its own code. Codes are random and can't be guessed from the class name.</span></li>
+                <li><icon name="key-round" /><span>Each class uses your school's own class code. Students type it in, and capitals, spaces and punctuation don't matter (<span class="ev-nowrap">m3-1</span> matches <span class="ev-nowrap">M.3/1</span>).</span></li>
                 <li><icon name="link" /><span>Students open your assessment link and enter their class code. The same link works for every class.</span></li>
-                <li><icon name="refresh-cw" /><span><strong>New code</strong> replaces a code that was shared too widely. Earlier submissions stay in the class.</span></li>
+                <li><icon name="pencil" /><span><strong>Edit details</strong> changes the code if your school changes it. The old code stops working, and earlier submissions stay in the class.</span></li>
                 <li><icon name="ban" /><span><strong>Deactivate</strong> stops new attempts with the code without removing any results.</span></li>
                 <li><icon name="calendar-clock" /><span><strong>Weekly lessons</strong> go straight into the school's teaching timetable for attendance. Once a lesson has started, admins change or end it.</span></li>
             </ul>

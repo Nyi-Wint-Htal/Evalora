@@ -79,6 +79,7 @@ public class ClassTimetableTests : IClassFixture<EvaloraFactory>
         var (teacher, client) = await TeacherAsync();
         var fields = Lesson(DayOfWeek.Wednesday, "10:00", "11:00");
         fields["Name"] = "M.3/1";
+        fields["Code"] = "M.3/1";
         Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Create", fields)).StatusCode);
 
         await using var db = _factory.CreateDbContext();
@@ -123,18 +124,20 @@ public class ClassTimetableTests : IClassFixture<EvaloraFactory>
     public async Task Incomplete_or_back_dated_lessons_are_refused_and_nothing_is_created()
     {
         var (teacher, client) = await TeacherAsync();
-        var partial = new Dictionary<string, string> { ["Name"] = "Half", ["Day"] = "Monday" };
+        var partial = new Dictionary<string, string> { ["Name"] = "Half", ["Code"] = "HALF-1", ["Day"] = "Monday" };
         var r1 = await PostAsync(client, "Create", partial);
         Assert.Equal(HttpStatusCode.OK, r1.StatusCode);
         Assert.Contains("Enter the start and end time", await ClassSeed.PageTextAsync(r1));
 
         var past = Lesson(DayOfWeek.Monday, "09:00", "10:00", Today().AddDays(-7));
         past["Name"] = "Past";
+        past["Code"] = "PAST-1";
         var r2 = await PostAsync(client, "Create", past);
         Assert.Contains("today at the earliest", await ClassSeed.PageTextAsync(r2));
 
         var backwards = Lesson(DayOfWeek.Monday, "10:00", "09:00");
         backwards["Name"] = "Backwards";
+        backwards["Code"] = "BACK-1";
         Assert.Contains("must end after it starts", await ClassSeed.PageTextAsync(await PostAsync(client, "Create", backwards)));
 
         await using var db = _factory.CreateDbContext();
@@ -204,7 +207,7 @@ public class ClassTimetableTests : IClassFixture<EvaloraFactory>
         var cls = await ClassSeed.AddClassAsync(_factory, teacher.Id, "Old label");
         var (schedule, recorded) = await StartedScheduleAsync(teacher.Id, cls.Id, "Old label");
 
-        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Update", new() { ["Name"] = "New label" }, $"&id={cls.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Update", new() { ["Name"] = "New label", ["Code"] = cls.Code }, $"&id={cls.Id}")).StatusCode);
 
         await using var db = _factory.CreateDbContext();
         Assert.Equal("New label", (await db.TeachingSchedules.SingleAsync(s => s.Id == schedule.Id)).Label);

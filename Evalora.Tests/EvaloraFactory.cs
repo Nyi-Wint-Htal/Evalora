@@ -106,7 +106,7 @@ public class EvaloraFactory : WebApplicationFactory<Program>, IAsyncLifetime
         {
             TeacherId = teacherId,
             Name = "Class " + suffix,
-            Code = Evalora.Services.StudentClassService.GenerateCode(),
+            Code = TestCode(), CodeDisplay = "",
             CreatedAt = DateTime.UtcNow,
             CodeChangedAt = DateTime.UtcNow
         };
@@ -115,6 +115,9 @@ public class EvaloraFactory : WebApplicationFactory<Program>, IAsyncLifetime
         StudentFlow.ClassCodes[link.PublicId] = cls.Code;
         return new SeededAssessment(link.Id, link.PublicId, cls.Id, cls.Code);
     }
+
+    /// <summary>A unique synthetic class code (the school's codes are entered by teachers in the app).</summary>
+    public static string TestCode() => "T" + Guid.NewGuid().ToString("N")[..9].ToUpperInvariant();
 
     /// <summary>Gives a seeded link, and its class, to another teacher.</summary>
     public async Task MoveLinkToTeacherAsync(SeededAssessment link, string teacherId)

@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using Evalora.Data;
 using Evalora.Models;
 using Evalora.Models.Teaching;
@@ -16,9 +15,6 @@ namespace Evalora.Services;
 /// </summary>
 public class StudentClassService
 {
-    // No 0/O, 1/I/L: codes are read aloud and copied from a board.
-    public const string Alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-    public const int CodeLength = 8;
     public const int NameMaxLength = 100;
 
     private readonly EvaloraDbContext _db;
@@ -37,23 +33,45 @@ public class StudentClassService
     }
 
     // ------------------------------------------------------------------
-    // Codes
+    // Codes: the school's own class codes, entered by the teacher
     // ------------------------------------------------------------------
 
-    /// <summary>8 characters from a 31-symbol alphabet (about 40 bits), from a cryptographic RNG.</summary>
-    public static string GenerateCode() =>
-        new(Enumerable.Range(0, CodeLength).Select(_ => Alphabet[RandomNumberGenerator.GetInt32(Alphabet.Length)]).ToArray());
+    public const int CodeMinLength = 3;      // letters and digits in the code
+    public const int CodeMaxLength = 32;     // letters and digits in the code
+    public const int CodeDisplayMaxLength = 40;
+    private const string CodePunctuation = " -./_";
 
-    /// <summary>Upper-cases and removes spaces and dashes. Returns null unless the result could be a code.</summary>
+    /// <summary>
+    /// Matching key of a code: letters and digits only, upper-cased, so
+    /// "m3-1", "M3 1" and "M.3/1" are the same code. Null when the input
+    /// can't be a code.
+    /// </summary>
     public static string? Normalize(string? input)
     {
         if (string.IsNullOrWhiteSpace(input)) return null;
-        var code = new string(input.Where(c => !char.IsWhiteSpace(c) && c != '-').ToArray()).ToUpperInvariant();
-        return code.Length == CodeLength && code.All(c => Alphabet.Contains(c)) ? code : null;
+        var key = new string(input.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
+        return key.Length is >= CodeMinLength and <= CodeMaxLength ? key : null;
     }
 
-    public static string Format(string code) =>
-        code.Length == CodeLength ? $"{code[..4]}-{code[4..]}" : code;
+    /// <summary>The code as it will be shown: trimmed, inner spaces collapsed.</summary>
+    public static string CleanDisplay(string input) =>
+        string.Join(' ', input.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    /// <summary>What is wrong with a code a teacher typed, or null if it can be used.</summary>
+    public static string? CodeProblem(string? input)
+    {
+        if (string.IsNullOrWhiteSpace(input)) return "Enter the class code your school uses for this class.";
+        var display = CleanDisplay(input);
+        if (display.Length > CodeDisplayMaxLength) return $"Use at most {CodeDisplayMaxLength} characters.";
+        if (display.Any(c => !char.IsLetterOrDigit(c) && !CodePunctuation.Contains(c)))
+            return "Use letters, numbers, spaces and - . / _ only.";
+        var key = new string(display.Where(char.IsLetterOrDigit).ToArray());
+        if (key.Length < CodeMinLength) return $"Use at least {CodeMinLength} letters or numbers.";
+        if (key.Length > CodeMaxLength) return $"Use at most {CodeMaxLength} letters or numbers.";
+        return null;
+    }
+
+    public static string Format(StudentClass cls) => string.IsNullOrEmpty(cls.CodeDisplay) ? cls.Code : cls.CodeDisplay;
 
     // ------------------------------------------------------------------
     // Student side
@@ -83,8 +101,10 @@ public class StudentClassService
         if (string.IsNullOrWhiteSpace(input)) return (null, Problem.Missing);
         if (Normalize(input) is not string code) return (null, Problem.NotFound);
 
-        var found = await _db.StudentClasses.AsNoTracking().FirstOrDefaultAsync(c => c.Code == code);
-        if (found is null || found.TeacherId != link.TeacherId) return (null, Problem.NotFound);
+        // Only the link's teacher's classes: other teachers may use the same code.
+        var found = await _db.StudentClasses.AsNoTracking()
+            .FirstOrDefaultAsync(c => c.TeacherId == link.TeacherId && c.Code == code);
+        if (found is null) return (null, Problem.NotFound);
         if (!found.IsActive) return (null, Problem.Inactive);
         if (found.LevelId is int level && level != test.LevelId) return (null, Problem.NotForThisAssessment);
         return (found, Problem.None);
@@ -111,49 +131,87 @@ public class StudentClassService
     public IQueryable<StudentClass> OwnedBy(string teacherId) =>
         _db.StudentClasses.Where(c => c.TeacherId == teacherId);
 
-    public sealed record Result(bool Ok, string? Error = null, StudentClass? Class = null);
+    /// <summary>Outcome of a teacher action. <c>Field</c> names the form field an error belongs to.</summary>
+    public sealed record Result(bool Ok, string? Error = null, StudentClass? Class = null, string? Field = null);
 
-    private async Task<string?> ValidateAsync(string teacherId, string? name, int? levelId, int? exceptId)
+    public const string FieldName = "Name";
+    public const string FieldCode = "Code";
+    public const string FieldLevel = "LevelId";
+
+    private async Task<Result?> ValidateAsync(string teacherId, string? name, int? levelId, string? code, int? exceptId)
     {
         name = name?.Trim();
-        if (string.IsNullOrEmpty(name)) return "Enter a class name.";
-        if (name.Length > NameMaxLength) return $"Use at most {NameMaxLength} characters.";
+        if (string.IsNullOrEmpty(name)) return new Result(false, "Enter a class name.", Field: FieldName);
+        if (name.Length > NameMaxLength) return new Result(false, $"Use at most {NameMaxLength} characters.", Field: FieldName);
         var lower = name.ToLowerInvariant();
         if (await OwnedBy(teacherId).AnyAsync(c => c.Id != exceptId && c.Name.ToLower() == lower))
-            return "You already have a class with this name.";
-        if (levelId is int l && !await _db.Levels.AnyAsync(x => x.Id == l)) return "Choose a level from the list.";
+            return new Result(false, "You already have a class with this name.", Field: FieldName);
+        if (CodeProblem(code) is string codeError) return new Result(false, codeError, Field: FieldCode);
+        var key = Normalize(code)!;
+        if (await OwnedBy(teacherId).AnyAsync(c => c.Id != exceptId && c.Code == key))
+            return new Result(false, "You already use this class code for another of your classes.", Field: FieldCode);
+        if (levelId is int l && !await _db.Levels.AnyAsync(x => x.Id == l)) return new Result(false, "Choose a level from the list.", Field: FieldLevel);
         return null;
     }
 
-    public async Task<Result> CreateAsync(string teacherId, string? name, int? levelId)
+    private static bool IsUniqueViolation(DbUpdateException ex, string indexPart) =>
+        ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: var n } &&
+        n is not null && n.Contains(indexPart, StringComparison.Ordinal);
+
+    public async Task<Result> CreateAsync(string teacherId, string? name, int? levelId, string? code)
     {
-        if (await ValidateAsync(teacherId, name, levelId, null) is string error) return new Result(false, error);
+        if (await ValidateAsync(teacherId, name, levelId, code, null) is { } error) return error;
         var now = _time.GetUtcNow().UtcDateTime;
-        var cls = new StudentClass { TeacherId = teacherId, Name = name!.Trim(), LevelId = levelId, IsActive = true, CreatedAt = now, CodeChangedAt = now };
+        var cls = new StudentClass
+        {
+            TeacherId = teacherId, Name = name!.Trim(), LevelId = levelId,
+            Code = Normalize(code)!, CodeDisplay = CleanDisplay(code!),
+            IsActive = true, CreatedAt = now, CodeChangedAt = now
+        };
         _db.StudentClasses.Add(cls);
         try
         {
-            await SaveWithFreshCodeAsync(cls);
+            await _db.SaveChangesAsync();
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
-            // Same name created at the same moment (double submit).
+            // The same class created at the same moment (double submit).
             _db.ChangeTracker.Clear();
-            return new Result(false, "You already have a class with this name.");
+            return IsUniqueViolation(ex, "Code")
+                ? new Result(false, "You already use this class code for another of your classes.", Field: FieldCode)
+                : new Result(false, "You already have a class with this name.", Field: FieldName);
         }
         return new Result(true, Class: cls);
     }
 
-    public async Task<Result> UpdateAsync(string teacherId, int classId, string? name, int? levelId)
+    /// <summary>
+    /// Saves name, level and code. A new code replaces the old one at once
+    /// (the old code stops starting attempts); past attempts keep the class by id.
+    /// </summary>
+    public async Task<Result> UpdateAsync(string teacherId, int classId, string? name, int? levelId, string? code)
     {
         var cls = await OwnedBy(teacherId).FirstOrDefaultAsync(c => c.Id == classId);
         if (cls is null) return new Result(false);
-        if (await ValidateAsync(teacherId, name, levelId, classId) is string error) return new Result(false, error, cls);
+        if (await ValidateAsync(teacherId, name, levelId, code, classId) is { } error) return error with { Class = cls };
         var renamed = cls.Name != name!.Trim();
+        var key = Normalize(code)!;
+        if (cls.Code != key) cls.CodeChangedAt = _time.GetUtcNow().UtcDateTime;
         cls.Name = name!.Trim();
         cls.LevelId = levelId;
+        cls.Code = key;
+        cls.CodeDisplay = CleanDisplay(code!);
         await using var tx = await _db.Database.BeginTransactionAsync();
-        await _db.SaveChangesAsync();
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            _db.ChangeTracker.Clear();
+            return IsUniqueViolation(ex, "Code")
+                ? new Result(false, "You already use this class code for another of your classes.", cls, FieldCode)
+                : new Result(false, "You already have a class with this name.", cls, FieldName);
+        }
         if (renamed)
         {
             // The timetable shows the class name: relabel weekly slots that are
@@ -181,39 +239,6 @@ public class StudentClassService
         cls.IsActive = active;
         await _db.SaveChangesAsync();
         return new Result(true, Class: cls);
-    }
-
-    /// <summary>Issues a new code. The old code stops working; past attempts keep the class (by id).</summary>
-    public async Task<Result> RegenerateAsync(string teacherId, int classId)
-    {
-        var cls = await OwnedBy(teacherId).FirstOrDefaultAsync(c => c.Id == classId);
-        if (cls is null) return new Result(false);
-        cls.CodeChangedAt = _time.GetUtcNow().UtcDateTime;
-        await SaveWithFreshCodeAsync(cls);
-        return new Result(true, Class: cls);
-    }
-
-    // A new random code; on the (astronomically rare) unique-index collision,
-    // draw again. The unique index is the guarantee, not the pre-check.
-    private async Task SaveWithFreshCodeAsync(StudentClass cls)
-    {
-        for (var attempt = 0; ; attempt++)
-        {
-            string code;
-            do { code = GenerateCode(); } while (await _db.StudentClasses.AnyAsync(c => c.Code == code && c.Id != cls.Id));
-            cls.Code = code;
-            try
-            {
-                await _db.SaveChangesAsync();
-                return;
-            }
-            catch (DbUpdateException ex) when (attempt < 5 &&
-                ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: var name } &&
-                name is not null && name.Contains("Code", StringComparison.Ordinal))
-            {
-                // Retry with another code.
-            }
-        }
     }
 
     // ------------------------------------------------------------------

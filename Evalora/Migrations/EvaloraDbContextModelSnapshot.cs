@@ -407,11 +407,16 @@ namespace Evalora.Migrations
 
                     b.Property<string>("Code")
                         .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)");
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
 
                     b.Property<DateTime>("CodeChangedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CodeDisplay")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -433,10 +438,10 @@ namespace Evalora.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Code")
-                        .IsUnique();
-
                     b.HasIndex("LevelId");
+
+                    b.HasIndex("TeacherId", "Code")
+                        .IsUnique();
 
                     b.HasIndex("TeacherId", "Name")
                         .IsUnique();

@@ -18,14 +18,15 @@ public static class ClassSeed
     }
 
     public static async Task<StudentClass> AddClassAsync(EvaloraFactory factory, string teacherId, string? name = null,
-        bool active = true, int? levelId = null)
+        bool active = true, int? levelId = null, string? code = null)
     {
         await using var db = factory.CreateDbContext();
         var cls = new StudentClass
         {
             TeacherId = teacherId,
             Name = name ?? "Class " + Guid.NewGuid().ToString("N")[..8],
-            Code = StudentClassService.GenerateCode(),
+            Code = StudentClassService.Normalize(code) ?? EvaloraFactory.TestCode(),
+            CodeDisplay = code ?? "",
             IsActive = active,
             LevelId = levelId,
             CreatedAt = DateTime.UtcNow,
@@ -93,7 +94,7 @@ public class ClassCodeStudentTests : IClassFixture<EvaloraFactory>
         var code = form switch
         {
             "lower" => link.ClassCode.ToLowerInvariant(),
-            "dashed" => StudentClassService.Format(link.ClassCode),
+            "dashed" => $"{link.ClassCode[..4]}-{link.ClassCode[4..]}",
             _ => $" {link.ClassCode[..4]} {link.ClassCode[4..]} "
         };
         var id = await ClassSeed.SubmitWithCodeAsync(_factory, link, code);
@@ -118,6 +119,22 @@ public class ClassCodeStudentTests : IClassFixture<EvaloraFactory>
         await AssertRejectedAsync(link, "not a code", generic);
         // A real, active code of another teacher must not reveal that it exists.
         await AssertRejectedAsync(link, other.ClassCode, generic);
+    }
+
+    [Fact]
+    public async Task Two_teachers_can_use_the_same_school_code_and_each_link_finds_its_own_class()
+    {
+        var first = await _factory.SeedAssessmentAsync();
+        var second = await _factory.SeedAssessmentAsync();
+        var a = await ClassSeed.AddClassAsync(_factory, await ClassSeed.TeacherOfAsync(_factory, first), "M.3/1 Maths", code: "M.3/1");
+        var b = await ClassSeed.AddClassAsync(_factory, await ClassSeed.TeacherOfAsync(_factory, second), "M.3/1 English", code: "M.3/1");
+
+        var x = await ClassSeed.SubmitWithCodeAsync(_factory, first, "m3-1");
+        var y = await ClassSeed.SubmitWithCodeAsync(_factory, second, "M 3 1");
+
+        await using var db = _factory.CreateDbContext();
+        Assert.Equal(a.Id, (await db.TestAttempts.SingleAsync(t => t.Id == x)).StudentClassId);
+        Assert.Equal(b.Id, (await db.TestAttempts.SingleAsync(t => t.Id == y)).StudentClassId);
     }
 
     [Fact]
@@ -230,62 +247,64 @@ public class ClassCodeGenerationTests : IClassFixture<EvaloraFactory>
     public ClassCodeGenerationTests(EvaloraFactory factory) => _factory = factory;
 
     [Fact]
-    public void Generated_codes_use_the_unambiguous_alphabet_and_do_not_repeat()
-    {
-        var codes = Enumerable.Range(0, 5000).Select(_ => StudentClassService.GenerateCode()).ToList();
-        Assert.All(codes, c =>
-        {
-            Assert.Equal(StudentClassService.CodeLength, c.Length);
-            Assert.All(c, ch => Assert.Contains(ch, StudentClassService.Alphabet));
-        });
-        Assert.Equal(codes.Count, codes.Distinct().Count());
-        Assert.DoesNotContain('0', StudentClassService.Alphabet);
-        Assert.DoesNotContain('O', StudentClassService.Alphabet);
-        Assert.DoesNotContain('1', StudentClassService.Alphabet);
-        Assert.DoesNotContain('I', StudentClassService.Alphabet);
-    }
-
-    [Fact]
-    public async Task Database_refuses_a_duplicate_code()
+    public async Task Database_refuses_the_same_code_twice_for_one_teacher_but_not_across_teachers()
     {
         var link = await _factory.SeedAssessmentAsync();
-        var other = await _factory.SeedAssessmentAsync();
-        var teacher = await ClassSeed.TeacherOfAsync(_factory, other);
-        await using var db = _factory.CreateDbContext();
-        db.StudentClasses.Add(new StudentClass
+        var teacher = await ClassSeed.TeacherOfAsync(_factory, link);
+        var other = await ClassSeed.TeacherOfAsync(_factory, await _factory.SeedAssessmentAsync());
+        StudentClass Copy(string t, string name) => new()
         {
-            TeacherId = teacher, Name = "Copy", Code = link.ClassCode, IsActive = true,
+            TeacherId = t, Name = name, Code = link.ClassCode, CodeDisplay = link.ClassCode, IsActive = true,
             CreatedAt = DateTime.UtcNow, CodeChangedAt = DateTime.UtcNow
-        });
-        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+        };
+        await using (var db = _factory.CreateDbContext())
+        {
+            db.StudentClasses.Add(Copy(teacher, "Copy"));
+            await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+        }
+        await using (var db = _factory.CreateDbContext())
+        {
+            db.StudentClasses.Add(Copy(other, "Same code, other teacher"));
+            await db.SaveChangesAsync();
+        }
     }
 
     [Fact]
-    public async Task Many_classes_get_distinct_codes()
+    public async Task Service_refuses_a_duplicate_code_for_the_same_teacher()
     {
-        var teacher = await TestStaff.CreateAsync(_factory, "Bulk Teacher", Roles.Teacher);
+        var teacher = await TestStaff.CreateAsync(_factory, "Dup Teacher", Roles.Teacher);
         using var scope = _factory.Services.CreateScope();
         var service = scope.ServiceProvider.GetRequiredService<StudentClassService>();
-        var codes = new List<string>();
-        for (var i = 0; i < 40; i++)
-        {
-            var result = await service.CreateAsync(teacher.Id, $"Group {i}", null);
-            Assert.True(result.Ok, result.Error);
-            codes.Add(result.Class!.Code);
-        }
-        Assert.Equal(codes.Count, codes.Distinct().Count());
+        Assert.True((await service.CreateAsync(teacher.Id, "First", null, "ENG-301")).Ok);
+        var dup = await service.CreateAsync(teacher.Id, "Second", null, "eng 301");
+        Assert.False(dup.Ok);
+        Assert.Equal(StudentClassService.FieldCode, dup.Field);
     }
 
     [Theory]
-    [InlineData("abcd-efgh", "ABCDEFGH")]
-    [InlineData(" AB CD EF GH ", "ABCDEFGH")]
-    [InlineData("ABCDEFG", null)]
-    [InlineData("ABCDEFGHJ", null)]
-    [InlineData("ABCD-EFG0", null)]
+    [InlineData("M.3/1", "M31")]
+    [InlineData(" eng-301 ", "ENG301")]
+    [InlineData("P 6 / 2", "P62")]
+    [InlineData("ม.3/1", "ม31")]
+    [InlineData("AB", null)]
     [InlineData("", null)]
     [InlineData(null, null)]
-    public void Normalize_accepts_only_well_formed_codes(string? input, string? expected) =>
+    public void Normalize_ignores_case_spaces_and_punctuation(string? input, string? expected) =>
         Assert.Equal(expected, StudentClassService.Normalize(input));
+
+    [Theory]
+    [InlineData("M.3/1", null)]
+    [InlineData("ENG_301 A", null)]
+    [InlineData("", "Enter the class code")]
+    [InlineData("A-1", "at least 3")]
+    [InlineData("M3<1>", "letters, numbers, spaces")]
+    [InlineData("=SUM(A1)", "letters, numbers, spaces")]
+    public void Teacher_codes_are_validated(string input, string? problem)
+    {
+        var result = StudentClassService.CodeProblem(input);
+        if (problem is null) Assert.Null(result);
+        else Assert.Contains(problem, result);
+    }
 }
 
 public class ClassManagementTests : IClassFixture<EvaloraFactory>
@@ -315,18 +334,19 @@ public class ClassManagementTests : IClassFixture<EvaloraFactory>
     public async Task Teacher_creates_a_class_with_a_code_and_sees_it_listed()
     {
         var (teacher, client) = await TeacherAsync();
-        var response = await PostAsync(client, "Create", new() { ["Name"] = "Year 7 Blue" });
+        var response = await PostAsync(client, "Create", new() { ["Name"] = "Year 7 Blue", ["Code"] = "Y7-Blue" });
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
 
         await using var db = _factory.CreateDbContext();
         var cls = await db.StudentClasses.SingleAsync(c => c.TeacherId == teacher.Id);
         Assert.Equal("Year 7 Blue", cls.Name);
         Assert.True(cls.IsActive);
-        Assert.NotNull(StudentClassService.Normalize(cls.Code));
+        Assert.Equal("Y7BLUE", cls.Code);
+        Assert.Equal("Y7-Blue", cls.CodeDisplay);
 
         var page = await client.GetStringAsync(ClassesUrl);
         Assert.Contains("Year 7 Blue", page);
-        Assert.Contains(StudentClassService.Format(cls.Code), page);
+        Assert.Contains("Y7-Blue", page);
         Assert.Contains("data-copy=", page);
     }
 
@@ -334,12 +354,16 @@ public class ClassManagementTests : IClassFixture<EvaloraFactory>
     public async Task Duplicate_or_blank_names_are_refused()
     {
         var (teacher, client) = await TeacherAsync();
-        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Create", new() { ["Name"] = "Maths A" })).StatusCode);
-        var dup = await PostAsync(client, "Create", new() { ["Name"] = " maths a " });
+        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Create", new() { ["Name"] = "Maths A", ["Code"] = "MA-1" })).StatusCode);
+        var dup = await PostAsync(client, "Create", new() { ["Name"] = " maths a ", ["Code"] = "MA-2" });
         Assert.Equal(HttpStatusCode.OK, dup.StatusCode);
         Assert.Contains("You already have a class with this name.", await ClassSeed.PageTextAsync(dup));
-        var blank = await PostAsync(client, "Create", new() { ["Name"] = "  " });
+        var blank = await PostAsync(client, "Create", new() { ["Name"] = "  ", ["Code"] = "MA-3" });
         Assert.Contains("Enter a class name.", await ClassSeed.PageTextAsync(blank));
+        var noCode = await PostAsync(client, "Create", new() { ["Name"] = "Maths B" });
+        Assert.Contains("Enter the class code your school uses", await ClassSeed.PageTextAsync(noCode));
+        var dupCode = await PostAsync(client, "Create", new() { ["Name"] = "Maths C", ["Code"] = "ma 1" });
+        Assert.Contains("You already use this class code", await ClassSeed.PageTextAsync(dupCode));
         await using var db = _factory.CreateDbContext();
         Assert.Equal(1, await db.StudentClasses.CountAsync(c => c.TeacherId == teacher.Id));
     }
@@ -349,8 +373,8 @@ public class ClassManagementTests : IClassFixture<EvaloraFactory>
     {
         var (_, a) = await TeacherAsync();
         var (_, b) = await TeacherAsync();
-        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(a, "Create", new() { ["Name"] = "Shared name" })).StatusCode);
-        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(b, "Create", new() { ["Name"] = "Shared name" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(a, "Create", new() { ["Name"] = "Shared name", ["Code"] = "SH-1" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(b, "Create", new() { ["Name"] = "Shared name", ["Code"] = "SH-1" })).StatusCode);
     }
 
     [Fact]
@@ -359,7 +383,7 @@ public class ClassManagementTests : IClassFixture<EvaloraFactory>
         var (teacher, client) = await TeacherAsync();
         var cls = await ClassSeed.AddClassAsync(_factory, teacher.Id, "Old name");
 
-        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Update", new() { ["Name"] = "New name" }, cls.Id)).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Update", new() { ["Name"] = "New name", ["Code"] = cls.Code }, cls.Id)).StatusCode);
         Assert.Equal("New name", (await ReloadAsync(cls.Id)).Name);
 
         Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Deactivate", id: cls.Id)).StatusCode);
@@ -379,9 +403,8 @@ public class ClassManagementTests : IClassFixture<EvaloraFactory>
 
         Assert.Equal(HttpStatusCode.NotFound, (await intruder.GetAsync($"{ClassesUrl}/{cls.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await intruder.GetAsync($"{ClassesUrl}/{cls.Id}?handler=Csv")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await PostAsync(intruder, "Update", new() { ["Name"] = "Hijacked" }, cls.Id)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await PostAsync(intruder, "Update", new() { ["Name"] = "Hijacked", ["Code"] = "HIJACK" }, cls.Id)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await PostAsync(intruder, "Deactivate", id: cls.Id)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await PostAsync(intruder, "Regenerate", id: cls.Id)).StatusCode);
 
         var after = await ReloadAsync(cls.Id);
         Assert.Equal("Private class", after.Name);
@@ -401,7 +424,7 @@ public class ClassManagementTests : IClassFixture<EvaloraFactory>
     }
 
     [Fact]
-    public async Task Regenerating_replaces_the_code_but_keeps_past_submissions_in_the_class()
+    public async Task Changing_the_code_replaces_it_but_keeps_past_submissions_in_the_class()
     {
         var link = await _factory.SeedAssessmentAsync();
         var teacher = await TestStaff.CreateAsync(_factory, "Regen Teacher", Roles.Teacher);
@@ -409,14 +432,16 @@ public class ClassManagementTests : IClassFixture<EvaloraFactory>
         var client = await TestStaff.SignInAsync(_factory, teacher.UserName!);
         var before = await ClassSeed.SubmitWithCodeAsync(_factory, link, link.ClassCode);
 
-        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Regenerate", id: link.ClassId)).StatusCode);
+        var name = (await ReloadAsync(link.ClassId)).Name;
+        Assert.Equal(HttpStatusCode.Redirect, (await PostAsync(client, "Update", new() { ["Name"] = name, ["Code"] = "NEW-CODE-9" }, link.ClassId)).StatusCode);
         var fresh = await ReloadAsync(link.ClassId);
-        Assert.NotEqual(link.ClassCode, fresh.Code);
+        Assert.Equal("NEWCODE9", fresh.Code);
+        Assert.Equal("NEW-CODE-9", fresh.CodeDisplay);
 
         // The old code no longer starts attempts; the new one does, in the same class.
         var old = await PostStartAsync(_factory.CreateStudentClient(), link.PublicId, $"s-{Guid.NewGuid():N}@example.test", classCode: link.ClassCode);
         Assert.Equal(HttpStatusCode.OK, old.StatusCode);
-        var after = await ClassSeed.SubmitWithCodeAsync(_factory, link, fresh.Code);
+        var after = await ClassSeed.SubmitWithCodeAsync(_factory, link, "new code 9");
 
         await using var db = _factory.CreateDbContext();
         var classes = await db.TestAttempts.Where(a => a.Id == before || a.Id == after).Select(a => a.StudentClassId).ToListAsync();
