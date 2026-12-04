@@ -88,16 +88,16 @@ public class AccountEmails
             "and contact your administrator.");
     }
 
-    public Task<bool> NotifyAssessmentAssignedAsync(ApplicationUser teacher, string assessmentTitle)
+    public Task<bool> NotifyAssessmentPublishedAsync(ApplicationUser teacher, string assessmentTitle)
     {
         if (!CanSend || !teacher.NotifyAssessmentEmails || !teacher.IsActive || string.IsNullOrEmpty(teacher.Email))
         {
             return Task.FromResult(false);
         }
-        return _sender.SendAsync(teacher.Email, $"New assessment: {assessmentTitle}",
+        return _sender.SendAsync(teacher.Email, $"New assessment available: {assessmentTitle}",
             $"Hello {teacher.FullName},\n\n" +
-            $"The assessment \"{assessmentTitle}\" has been published and assigned to you. " +
-            "Its student link is ready in your Evalora workspace.\n\n" +
+            $"A new assessment, \"{assessmentTitle}\", has been published. " +
+            "You can add it to your workspace and share a student link from the assessment library.\n\n" +
             BaseUrl + "/Teacher");
     }
 }
