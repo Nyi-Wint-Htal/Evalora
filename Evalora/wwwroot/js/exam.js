@@ -7,7 +7,8 @@
 //   * restores autosaved answers after a reload or resume,
 //   * runs the countdown against the server deadline and submits
 //     automatically, without asking, when time runs out,
-//   * shows one question at a time with a navigator and a review step,
+//   * keeps every question on the page (continuous flow) with a question
+//     map that tracks the question on screen and jumps to any question,
 //   * asks for confirmation (in-page dialog) before a manual submission,
 //   * prevents a second submission once one has been sent.
 // The answer-key never reaches the browser; nothing here grades answers.
@@ -346,11 +347,13 @@
         window.clearTimeout(form._answerSaveTimer);
     });
 
-    // Enter in a typed answer moves on instead of submitting the form.
+    // Enter in a typed answer moves on to the next question instead of
+    // submitting the form.
     form.addEventListener("keydown", event => {
         if (event.key === "Enter" && event.target.matches(".single-text-answer")) {
             event.preventDefault();
-            go(current + 1);
+            const index = cards.indexOf(event.target.closest("[data-question-id]"));
+            go(index + 1);
         }
     });
 
@@ -405,43 +408,52 @@
     window.setInterval(saveProgress, 15000);
 
     // ------------------------------------------------------------------
-    // One question per screen, navigator and review step.
+    // Continuous flow: every question stays on the page. The question map
+    // (sticky rail, or a bottom sheet on small screens) tracks which
+    // question is on screen and jumps to any question or the finish line.
     // ------------------------------------------------------------------
     const steps = cards.concat(reviewStep ? [reviewStep] : []);
-    const bar = form.querySelector(".ev-exam-bar");
     const nav = document.getElementById("exam-navigator");
-    const prevBtn = form.querySelector("[data-exam-prev]");
-    const nextBtn = form.querySelector("[data-exam-next]");
-    const nextLabel = form.querySelector("[data-exam-next-label]");
-    const positionLabel = form.querySelector("[data-exam-position]");
-    const sheetBtn = form.querySelector("[data-exam-sheet]");
+    const sheetBtn = document.querySelector("[data-exam-sheet]");
     const scrim = document.querySelector(".ev-exam-scrim");
+    const grid = form.querySelector("[data-exam-grid]");
     const gotoButtons = Array.from(form.querySelectorAll(".ev-qbtn"));
-    const answeredLabel = form.querySelector("[data-exam-answered]");
-    const progressBar = form.querySelector("[data-exam-progress]");
+    const answeredLabels = Array.from(document.querySelectorAll("[data-exam-answered]"));
+    const progressBars = Array.from(document.querySelectorAll("[data-exam-progress]"));
+    const todoLabel = form.querySelector("[data-exam-todo]");
+    const partialLabel = form.querySelector("[data-exam-partial]");
     const reviewList = form.querySelector("[data-review-list]");
     const reviewSummary = form.querySelector("[data-review-summary]");
-    const journey = form.querySelector("[data-exam-journey]");
-    const journeyText = journey?.querySelector("[data-quest-text]");
     const storageKey = "evalora.exam." + (form.dataset.attempt || "") + ".step";
     const stateText = { done: ", answered", partial: ", partly answered", empty: ", not answered" };
+    const cardStateText = { done: "Answered", partial: "Partly answered", empty: "Not answered yet" };
+    const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const total = cards.length;
     let current = 0;
 
     if (total === 0) return;
 
-    form.classList.add("is-paged");
-    if (bar) bar.hidden = false;
+    form.classList.add("is-flow");
     if (nav) nav.hidden = false;
-    if (journey) journey.hidden = false;
+    cards.forEach(card => {
+        const tag = card.querySelector("[data-q-state]");
+        if (tag) tag.hidden = false;
+    });
 
     function refreshStatus() {
-        let answered = 0;
+        let answered = 0, partial = 0;
         cards.forEach((card, i) => {
             const state = answerState(card);
             if (state === "done") answered++;
+            else if (state === "partial") partial++;
+            card.classList.toggle("is-answered", state === "done");
+            const tag = card.querySelector("[data-q-state]");
+            if (tag && tag.dataset.state !== state) {
+                tag.dataset.state = state;
+                tag.textContent = cardStateText[state];
+            }
             const btn = gotoButtons[i];
-            if (btn) {
+            if (btn && btn.dataset.state !== state) {
                 btn.dataset.state = state;
                 const sr = btn.querySelector("[data-exam-state-text]");
                 if (sr) sr.textContent = stateText[state];
@@ -452,33 +464,28 @@
                 warning.hidden = new Set(values).size === values.length;
             }
         });
-        if (answeredLabel) answeredLabel.textContent = String(answered);
-        if (progressBar) progressBar.style.width = Math.round(answered / total * 100) + "%";
-        if (journey) {
-            // Purely visual progress: counts answered questions, never correctness.
-            const pct = Math.round(answered / total * 100);
-            journey.style.setProperty("--answered", pct + "%");
-            journey.querySelectorAll("[data-at]").forEach(stone =>
-                stone.classList.toggle("is-reached", pct >= parseInt(stone.dataset.at, 10)));
-            if (journeyText) {
-                journeyText.textContent = answered === 0 ? "Let's go! " + total + " questions ahead"
-                    : answered === total ? "All " + total + " answered. Great work!"
-                    : pct >= 50 ? answered + " of " + total + " answered. Over halfway!"
-                    : answered + " of " + total + " answered. Keep going!";
-            }
-        }
+        const pct = Math.round(answered / total * 100) + "%";
+        answeredLabels.forEach(el => { el.textContent = String(answered); });
+        progressBars.forEach(el => { el.style.width = pct; });
+        if (todoLabel) todoLabel.textContent = String(total - answered - partial);
+        if (partialLabel) partialLabel.textContent = String(partial);
+        renderReview();
         return answered;
     }
 
+    // The finish line lists every question that still needs an answer.
     function renderReview() {
         if (!reviewList) return;
         const missing = unansweredNumbers();
+        const key = missing.map(m => m.n + m.state).join();
+        if (reviewList.dataset.key === key) return;
+        reviewList.dataset.key = key;
         reviewList.replaceChildren();
         reviewList.hidden = missing.length === 0;
         if (reviewSummary) {
             reviewSummary.textContent = missing.length === 0
-                ? "You've answered all " + total + " questions. Check your answers, then submit."
-                : "You've answered " + (total - missing.length) + " of " + total + " questions. You can still go back to:";
+                ? "All " + total + " questions answered. Check your answers, then submit."
+                : (total - missing.length) + " of " + total + " answered. Still to do:";
         }
         missing.forEach(m => {
             const li = document.createElement("li");
@@ -487,44 +494,64 @@
             b.className = "ev-review-jump";
             b.dataset.examGoto = String(m.n - 1);
             b.textContent = "Question " + m.n + (m.state === "partial" ? " · partly answered" : "");
-            b.setAttribute("aria-label", "Question " + m.n + (m.state === "partial" ? ", partly answered" : ", not answered"));
+            b.setAttribute("aria-label", "Go to question " + m.n + (m.state === "partial" ? ", partly answered" : ", not answered"));
             li.append(b);
             reviewList.append(li);
         });
     }
 
-    function go(index, focus = true) {
-        const last = steps.length - 1;
-        index = Math.max(0, Math.min(last, index));
+    // Marks which question is on screen (map + card ring). Never moves focus.
+    function setCurrent(index) {
+        index = Math.max(0, Math.min(steps.length - 1, index));
         current = index;
-        steps.forEach((step, i) => { step.hidden = i !== index; });
-        const onReview = steps[index] === reviewStep;
-
+        cards.forEach((card, i) => card.classList.toggle("is-current", i === index));
         gotoButtons.forEach((btn, i) => {
-            const isCurrent = i === index;
-            btn.classList.toggle("is-current", isCurrent);
-            if (isCurrent) btn.setAttribute("aria-current", "step"); else btn.removeAttribute("aria-current");
+            const on = i === index;
+            btn.classList.toggle("is-current", on);
+            if (on) btn.setAttribute("aria-current", "step"); else btn.removeAttribute("aria-current");
         });
-        if (prevBtn) prevBtn.disabled = index === 0;
-        if (nextBtn) {
-            nextBtn.hidden = onReview;
-            if (nextLabel) nextLabel.textContent = index === last - 1 ? "Review" : "Next";
-        }
-        if (positionLabel) positionLabel.textContent = onReview ? "Review" : (index + 1) + " / " + total;
-        if (journey) journey.style.setProperty("--position", (onReview ? 100 : Math.round(index / Math.max(1, total - 1) * 100)) + "%");
-        if (onReview) renderReview();
         try { sessionStorage.setItem(storageKey, String(index)); } catch (_) { /* private mode */ }
+    }
 
+    // Scrolls a question (or the finish line) into view and focuses its heading.
+    function go(index, focus = true) {
+        index = Math.max(0, Math.min(steps.length - 1, index));
+        const step = steps[index];
+        const onReview = step === reviewStep;
+        setCurrent(index);
+        step.scrollIntoView({ behavior: reduceMotion || !focus ? "auto" : "smooth", block: "start" });
         if (focus) {
-            const heading = steps[index].querySelector("h2[tabindex]");
+            const heading = step.querySelector("h2[tabindex]");
             if (heading) heading.focus({ preventScroll: true });
-            const top = form.getBoundingClientRect().top + window.scrollY - 88;
-            if (window.scrollY > top) window.scrollTo({ top: Math.max(0, top), behavior: "auto" });
             announce(onReview ? "Review and submit" : "Question " + (index + 1) + " of " + total);
         }
     }
 
-    // Small screens: the navigator is a bottom sheet.
+    function nextUnanswered() {
+        for (let k = 1; k <= total; k++) {
+            const i = (Math.min(current, total - 1) + k) % total;
+            if (answerState(cards[i]) !== "done") return go(i);
+        }
+        go(steps.length - 1);
+    }
+
+    // Scroll spy: the question crossing the upper-middle of the viewport is
+    // "on screen". Falls back to the last jump target without the observer.
+    if ("IntersectionObserver" in window) {
+        const visible = new Set();
+        const observer = new IntersectionObserver(entries => {
+            entries.forEach(e => { if (e.isIntersecting) visible.add(e.target); else visible.delete(e.target); });
+            const first = steps.find(s => visible.has(s));
+            if (first) setCurrent(steps.indexOf(first));
+        }, { rootMargin: "-30% 0px -60% 0px" });
+        steps.forEach(s => observer.observe(s));
+    }
+    form.addEventListener("focusin", event => {
+        const step = event.target.closest(".ev-exam-step");
+        if (step) setCurrent(steps.indexOf(step));
+    });
+
+    // Small screens: the map is a bottom sheet opened from the header.
     function setSheet(open) {
         if (!nav || !sheetBtn) return;
         nav.classList.toggle("is-open", open);
@@ -534,13 +561,20 @@
         if (open) nav.querySelector(".ev-qbtn.is-current, .ev-qbtn")?.focus();
     }
 
+    function setFilter(mode) {
+        if (!grid) return;
+        grid.classList.toggle("is-todo", mode === "todo");
+        form.querySelectorAll("[data-exam-filter]").forEach(b =>
+            b.setAttribute("aria-pressed", String(b.dataset.examFilter === mode)));
+    }
+
     document.addEventListener("click", event => {
-        const target = event.target.closest("[data-exam-goto], [data-exam-prev], [data-exam-next], [data-exam-sheet], [data-exam-sheet-close]");
+        const target = event.target.closest("[data-exam-goto], [data-exam-next-unanswered], [data-exam-filter], [data-exam-sheet], [data-exam-sheet-close]");
         if (!target || isAutoSubmitting) return;
-        if (target.matches("[data-exam-prev]")) go(current - 1);
-        else if (target.matches("[data-exam-next]")) go(current + 1);
-        else if (target.matches("[data-exam-sheet]")) setSheet(!nav.classList.contains("is-open"));
+        if (target.matches("[data-exam-sheet]")) setSheet(!nav.classList.contains("is-open"));
         else if (target.matches("[data-exam-sheet-close]")) { setSheet(false); sheetBtn?.focus(); }
+        else if (target.matches("[data-exam-filter]")) setFilter(target.dataset.examFilter);
+        else if (target.matches("[data-exam-next-unanswered]")) { setSheet(false); nextUnanswered(); }
         else {
             const value = target.dataset.examGoto;
             setSheet(false);
@@ -559,7 +593,8 @@
     form.addEventListener("change", refreshStatus);
 
     refreshStatus();
+    // After a reload, return to where the student was (without stealing focus).
     let start = 0;
     try { start = parseInt(sessionStorage.getItem(storageKey) || "0", 10) || 0; } catch (_) { /* private mode */ }
-    go(start, false);
+    if (start > 0) go(start, false); else setCurrent(0);
 })();
