@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Evalora.Ui;
+using Evalora.Services;
+using System.Security.Claims;
 
 namespace Evalora.Areas.Admin.Pages.Questions;
 
@@ -12,10 +14,23 @@ namespace Evalora.Areas.Admin.Pages.Questions;
 public class IndexModel : PageModel
 {
     private readonly EvaloraDbContext _context;
+    private readonly QuestionDeletion _deletion;
 
-    public IndexModel(EvaloraDbContext context)
+    public IndexModel(EvaloraDbContext context, QuestionDeletion deletion)
     {
         _context = context;
+        _deletion = deletion;
+    }
+
+    /// <summary>Deletes a question when nothing depends on it; otherwise explains why not.</summary>
+    public async Task<IActionResult> OnPostDeleteAsync(int id, string? returnUrl)
+    {
+        var result = await _deletion.DeleteAsync(id, User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "");
+        TempData[result.Deleted ? "SuccessMessage" : "ErrorMessage"] = result.Message;
+        // Back to the same filtered page of the list.
+        return !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl) && returnUrl.StartsWith("/Admin/Questions")
+            ? LocalRedirect(returnUrl)
+            : RedirectToPage();
     }
 
     public IList<QuestionRow> Questions { get; private set; } = new List<QuestionRow>();

@@ -32,6 +32,9 @@ public class ResultsModel : PageModel
 
     public Guid PublicId { get; private set; }
 
+    /// <summary>Short answers still to be marked, per attempt.</summary>
+    public Dictionary<int, int> ToMark { get; private set; } = new();
+
     public List<StudentResult> AllStudentResults { get; private set; } = new();
 
     public int TotalSubmissions { get; private set; }
@@ -157,6 +160,7 @@ public class ResultsModel : PageModel
 
         // All private statistics use every completed submission.
         TotalSubmissions = AllStudentResults.Count;
+        ToMark = await ShortAnswerMarking.UnmarkedByAttemptAsync(_context, AllStudentResults.Select(r => r.AttemptId).ToList());
 
         var percentages = AllStudentResults
             .Select(r => r.Percentage)

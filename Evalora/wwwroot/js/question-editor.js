@@ -9,7 +9,7 @@
     const $$ = (sel, ctx = form) => Array.from(ctx.querySelectorAll(sel));
     const labels = {
         MultipleChoice: "Multiple choice", MultipleSelect: "Multiple select", TrueFalse: "True / False",
-        FillInTheBlank: "Fill in the blank", Matching: "Matching", SentenceOrdering: "Sentence ordering"
+        FillInTheBlank: "Fill in the blank", Matching: "Matching", SentenceOrdering: "Sentence ordering", ShortAnswer: "Short answer"
     };
 
     const currentType = () => form.querySelector("[data-question-type-choice]:checked")?.value || "MultipleChoice";
@@ -133,8 +133,17 @@
         preview.querySelector("[data-preview-type]").textContent = labels[type] || type;
         const text = form.querySelector("[name='Input.Text']")?.value.trim();
         const q = preview.querySelector("[data-preview-text]");
-        q.textContent = text || "Your question will appear here.";
+        // Same layout as students see (QuestionTextLayout): paragraphs before the last form the passage.
+        const paragraphs = (text || "").replace(/\r\n?/g, "\n").split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+        const prompt = paragraphs.pop() || "";
+        const passage = preview.querySelector("[data-preview-passage]");
+        if (passage) {
+            passage.replaceChildren(...paragraphs.map(p => el("p", null, p)));
+            passage.hidden = paragraphs.length === 0;
+        }
+        q.textContent = prompt || "Your question will appear here.";
         q.classList.toggle("ev-muted", !text);
+        q.classList.toggle("is-long", paragraphs.length > 0 || prompt.length > 280 || prompt.includes("\n"));
         const area = preview.querySelector("[data-preview-answers]");
         area.replaceChildren();
         const placeholder = msg => area.append(el("p", "ev-hint", msg));
@@ -159,6 +168,14 @@
             input.tabIndex = -1;
             input.readOnly = true;
             area.append(input);
+        } else if (type === "ShortAnswer") {
+            const box = el("textarea", "ev-textarea");
+            box.placeholder = "Students write their answer here";
+            box.rows = 4;
+            box.tabIndex = -1;
+            box.readOnly = true;
+            box.setAttribute("aria-label", "Student answer (preview)");
+            area.append(box);
         } else if (type === "Matching") {
             const left = values(".matching-left");
             const right = values(".matching-right").concat(values(".matching-extra"));

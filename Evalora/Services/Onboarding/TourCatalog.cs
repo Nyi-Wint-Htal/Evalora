@@ -26,7 +26,7 @@ public static class TourCatalog
 
     private const string HelpTarget = "[data-tour=\"help-menu\"]";
 
-    public static readonly Tour TeacherTour = new(Teacher, 3, "Teacher tour",
+    public static readonly Tour TeacherTour = new(Teacher, 4, "Teacher tour",
         "Your workspace, classes and class codes, weekly lessons, student links and results.", "Teacher",
     [
         new("Teacher", "/Index", ["[data-tour=\"teacher-welcome\"]"],
@@ -46,7 +46,7 @@ public static class TourCatalog
             "Close a link to stop students starting or resuming, and open it again when you're ready. Results opens every attempt made through that link."),
         new("Teacher", "/Index", ["[data-tour=\"teacher-recent\"]"],
             "Review student submissions",
-            "New submissions appear here. Open one to see the assessment's results: each student's score and class, their answers, results by class with a CSV download, and a new resume code if a student needs to continue on another device."),
+            "New submissions appear here. Open one to see the assessment's results: each student's score and class, their answers, results by class with a CSV download, and a new resume code if a student needs to continue on another device. Short answer questions are marked by you: submissions marked \"to mark\" have answers waiting, and each counts as 0 marks until you mark it."),
         new("Teacher", "/Classes/Index", ["[data-tour=\"classes-create\"]"],
             "Create your classes",
             "Add each class you teach with your school's own class code. Students enter that code when they start an assessment, so create your classes before sharing a link: without a matching code, students can't start."),
@@ -64,7 +64,7 @@ public static class TourCatalog
             "Open Help to replay this tour or see a quick guide to any page. Your account settings are in the profile menu."),
     ]);
 
-    public static readonly Tour AdminTour = new(Admin, 3, "Administrator tour",
+    public static readonly Tour AdminTour = new(Admin, 4, "Administrator tour",
         "Subjects and levels, the question bank, assessments, teachers, schedules and attendance.", "Admin",
     [
         new("Admin", "/Index", ["[data-tour=\"admin-welcome\"]"],
@@ -81,10 +81,10 @@ public static class TourCatalog
             "Levels work the same way. Every question and assessment has one subject and one level."),
         new("Admin", "/Questions/Index", ["[data-tour=\"questions-new\"]"],
             "The question bank",
-            "Questions are reusable. Create them here in any of the supported formats. Add as many options, accepted answers, pairs or items as you need with the Add buttons, and remove extra ones with the bin icon. Matching questions can also have extra answers that match no item."),
+            "Questions are reusable. Create them here in any of the supported formats, including Short answer, which teachers mark by hand. Add as many options, accepted answers, pairs or items as you need with the Add buttons, and remove extra ones with the bin icon. Matching questions can also have extra answers that match no item. For reading comprehension, write the passage, leave a blank line, then the question: students see the passage in an easy-to-read box."),
         new("Admin", "/Questions/Index", ["[data-tour=\"questions-filter\"]"],
             "Find and maintain questions",
-            "Search the question text or filter by format and status. Assessments only draw from active questions that match their subject and level."),
+            "Search the question text or filter by format and status. Assessments only draw from active questions that match their subject and level. The bin icon deletes a question; past results keep their copy, and a question an assessment still needs is protected, so deactivate it instead."),
         new("Admin", "/Tests/Index", ["[data-tour=\"tests-new\"]"],
             "Create an assessment",
             "Start with a title, subject, level and time limit. Then configure how many questions of each format each student gets."),

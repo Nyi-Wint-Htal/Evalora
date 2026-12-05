@@ -54,3 +54,24 @@ No functionality was removed. Student-facing URLs changed (see "Attempt-link sec
 - Extra answers must be unique and can't repeat a real matching answer (capitals ignored).
 - When a question has extra answers, students (and the admin preview) see "Some answers are not used."
 - The live preview in the editor now labels its drop-downs for screen readers.
+
+## Deleting questions safely
+- Question bank cards have a bin button, and the Edit page has a **Delete this question** section. Both ask for confirmation.
+- Past attempts and published versions keep their own copy of each question, so deleting never changes past results.
+- A delete is refused, with the reason shown, when:
+  - the question is linked to an assessment, or
+  - it is active and a published assessment's latest version needs more active questions of that subject, level and format than would remain (students could not start). Inactive questions can always be deleted.
+- The Edit page shows the reason up front instead of the button, and suggests turning off **Active**.
+- Options and accepted answers are deleted with the question in one transaction. The action is logged as `question.deleted` (no personal data). Admins only.
+
+## Long questions (reading comprehension)
+- Write the passage, leave a blank line, then the question. Students see the passage in a reading box (body font, 68-character lines, 1.75 line height, line breaks kept) and the last paragraph as the question heading. Long single-paragraph questions also switch to the reading style.
+- The same layout is used in the exam, the admin preview, the teacher review and the editor's live preview.
+- Question text can now be up to 10,000 characters (was 2,000 in the browser only; now also checked on the server). The text box grows with its content. Line endings are normalised on save.
+
+## Short answer questions (marked by the teacher)
+- New format **Short answer**. Students write in a text box (up to 5,000 characters); answers autosave and are restored like other formats.
+- Optional **Marking guide** (stored as `"guide"` in the question's configuration). Teachers and admins see it next to the answer when reviewing; it is never sent to students.
+- Short answers are not graded automatically: they count as 0 marks until a teacher marks them with the existing manual grading (Correct/Incorrect and points). No database change: "needs marking" means a short answer without a manual grade.
+- The review page shows **Needs marking**, a count of answers still to mark, and a **Mark answer** button. Results lists show "N to mark" and a **Mark** button for those submissions.
+- Assessments can include short answers in Configure like any other format. Tours (teacher and admin, now version 4) mention marking, reading passages and deleting.

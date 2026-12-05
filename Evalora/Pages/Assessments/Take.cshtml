@@ -128,7 +128,7 @@ else if (Model.Attempt != null)
                         <span class="ev-q-state" data-q-state data-state="empty" hidden>Not answered yet</span>
                     </div>
 
-                    <h2 class="ev-q-text" id="q-@(question.Id)-text" tabindex="-1">@question.QuestionText</h2>
+                    <partial name="_QuestionText" model='new QuestionTextView(question.QuestionText, $"q-{question.Id}-text", Focusable: true)' />
 
                     <input type="hidden"
                            class="answer-json"
@@ -198,6 +198,20 @@ else if (Model.Attempt != null)
                                        autocomplete="off"
                                        autocapitalize="off"
                                        spellcheck="false" />
+                            </div>
+                            break;
+
+                        case "ShortAnswer":
+                            <div class="ev-field">
+                                <label class="ev-label" for="sa_@question.Id">Your answer</label>
+                                <textarea id="sa_@question.Id"
+                                          class="ev-textarea ev-textarea-grow long-text-answer"
+                                          rows="5"
+                                          maxlength="@Evalora.Services.ShortAnswer.AnswerMaxLength"
+                                          aria-describedby="sa_@(question.Id)_hint"
+                                          placeholder="Write your answer"
+                                          autocomplete="off"></textarea>
+                                <span class="ev-hint" id="sa_@(question.Id)_hint">Write in full sentences. Your teacher marks this answer.</span>
                             </div>
                             break;
 

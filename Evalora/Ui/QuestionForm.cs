@@ -19,6 +19,7 @@ public interface IQuestionInput
     List<string> MatchingRightItems { get; }
     List<string> MatchingExtraItems { get; }
     List<string> OrderingItems { get; }
+    string? ShortAnswerGuide { get; }
 }
 
 public interface IQuestionForm

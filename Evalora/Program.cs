@@ -75,6 +75,7 @@ builder.Services.AddSingleton<IAppEmailSender>(sp =>
         : sp.GetRequiredService<SmtpEmailSender>());
 builder.Services.AddScoped<SessionService>();
 builder.Services.AddScoped<ActivityLog>();
+builder.Services.AddScoped<QuestionDeletion>();
 builder.Services.AddScoped<AccountEmails>();
 builder.Services.AddScoped<StaffAccounts>();
 builder.Services.AddScoped<Evalora.Services.Teaching.SchoolClock>();

@@ -156,7 +156,15 @@
                     <h3 class="ev-qcard-text"><a asp-page="/Questions/Edit" asp-route-id="@q.Id">@q.Text</a></h3>
                     <div class="ev-qcard-foot">
                         <span>@q.Subject · @q.Level<br /><time datetime="@q.UpdatedAt.ToString("o")">@UiFormat.DateTime(q.UpdatedAt)</time></span>
-                        <a class="ev-btn ev-btn-secondary ev-btn-sm" asp-page="/Questions/Edit" asp-route-id="@q.Id" aria-label="Edit question: @q.Text"><icon name="pencil" class="sm" /> Edit</a>
+                        <span class="ev-qcard-actions">
+                            <form method="post" asp-page-handler="Delete" asp-route-id="@q.Id"
+                                  data-confirm="This question will be permanently deleted from the bank. Past results that used it are kept. This cannot be undone."
+                                  data-confirm-title="Delete question?" data-confirm-action="Delete" data-confirm-tone="danger" data-confirm-icon="trash-2">
+                                <input type="hidden" name="returnUrl" value="@(Request.Path + Request.QueryString)" />
+                                <button type="submit" class="ev-icon-btn ev-icon-btn-danger" aria-label="Delete question: @q.Text" title="Delete"><icon name="trash-2" /></button>
+                            </form>
+                            <a class="ev-btn ev-btn-secondary ev-btn-sm" asp-page="/Questions/Edit" asp-route-id="@q.Id" aria-label="Edit question: @q.Text"><icon name="pencil" class="sm" /> Edit</a>
+                        </span>
                     </div>
                 </li>
             }

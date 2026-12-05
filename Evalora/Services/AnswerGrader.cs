@@ -113,6 +113,8 @@ public static class AnswerGrader
                 break;
             }
 
+            // Short answers are marked by a teacher (manual grade on the review page).
+            case "ShortAnswer":
             default:
                 return (false, 0m);
         }

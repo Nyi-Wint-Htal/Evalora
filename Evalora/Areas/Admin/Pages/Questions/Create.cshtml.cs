@@ -90,6 +90,9 @@ public class CreateModel : PageModel, Evalora.Ui.IQuestionForm
             string.Empty
         };
 
+        // Short answer: optional model answer / marking notes for teachers
+        public string? ShortAnswerGuide { get; set; }
+
         // Retain the existing configuration property
         public string? ConfigurationJson { get; set; }
     }
@@ -101,7 +104,8 @@ public class CreateModel : PageModel, Evalora.Ui.IQuestionForm
         "TrueFalse",
         "Matching",
         "SentenceOrdering",
-        "FillInTheBlank"
+        "FillInTheBlank",
+        "ShortAnswer"
     };
 
     public async Task OnGetAsync()
@@ -161,7 +165,7 @@ public class CreateModel : PageModel, Evalora.Ui.IQuestionForm
         {
             SubjectId = Input.SubjectId,
             LevelId = Input.LevelId,
-            Text = Input.Text.Trim(),
+            Text = Evalora.Ui.QuestionTextLayout.Normalize(Input.Text),
             QuestionType = Input.QuestionType,
             ConfigurationJson = Input.ConfigurationJson,
             IsActive = Input.IsActive,
@@ -220,6 +224,11 @@ private void ValidateQuestionInput()
         ModelState.AddModelError(
             "Input.Text",
             "Please enter the question text.");
+    }
+
+    if ((Input.Text ?? "").Length > Evalora.Ui.QuestionTextLayout.MaxLength)
+    {
+        ModelState.AddModelError("Input.Text", $"Question text can be up to {Evalora.Ui.QuestionTextLayout.MaxLength:N0} characters.");
     }
 
     switch (Input.QuestionType)
@@ -383,6 +392,11 @@ private void ValidateQuestionInput()
 
             break;
         }
+
+        case "ShortAnswer":
+            if ((Input.ShortAnswerGuide ?? "").Length > ShortAnswer.GuideMaxLength)
+                ModelState.AddModelError("Input.ShortAnswerGuide", $"The marking guide can be up to {ShortAnswer.GuideMaxLength:N0} characters.");
+            break;
 
         case "SentenceOrdering":
         {
@@ -558,6 +572,10 @@ private void ConfigureQuestion(Question question)
 
             break;
         }
+
+        case "ShortAnswer":
+            question.ConfigurationJson = ShortAnswer.Configuration(Input.ShortAnswerGuide);
+            break;
 
         case "SentenceOrdering":
         {

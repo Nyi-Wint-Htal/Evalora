@@ -35,6 +35,8 @@ public class AttemptReviewModel : PageModel
 
     public int CorrectCount => Questions.Count(q => q.IsCorrect == true);
 
+    public int NeedsMarkingCount => Questions.Count(q => q.NeedsMarking);
+
     public decimal? Percentage =>
         Attempt.Score is decimal s && Attempt.MaxScore is decimal m && m > 0 ? s * 100m / m : null;
 
@@ -164,6 +166,8 @@ public class AttemptReviewModel : PageModel
                     IsManual = answer?.HasManualOverride == true,
                     AutoIsCorrect = answer?.AutoIsCorrect,
                     AutoMarks = answer?.AutoAwardedMarks ?? 0m,
+                    NeedsMarking = ShortAnswer.Is(q.QuestionType) && answer?.HasManualOverride != true,
+                    Guide = ShortAnswer.Is(q.QuestionType) ? ShortAnswer.ReadGuideFromAnswerKey(q.AnswerKeyJson) : null,
                     GradedBy = answer?.ManuallyGradedBy?.FullName,
                     GradedAt = answer?.ManuallyGradedAt
                 };
@@ -257,6 +261,12 @@ public class AttemptReviewModel : PageModel
         public decimal AutoMarks { get; set; }
 
         public string? GradedBy { get; set; }
+
+        /// <summary>A short answer no teacher has marked yet (counts as 0 marks until then).</summary>
+        public bool NeedsMarking { get; set; }
+
+        /// <summary>The question's marking guide (short answers), shown only to reviewers.</summary>
+        public string? Guide { get; set; }
 
         public DateTime? GradedAt { get; set; }
 

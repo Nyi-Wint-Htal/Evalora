@@ -22,7 +22,8 @@
     <div class="ev-card-body ev-stack-lg">
         <div class="ev-field">
             <label asp-for="Input.Text" class="ev-label">Question text</label>
-            <textarea asp-for="Input.Text" class="ev-textarea" rows="3" maxlength="2000" placeholder="e.g. Choose the correct past tense of “run”."></textarea>
+            <textarea asp-for="Input.Text" class="ev-textarea ev-textarea-grow" rows="4" maxlength="@Evalora.Ui.QuestionTextLayout.MaxLength" aria-describedby="text-hint" placeholder="e.g. Choose the correct past tense of “run”."></textarea>
+            <p class="ev-hint" id="text-hint">For reading comprehension, write the passage first, leave a blank line, then write the question. Students see the passage in an easy-to-read box above the question.</p>
             <span asp-validation-for="Input.Text" class="field-validation-error"></span>
         </div>
         <div class="ev-form-grid">
@@ -111,6 +112,16 @@
                 }
             </div>
             <div><button type="button" class="ev-btn ev-btn-ghost ev-btn-sm" data-add-row="#answerRows"><icon name="plus" class="sm" /> Add accepted answer</button></div>
+        </div>
+
+        <div data-type-section="ShortAnswer" class="ev-stack">
+            <p class="ev-hint"><icon name="pencil" class="sm" /> Students write their answer in a text box. It isn't marked automatically: it counts as 0 marks until a teacher marks it on the submission's review page.</p>
+            <div class="ev-field">
+                <label class="ev-label" for="Input_ShortAnswerGuide">Marking guide <span class="ev-optional">(optional, teachers only)</span></label>
+                <textarea name="Input.ShortAnswerGuide" id="Input_ShortAnswerGuide" class="ev-textarea ev-textarea-grow" rows="3" maxlength="@Evalora.Services.ShortAnswer.GuideMaxLength" aria-describedby="guide-hint" placeholder="e.g. A model answer, or the points a full answer should mention.">@input.ShortAnswerGuide</textarea>
+                <span class="ev-hint" id="guide-hint">Shown next to each student's answer when marking. Students never see it.</span>
+                <span asp-validation-for="Input.ShortAnswerGuide" class="field-validation-error"></span>
+            </div>
         </div>
 
         <div data-type-section="Matching" class="ev-stack">

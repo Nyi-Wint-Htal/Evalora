@@ -49,6 +49,7 @@ public static class UiFormat
         "FillInTheBlank" => "Fill in the blank",
         "Matching" => "Matching",
         "SentenceOrdering" => "Sentence ordering",
+        "ShortAnswer" => "Short answer",
         _ => type
     };
 
@@ -60,9 +61,10 @@ public static class UiFormat
         "FillInTheBlank" => "text-cursor-input",
         "Matching" => "arrow-right-left",
         "SentenceOrdering" => "list-ordered",
+        "ShortAnswer" => "file-text",
         _ => "circle-help"
     };
 
     public static readonly string[] QuestionTypes =
-        ["MultipleChoice", "MultipleSelect", "TrueFalse", "FillInTheBlank", "Matching", "SentenceOrdering"];
+        ["MultipleChoice", "MultipleSelect", "TrueFalse", "FillInTheBlank", "Matching", "SentenceOrdering", "ShortAnswer"];
 }

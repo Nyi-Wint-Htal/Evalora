@@ -53,7 +53,7 @@
                     <span class="ev-chip"><icon name="@UiFormat.QuestionTypeIcon(q.QuestionType)" /> @UiFormat.QuestionTypeLabel(q.QuestionType)</span>
                     <span class="ev-q-marks">@q.Marks.ToString("0.##") @(q.Marks == 1 ? "mark" : "marks")</span>
                 </div>
-                <h2 class="ev-q-text" id="pq-@q.Id">@q.QuestionText</h2>
+                <partial name="_QuestionText" model='new QuestionTextView(q.QuestionText, $"pq-{q.Id}")' />
                 @switch (q.QuestionType)
                 {
                     case "MultipleChoice":
@@ -76,6 +76,11 @@
                     case "FillInTheBlank":
                         <label class="sr-only" for="pb-@q.Id">Your answer</label>
                         <input id="pb-@q.Id" type="text" class="ev-input ev-input-lg" placeholder="Type your answer" autocomplete="off" />
+                        break;
+                    case "ShortAnswer":
+                        <label class="sr-only" for="ps-@q.Id">Your answer</label>
+                        <textarea id="ps-@q.Id" class="ev-textarea" rows="5" placeholder="Write your answer"></textarea>
+                        <p class="ev-hint">Marked by the teacher.</p>
                         break;
                     case "Matching":
                         <p class="ev-q-help">Match each item with an answer.@(q.RightItems.Count > q.LeftItems.Count ? " Some answers are not used." : "")</p>

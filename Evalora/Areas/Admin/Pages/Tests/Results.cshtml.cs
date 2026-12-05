@@ -30,6 +30,9 @@ public class ResultsModel : PageModel
     public string? TeacherFilter { get; set; }
 
     // Submitted attempts in the current filters.
+    /// <summary>Short answers still to be marked, per attempt.</summary>
+    public Dictionary<int, int> ToMark { get; private set; } = new();
+
     public List<StudentResult> AllStudentResults { get; private set; } = new();
 
     public int TotalSubmissions { get; private set; }
@@ -133,6 +136,7 @@ public class ResultsModel : PageModel
             })
             .ToList();
         TotalSubmissions = AllStudentResults.Count;
+        ToMark = await ShortAnswerMarking.UnmarkedByAttemptAsync(_context, AllStudentResults.Select(r => r.AttemptId).ToList());
 
         var stats = ClassResults.Stats.Of(ClassResults.Filter(_rows, ClassFilter).ToList());
         OverallAverage = stats.Average;

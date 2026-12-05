@@ -290,6 +290,9 @@ button.ev-switch:focus-visible { outline: 3px solid var(--c-focus); }
 .ev-review.is-wrong { border-left-color: var(--c-error); }
 .ev-review-answer { padding: 12px 16px; border-radius: var(--r-md); background: var(--c-surface-sunken); border: 1px solid var(--c-border); display: grid; gap: 4px; }
 .ev-review-answer .ev-label { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .05em; color: var(--c-text-muted); }
+.ev-review-long { white-space: pre-line; line-height: 1.65; max-width: 72ch; }
+.ev-review-guide { padding: 12px 16px; border-radius: var(--r-md); background: var(--c-info-bg); border: 1px dashed var(--c-info-border); display: grid; gap: 4px; }
+.ev-review-guide .ev-label { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .05em; color: var(--c-text-2); }
 .ev-issued .ev-code { background: var(--c-surface); }
 @media (max-width: 479.98px) { .ev-tabs .ev-tab { padding-left: 8px; padding-right: 8px; font-size: var(--fs-sm); } .ev-tabs { gap: 0; } }
 
@@ -373,6 +376,12 @@ button.ev-switch:focus-visible { outline: 3px solid var(--c-focus); }
 .ev-exam-intro { display: grid; gap: 8px; }
 .ev-exam-intro h1 { font-size: clamp(1.75rem, 4vw, 2.6rem); }
 .ev-exam-step { scroll-margin-top: calc(64px + var(--sp-5)); }
+/* Long questions (reading comprehension): the passage reads like a page of a book,
+   in the body font at a comfortable size and line length; line breaks are kept. */
+.ev-passage { max-width: 68ch; display: grid; gap: .9em; padding: var(--sp-5) var(--sp-6); background: var(--c-surface-sunken); border: 1.5px solid var(--c-line); border-left: 4px solid var(--c-primary); border-radius: var(--r-md); font-family: var(--font-ui); font-size: 1.0625rem; font-weight: 400; line-height: 1.75; color: var(--c-text); white-space: pre-line; overflow-wrap: break-word; hyphens: auto; }
+.ev-passage p { margin: 0; }
+.ev-q-text.is-long { max-width: 68ch; font-family: var(--font-ui); font-variation-settings: normal; font-size: 1.0625rem; font-weight: 600; line-height: 1.7; letter-spacing: 0; white-space: pre-line; overflow-wrap: break-word; }
+@media (max-width: 600px) { .ev-passage { padding: var(--sp-4); font-size: 1rem; } }
 .ev-q-text:focus, .ev-exam-review h2:focus { outline: none; }
 .ev-q-text:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 4px; border-radius: var(--r-xs); }
 
@@ -822,6 +831,7 @@ button.ev-switch:focus-visible { outline: 3px solid var(--c-focus); }
 .ev-qcard[data-type="FillInTheBlank"] { --qt: var(--c-amber); }
 .ev-qcard[data-type="Matching"] { --qt: var(--c-coral); }
 .ev-qcard[data-type="SentenceOrdering"] { --qt: var(--ember-400); }
+.ev-qcard[data-type="ShortAnswer"] { --qt: var(--pink-400); }
 .ev-qcard.is-inactive { border-style: dashed; box-shadow: none; }
 .ev-qcard.is-inactive::before { border-style: dashed; opacity: .55; }
 .ev-qcard-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
@@ -829,7 +839,10 @@ button.ev-switch:focus-visible { outline: 3px solid var(--c-focus); }
 .ev-qcard-text a { color: var(--c-text); text-decoration: none; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .ev-qcard-text a:hover { text-decoration: underline; }
 .ev-qcard-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding-top: 10px; border-top: 1.5px dashed var(--c-border); font-size: var(--fs-sm); color: var(--c-text-muted); }
-.ev-qcard-foot .ev-btn { margin-left: auto; }
+.ev-qcard-actions { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.ev-qcard-actions form { display: contents; }
+.ev-delete-zone { padding: var(--sp-5) var(--sp-6); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-4); border-style: dashed; }
+.ev-delete-zone .ev-hint { max-width: 70ch; margin: 4px 0 0; }
 .ev-type-key { display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; margin: 0; padding: 0; font-size: var(--fs-sm); color: var(--c-text-2); }
 .ev-type-key li { display: inline-flex; align-items: center; gap: 6px; }
 .ev-type-key i { width: 12px; height: 12px; border-radius: 3px; border: 1.5px solid var(--c-pop); }
@@ -893,6 +906,7 @@ a.ev-ticket-stub:focus-visible { outline: 3px solid var(--c-focus); outline-offs
 .ev-qkey[data-type="FillInTheBlank"] { background: var(--c-amber); }
 .ev-qkey[data-type="Matching"] { background: var(--c-coral); }
 .ev-qkey[data-type="SentenceOrdering"] { background: var(--ember-400); }
+.ev-qkey[data-type="ShortAnswer"] { background: var(--pink-400); }
 
 /* Setup steps inside a studio header: paper pills, the current step on
    the page accent. */
@@ -941,12 +955,15 @@ a.ev-ticket-stub:focus-visible { outline: 3px solid var(--c-focus); outline-offs
 .ev-type-option[data-type="TrueFalse"] { --qt: var(--c-mint); }
 .ev-type-option[data-type="Matching"] { --qt: var(--c-coral); }
 .ev-type-option[data-type="SentenceOrdering"] { --qt: var(--ember-400); }
+.ev-type-option[data-type="ShortAnswer"] { --qt: var(--pink-400); }
 .ev-type-option .ev-icon { width: 30px; height: 30px; padding: 6px; border-radius: 9px; background: color-mix(in srgb, var(--qt) 26%, var(--c-surface)); color: var(--c-text); border: 1.5px solid var(--c-border-strong); flex: none; }
 .ev-type-option:has(input:checked) { background: var(--c-surface); }
 .ev-type-option:has(input:checked) .ev-icon { background: var(--qt); color: var(--ink); border-color: var(--c-pop); }
 .ev-type-option[data-type="MultipleChoice"]:has(input:checked) .ev-icon { color: var(--c-on-cobalt); }
 .ev-paper-preview { border-top-width: 10px; border-top-color: var(--c-amber); }
 .ev-paper-preview .ev-q-text { font: 600 var(--fs-lg)/1.4 var(--font-display); font-variation-settings: "SOFT" 100, "WONK" 0, "opsz" 24; }
+.ev-paper-preview .ev-q-text.is-long { font: 600 1rem/1.7 var(--font-ui); font-variation-settings: normal; white-space: pre-line; }
+.ev-paper-preview .ev-passage { font-size: .9375rem; padding: var(--sp-4); }
 /* Row headers in body rows read like the other cells (pre-V3 bug: they
    inherited the solid header rule). */
 .ev-table tbody th[scope="row"] { border-bottom: 1.5px dashed var(--c-border); }
@@ -1372,3 +1389,6 @@ a.ev-ticket-stub:focus-visible { outline: 3px solid var(--c-focus); outline-offs
 .ev-extra-answers > h3 { margin: 0; }
 .ev-extra-answers > .ev-hint { margin: 0; }
 #extraRows:empty { display: none; }
+
+/* Question text box grows with long passages (where supported), up to most of the screen. */
+.ev-textarea-grow { field-sizing: content; min-height: 6.5em; max-height: 60vh; resize: vertical; }

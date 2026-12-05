@@ -26,7 +26,8 @@ public class ConfigureModel : PageModel
         ["TrueFalse"] = "True / False",
         ["Matching"] = "Matching",
         ["SentenceOrdering"] = "Sentence Ordering",
-        ["FillInTheBlank"] = "Fill in the Blank"
+        ["FillInTheBlank"] = "Fill in the Blank",
+        ["ShortAnswer"] = "Short Answer"
     };
 
     public Test? Test { get; private set; }
