@@ -274,12 +274,13 @@ public class ClassSessionService
     /// </summary>
     public async Task<List<TeachingSchedule>> OtherDaysAsync(TeachingSchedule s)
     {
-        var today = _clock.Today;
         if (s.StudentClassId is null && string.IsNullOrWhiteSpace(s.Label)) return new();
+        // Running at the same time as this one (overlapping dates).
         return await _db.TeachingSchedules.AsNoTracking()
             .Where(x => x.Id != s.Id && x.DayOfWeek != s.DayOfWeek && x.TeacherId == s.TeacherId &&
                         x.StartTime == s.StartTime && x.EndTime == s.EndTime &&
-                        (x.EffectiveTo == null || x.EffectiveTo >= today) &&
+                        (x.EffectiveTo == null || x.EffectiveTo >= s.EffectiveFrom) &&
+                        (s.EffectiveTo == null || x.EffectiveFrom <= s.EffectiveTo) &&
                         !_db.TeachingSchedules.Any(y => y.ReplacesScheduleId == x.Id) &&
                         (s.StudentClassId != null ? x.StudentClassId == s.StudentClassId : x.StudentClassId == null && x.Label == s.Label))
             .OrderBy(x => ((int)x.DayOfWeek + 6) % 7)
@@ -287,24 +288,25 @@ public class ClassSessionService
     }
 
     /// <summary>
-    /// Changes a weekly class and, with it, the same class on other days
+    /// Changes a whole weekly class and, with it, the same class on other days
     /// (<paramref name="otherDayIds"/>, from <see cref="OtherDaysAsync"/>).
-    /// Each keeps its own day; everything else is applied to all. All or nothing.
+    /// Each keeps its own day; everything else (dates included) is applied to all.
+    /// All or nothing. See <see cref="EditWholeScheduleAsync"/>.
     /// </summary>
     public async Task<ServiceResult> EditSchedulesAsync(int id, IReadOnlyCollection<int> otherDayIds, string teacherId, DayOfWeek day,
-        TimeOnly start, TimeOnly end, string? label, string? notes, DateOnly changeFrom, DateOnly? to, string actorId, int? studentClassId = null)
+        TimeOnly start, TimeOnly end, string? label, string? notes, DateOnly from, DateOnly? to, string actorId, int? studentClassId = null)
     {
         var primary = await _db.TeachingSchedules.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
         if (primary is null) return ServiceResult.Fail("That weekly class no longer exists.");
         var allowed = (await OtherDaysAsync(primary)).Where(x => otherDayIds.Contains(x.Id)).ToList();
 
         await using var tx = await _db.Database.BeginTransactionAsync();
-        var result = await EditScheduleAsync(id, teacherId, day, start, end, label, notes, changeFrom, to, actorId, studentClassId);
+        var result = await EditWholeScheduleAsync(id, teacherId, day, start, end, label, notes, from, to, actorId, studentClassId);
         if (result.Ok)
         {
             foreach (var other in allowed)
             {
-                var r = await EditScheduleAsync(other.Id, teacherId, other.DayOfWeek, start, end, label, notes, changeFrom, to, actorId, studentClassId);
+                var r = await EditWholeScheduleAsync(other.Id, teacherId, other.DayOfWeek, start, end, label, notes, from, to, actorId, studentClassId);
                 if (!r.Ok) { result = ServiceResult.Fail($"{other.DayOfWeek}: {r.Error}"); break; }
             }
         }
@@ -316,6 +318,71 @@ public class ClassSessionService
         }
         await tx.CommitAsync();
         return result;
+    }
+
+    /// <summary>
+    /// Changes a weekly class as a whole: its teacher, day, times, class, name,
+    /// notes and its own first and last dates (past dates allowed). Lessons that
+    /// already have attendance marked keep their date and outcome but get the new
+    /// teacher, times and name. If the new dates or day would leave out a marked
+    /// lesson, nothing is changed and the lessons are named. Unmarked lessons are
+    /// recreated from the new details when they are next shown.
+    /// </summary>
+    public async Task<ServiceResult> EditWholeScheduleAsync(int id, string teacherId, DayOfWeek day, TimeOnly start, TimeOnly end,
+        string? label, string? notes, DateOnly from, DateOnly? to, string actorId, int? studentClassId = null)
+    {
+        var schedule = await _db.TeachingSchedules.FirstOrDefaultAsync(s => s.Id == id);
+        if (schedule is null) return ServiceResult.Fail("That weekly class no longer exists.");
+        if (!await IsTeacherAsync(teacherId) && teacherId != schedule.TeacherId) return ServiceResult.Fail("Choose a teacher.");
+        var (className, classError) = await ClassForScheduleAsync(studentClassId, teacherId);
+        if (classError is not null) return ServiceResult.Fail(classError);
+        if (string.IsNullOrWhiteSpace(label)) label = className;
+        if (ValidateTimes(start, end) is string t) return ServiceResult.Fail(t);
+        if (to is DateOnly until && until < from) return ServiceResult.Fail("The last date must be on or after the first date.");
+        if (await ScheduleConflictAsync(teacherId, day, start, end, from, to, schedule.Id) is string c) return ServiceResult.Fail(c);
+
+        await using var tx = await JoinOrBeginAsync();
+        var lessons = await _db.ClassSessions
+            .Include(x => x.AuditEntries)
+            .Include(x => x.RescheduledTo)
+            .Where(x => x.ScheduleId == schedule.Id)
+            .ToListAsync();
+        // Marked by a person (an automatic school-closure cancellation doesn't count).
+        static bool Marked(ClassSession x) =>
+            x.RescheduledTo != null || (x.ClosureId == null && (x.Status != ClassStatus.Pending || x.AuditEntries.Count > 0));
+        bool Fits(ClassSession x) => x.Date >= from && (to is null || x.Date <= to) && x.Date.DayOfWeek == day;
+
+        var outside = lessons.Where(x => Marked(x) && !Fits(x)).OrderBy(x => x.Date).ToList();
+        if (outside.Count > 0)
+        {
+            var dates = string.Join(", ", outside.Take(5).Select(x => x.Date.ToString("ddd d MMM yyyy")));
+            if (outside.Count > 5) dates += $" and {outside.Count - 5} more";
+            return ServiceResult.Fail(
+                $"Attendance is already marked for {(outside.Count == 1 ? "the lesson" : "lessons")} on {dates}, " +
+                $"which would fall outside the new {(outside.Any(x => x.Date.DayOfWeek != day) ? "day or dates" : "dates")}. " +
+                "Choose dates that include " + (outside.Count == 1 ? "it" : "them") + ", or clear that attendance first.");
+        }
+
+        var cleanLabel = Clean(label, 100);
+        foreach (var lesson in lessons.Where(Marked))
+        {
+            lesson.TeacherId = teacherId;
+            lesson.StartTime = start;
+            lesson.EndTime = end;
+            lesson.Label = cleanLabel;
+        }
+        // Everything else is recreated from the new details when next shown.
+        var rest = lessons.Where(x => !Marked(x)).ToList();
+        _db.AttendanceAudits.RemoveRange(rest.SelectMany(x => x.AuditEntries));
+        _db.ClassSessions.RemoveRange(rest);
+
+        schedule.TeacherId = teacherId; schedule.DayOfWeek = day; schedule.StartTime = start; schedule.EndTime = end;
+        schedule.Label = cleanLabel; schedule.Notes = Clean(notes, 500); schedule.StudentClassId = studentClassId;
+        schedule.EffectiveFrom = from; schedule.EffectiveTo = to;
+        if (to is null || to >= _clock.Today) schedule.EndedAt = null;
+        await _db.SaveChangesAsync();
+        await tx.CommitAsync();
+        return ServiceResult.Success(schedule.Id);
     }
 
     /// <summary>

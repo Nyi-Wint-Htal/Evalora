@@ -13,9 +13,9 @@
         <p class="ev-studio-kicker"><span class="ev-studio-tile" aria-hidden="true"><icon name="repeat" /></span><span class="ev-kicker">Teaching management</span></p>
         <h1>@(editing ? "Change" : "Add") a <em>weekly class</em></h1>
         <p class="ev-page-sub">
-            @if (editing && Model.HasStarted)
+            @if (editing)
             {
-                <text>Choose when the change starts. Classes before then keep their current details and recorded attendance@(Model.RecordedClasses > 0 ? $" ({Model.RecordedClasses} recorded so far)" : "").</text>
+                <text>Changes apply to the whole class, from its first date to its last date.@(Model.RecordedClasses > 0 ? $" {Model.RecordedClasses} lesson{(Model.RecordedClasses == 1 ? " has" : "s have")} attendance marked: they keep their outcome and get the new teacher, time and name." : "")</text>
             }
             else
             {
@@ -109,15 +109,15 @@
                 <span asp-validation-for="Input.Notes" class="field-validation-error"></span>
             </div>
             <div class="ev-field">
-                <label asp-for="Input.From" class="ev-label">@(editing && Model.HasStarted ? "Change starts on" : "First date")</label>
-                <input asp-for="Input.From" type="date" class="ev-input" asp-format="{0:yyyy-MM-dd}" min="@(editing && Model.HasStarted ? TeachingPageModel.Iso(Model.Clock.Today) : null)" aria-describedby="from-hint" />
-                <span class="ev-hint" id="from-hint">@(editing && Model.HasStarted ? "Today or later." : "It can be in the past to record attendance for earlier weeks.")</span>
+                <label asp-for="Input.From" class="ev-label">First date</label>
+                <input asp-for="Input.From" type="date" class="ev-input" asp-format="{0:yyyy-MM-dd}" aria-describedby="from-hint" />
+                <span class="ev-hint" id="from-hint">It can be in the past to record attendance for earlier weeks.</span>
                 <span asp-validation-for="Input.From" class="field-validation-error"></span>
             </div>
             <div class="ev-field">
                 <label asp-for="Input.To" class="ev-label">Last date <span class="ev-optional">(optional)</span></label>
                 <input asp-for="Input.To" type="date" class="ev-input" asp-format="{0:yyyy-MM-dd}" aria-describedby="to-hint" />
-                <span class="ev-hint" id="to-hint">Leave empty to keep it running, for example until the end of term.</span>
+                <span class="ev-hint" id="to-hint">The day of the final lesson. Leave empty to keep it running, for example until the end of term.</span>
                 <span asp-validation-for="Input.To" class="field-validation-error"></span>
             </div>
         </div>

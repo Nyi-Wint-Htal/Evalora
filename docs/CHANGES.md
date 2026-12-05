@@ -85,3 +85,8 @@ No functionality was removed. Student-facing URLs changed (see "Attempt-link sec
 
 ## Question bank filters are remembered
 - The question bank and reading passages lists remember their filters for the browser session. Opening a question and going back (or saving it) returns to the same filtered list. **Clear filters** clears them.
+
+## Changing a weekly class edits the whole class
+- **Change** on a weekly class now edits the class as a whole: teacher, day, times, linked class, name, notes, and its own **First date** and **Last date**. Past dates are allowed. The old "Change starts on" field, which split a class into an old and a new version, is gone. Classes like PC055 run once, so they don't need versions.
+- Lessons that already have attendance marked keep their date and outcome, and take on the new teacher, times and name. If the new dates or day would leave out a marked lesson, the change is refused and the message lists those lessons.
+- Unmarked lessons are rebuilt from the new details. Classes that have already ended can be changed too.
