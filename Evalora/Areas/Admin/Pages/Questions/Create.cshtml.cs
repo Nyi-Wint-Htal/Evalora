@@ -1,3 +1,4 @@
+using Evalora.Services;
 using Evalora.Data;
 using Evalora.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -76,6 +77,9 @@ public class CreateModel : PageModel, Evalora.Ui.IQuestionForm
             string.Empty,
             string.Empty
         };
+
+        // Matching: extra answers that match no item (decoys)
+        public List<string> MatchingExtraItems { get; set; } = new();
 
         // Sentence Ordering: enter the items in the correct order
         public List<string> OrderingItems { get; set; } = new()
@@ -206,6 +210,7 @@ private void ValidateQuestionInput()
     Input.OptionTexts ??= new List<string>();
     Input.CorrectOptionIndices ??= new List<int>();
     Input.AcceptedAnswers ??= new List<string>();
+    Input.MatchingExtraItems ??= new List<string>();
     Input.MatchingLeftItems ??= new List<string>();
     Input.MatchingRightItems ??= new List<string>();
     Input.OrderingItems ??= new List<string>();
@@ -369,6 +374,11 @@ private void ValidateQuestionInput()
                 ModelState.AddModelError(
                     "Input.MatchingRightItems",
                     "Matching answers must be unique.");
+            }
+
+            if (MatchingExtras.Problem(MatchingExtras.Clean(Input.MatchingExtraItems), rightItems) is string extraProblem)
+            {
+                ModelState.AddModelError("Input.MatchingExtraItems", extraProblem);
             }
 
             break;
@@ -541,9 +551,10 @@ private void ConfigureQuestion(Question question)
                 })
                 .ToList();
 
+            var extras = MatchingExtras.Clean(Input.MatchingExtraItems);
             question.ConfigurationJson =
                 System.Text.Json.JsonSerializer.Serialize(
-                    new { pairs });
+                    new { pairs, extras });
 
             break;
         }

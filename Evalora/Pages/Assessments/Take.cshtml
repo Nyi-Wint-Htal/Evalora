@@ -202,7 +202,7 @@ else if (Model.Attempt != null)
                             break;
 
                         case "Matching":
-                            <p class="ev-q-help" id="q-@(question.Id)-help">Match each item on the left with an answer.</p>
+                            <p class="ev-q-help" id="q-@(question.Id)-help">Match each item on the left with an answer.@(question.RightItems.Count > question.LeftItems.Count ? " Some answers are not used." : "")</p>
                             <div class="ev-match">
                                 @for (var i = 0; i < question.LeftItems.Count; i++)
                                 {

@@ -1,3 +1,4 @@
+using Evalora.Services;
 using System.Text.Json;
 using Evalora.Data;
 using Evalora.Models;
@@ -187,6 +188,7 @@ public class PreviewModel : PageModel
                     .Where(pair => pair.TryGetProperty("right", out _))
                     .Select(pair =>
                         pair.GetProperty("right").GetString() ?? string.Empty)
+                    .Concat(MatchingExtras.Read(document.RootElement))
                     .OrderBy(_ => Guid.NewGuid())
                     .ToList();
             }

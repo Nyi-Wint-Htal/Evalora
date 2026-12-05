@@ -17,6 +17,7 @@ public interface IQuestionInput
     List<string> AcceptedAnswers { get; }
     List<string> MatchingLeftItems { get; }
     List<string> MatchingRightItems { get; }
+    List<string> MatchingExtraItems { get; }
     List<string> OrderingItems { get; }
 }
 

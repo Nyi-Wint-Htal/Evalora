@@ -1,3 +1,4 @@
+using Evalora.Services;
 using Evalora.Data;
 using Evalora.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -50,6 +51,8 @@ public class EditModel : PageModel, Evalora.Ui.IQuestionForm
 
         public List<string> MatchingRightItems { get; set; } =
             new() { "", "", "", "" };
+
+        public List<string> MatchingExtraItems { get; set; } = new();
 
         public List<string> OrderingItems { get; set; } =
             new() { "", "", "", "" };
@@ -181,6 +184,8 @@ public class EditModel : PageModel, Evalora.Ui.IQuestionForm
                     }
                 }
 
+                Input.MatchingExtraItems = MatchingExtras.Read(question.ConfigurationJson);
+
                 EnsureMinimumRows(
                     Input.MatchingLeftItems,
                     Input.MatchingRightItems);
@@ -229,6 +234,7 @@ public class EditModel : PageModel, Evalora.Ui.IQuestionForm
         Input.AcceptedAnswers ??= new();
         Input.MatchingLeftItems ??= new();
         Input.MatchingRightItems ??= new();
+        Input.MatchingExtraItems ??= new();
         Input.OrderingItems ??= new();
 
         if (!SupportedQuestionTypes.Contains(Input.QuestionType))
@@ -440,6 +446,11 @@ public class EditModel : PageModel, Evalora.Ui.IQuestionForm
                             "Input.MatchingRightItems",
                             "Matching answers must be unique.");
                     }
+
+                    if (MatchingExtras.Problem(MatchingExtras.Clean(Input.MatchingExtraItems), rightItems) is string extraProblem)
+                    {
+                        ModelState.AddModelError("Input.MatchingExtraItems", extraProblem);
+                    }
                 }
 
                 break;
@@ -555,8 +566,9 @@ public class EditModel : PageModel, Evalora.Ui.IQuestionForm
                     })
                     .ToList();
 
+                var extras = MatchingExtras.Clean(Input.MatchingExtraItems);
                 question.ConfigurationJson =
-                    JsonSerializer.Serialize(new { pairs });
+                    JsonSerializer.Serialize(new { pairs, extras });
 
                 break;
 

@@ -127,6 +127,27 @@
                 }
             </div>
             <div><button type="button" class="ev-btn ev-btn-ghost ev-btn-sm" data-add-row="#matchingRows"><icon name="plus" class="sm" /> Add pair</button></div>
+
+            <div class="ev-stack-sm ev-extra-answers" role="group" aria-labelledby="extra-title" aria-describedby="extra-hint">
+                <h3 class="ev-label" id="extra-title">Extra answers <span class="ev-optional">(optional, no match)</span></h3>
+                <p class="ev-hint" id="extra-hint">Answers that match no item. Students see them mixed in with the real answers, and choosing one is marked wrong. Students are told that some answers are not used.</p>
+                <div id="extraRows" class="ev-stack-sm" data-min-rows="0">
+                    @for (var i = 0; i < input.MatchingExtraItems.Count; i++)
+                    {
+                        <div class="ev-pair-row ev-pair-row-1 extra-row">
+                            <input name="Input.MatchingExtraItems[@i]" value="@input.MatchingExtraItems[i]" class="ev-input matching-extra" maxlength="500" placeholder="Extra answer" aria-label="Extra answer @(i + 1)" />
+                            <button type="button" class="ev-icon-btn ev-remove-row" aria-label="Remove extra answer @(i + 1)"><icon name="trash-2" /></button>
+                        </div>
+                    }
+                </div>
+                <template id="extraRowTemplate">
+                    <div class="ev-pair-row ev-pair-row-1 extra-row">
+                        <input name="Input.MatchingExtraItems[0]" value="" class="ev-input matching-extra" maxlength="500" placeholder="Extra answer" aria-label="Extra answer" />
+                        <button type="button" class="ev-icon-btn ev-remove-row" aria-label="Remove extra answer"><icon name="trash-2" /></button>
+                    </div>
+                </template>
+                <div><button type="button" class="ev-btn ev-btn-ghost ev-btn-sm" data-add-row="#extraRows" data-row-template="#extraRowTemplate"><icon name="plus" class="sm" /> Add extra answer</button></div>
+            </div>
         </div>
 
         <div data-type-section="SentenceOrdering" class="ev-stack">

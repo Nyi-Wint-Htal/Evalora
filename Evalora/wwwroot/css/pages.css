@@ -1366,3 +1366,9 @@ a.ev-ticket-stub:focus-visible { outline: 3px solid var(--c-focus); outline-offs
 .ev-day-option:has(input:focus-visible) { outline: 3px solid var(--c-focus); outline-offset: 2px; }
 .ev-day-option:has(input[aria-invalid="true"]) { border-color: var(--c-error); }
 .ev-day-picker .ev-hint { display: block; margin-top: 6px; }
+
+/* Matching: extra answers (no match) below the pairs. */
+.ev-extra-answers { padding-top: var(--sp-4); border-top: 1px dashed var(--c-border); }
+.ev-extra-answers > h3 { margin: 0; }
+.ev-extra-answers > .ev-hint { margin: 0; }
+#extraRows:empty { display: none; }

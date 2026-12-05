@@ -63,6 +63,12 @@
             right.setAttribute("aria-label", "Matching answer " + (i + 1));
             row.querySelector(".ev-remove-row")?.setAttribute("aria-label", "Remove pair " + (i + 1));
         });
+        $$(".extra-row", container).forEach((row, i) => {
+            const item = row.querySelector(".matching-extra");
+            item.name = "Input.MatchingExtraItems[" + i + "]";
+            item.setAttribute("aria-label", "Extra answer " + (i + 1));
+            row.querySelector(".ev-remove-row")?.setAttribute("aria-label", "Remove extra answer " + (i + 1));
+        });
         $$(".ordering-row", container).forEach((row, i) => {
             const item = row.querySelector(".ordering-item");
             item.name = "Input.OrderingItems[" + i + "]";
@@ -75,9 +81,12 @@
         const add = e.target.closest("[data-add-row]");
         if (add) {
             const container = form.querySelector(add.dataset.addRow);
-            const template = container?.lastElementChild;
-            if (!template) return;
-            const row = template.cloneNode(true);
+            // A list that can be empty gives its row markup in a <template>.
+            const source = add.dataset.rowTemplate
+                ? form.querySelector(add.dataset.rowTemplate)?.content.firstElementChild
+                : container?.lastElementChild;
+            if (!container || !source) return;
+            const row = source.cloneNode(true);
             row.querySelectorAll("input").forEach(i => {
                 if (i.type === "radio" || i.type === "checkbox") i.checked = false;
                 else i.value = "";
@@ -92,7 +101,7 @@
         }
         const remove = e.target.closest(".ev-remove-row");
         if (remove) {
-            const row = remove.closest(".option-row, .answer-row, .matching-row, .ordering-row");
+            const row = remove.closest(".option-row, .answer-row, .matching-row, .extra-row, .ordering-row");
             const container = row.parentElement;
             if (container.children.length <= (parseInt(container.dataset.minRows, 10) || 0)) {
                 if (window.Evalora?.toast) window.Evalora.toast(container.dataset.minMessage, "warning");
@@ -152,13 +161,14 @@
             area.append(input);
         } else if (type === "Matching") {
             const left = values(".matching-left");
-            const right = values(".matching-right");
+            const right = values(".matching-right").concat(values(".matching-extra"));
             if (!left.length) return placeholder("Matching pairs will appear here.");
             const wrap = el("div", "ev-match");
             left.forEach(l => {
                 const row = el("div", "ev-match-row");
                 const sel = el("select", "ev-select");
                 sel.tabIndex = -1;
+                sel.setAttribute("aria-label", "Answer for " + l);
                 sel.append(el("option", "", "Select an answer"));
                 sorted(right).forEach(r => sel.append(el("option", "", r)));
                 row.append(el("span", "ev-match-left", l), sel);
@@ -173,6 +183,7 @@
                 const row = el("div", "ev-match-row ev-order-row");
                 const sel = el("select", "ev-select");
                 sel.tabIndex = -1;
+                sel.setAttribute("aria-label", "Position of " + it);
                 sel.append(el("option", "", "Position"));
                 row.append(el("span", "ev-match-left", it), sel);
                 wrap.append(row);

@@ -78,7 +78,7 @@
                         <input id="pb-@q.Id" type="text" class="ev-input ev-input-lg" placeholder="Type your answer" autocomplete="off" />
                         break;
                     case "Matching":
-                        <p class="ev-q-help">Match each item with an answer.</p>
+                        <p class="ev-q-help">Match each item with an answer.@(q.RightItems.Count > q.LeftItems.Count ? " Some answers are not used." : "")</p>
                         <div class="ev-match">
                             @for (var i = 0; i < q.LeftItems.Count; i++)
                             {

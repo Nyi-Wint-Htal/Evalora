@@ -552,9 +552,11 @@ public class StartModel : PageModel
                 .Select(pair => pair.GetProperty("left").GetString() ?? string.Empty)
                 .ToList();
 
+            // Extra answers (no matching item) are mixed in with the real ones.
             var rightItems = pairs
                 .Where(pair => pair.TryGetProperty("right", out _))
                 .Select(pair => pair.GetProperty("right").GetString() ?? string.Empty)
+                .Concat(MatchingExtras.Read(document.RootElement))
                 .OrderBy(_ => Guid.NewGuid())
                 .ToList();
 

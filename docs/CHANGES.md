@@ -47,3 +47,10 @@ No functionality was removed. Student-facing URLs changed (see "Attempt-link sec
 - Minimums are kept: two options, one accepted answer, two pairs, two items. Empty rows are ignored on save.
 - Fill-in-the-blank answers ignore capitals and extra spaces (as before); the hint now says so.
 - The question-bank step of the administrator tour mentions the Add buttons.
+
+## Matching: extra answers (no match)
+- Below the pairs, **Extra answers (optional, no match)** with **Add extra answer** and remove buttons. Extra answers are mixed into every student's answer list and are never correct: choosing one makes that item wrong. Grading itself is unchanged (it only looks at the pairs).
+- Stored in the question's configuration as `"extras"` next to `"pairs"`. Older questions have none. Attempts already started keep the answers they were given.
+- Extra answers must be unique and can't repeat a real matching answer (capitals ignored).
+- When a question has extra answers, students (and the admin preview) see "Some answers are not used."
+- The live preview in the editor now labels its drop-downs for screen readers.
