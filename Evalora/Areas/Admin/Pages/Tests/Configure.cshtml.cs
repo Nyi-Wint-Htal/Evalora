@@ -15,11 +15,13 @@ public class ConfigureModel : PageModel
 {
     private readonly EvaloraDbContext _context;
     private readonly QuestionDraw _draw;
+    private readonly AssessmentLifecycle _lifecycle;
 
-    public ConfigureModel(EvaloraDbContext context, QuestionDraw draw)
+    public ConfigureModel(EvaloraDbContext context, QuestionDraw draw, AssessmentLifecycle lifecycle)
     {
         _context = context;
         _draw = draw;
+        _lifecycle = lifecycle;
     }
 
     /// <summary>Usable reading passages and how many questions they hold.</summary>
@@ -190,14 +192,6 @@ public class ConfigureModel : PageModel
         // Remove their binding-validation errors so they do not block saving.
         ModelState.Remove(nameof(EditTitle));
         ModelState.Remove(nameof(EditDescription));
-        if (Test.IsPublished)
-        {
-            TempData["ErrorMessage"] =
-                "The question configuration of a published assessment cannot be changed. " +
-                "Your existing student results have been preserved.";
-
-            return RedirectToPage("./Configure", new { id });
-        }
 
         await LoadAvailabilityAsync();
 
@@ -271,56 +265,17 @@ public class ConfigureModel : PageModel
 
         try
         {
-            await using var transaction =
-                await _context.Database.BeginTransactionAsync();
-
-            var version = await _context.TestVersions
-                .Where(v => v.TestId == Test.Id)
-                .OrderByDescending(v => v.VersionNumber)
-                .FirstOrDefaultAsync();
-
-            if (version == null)
-            {
-                version = new TestVersion
-                {
-                    TestId = Test.Id,
-                    VersionNumber = 1,
-                    Title = Test.Title,
-                    Description = Test.Description
-                };
-
-                _context.TestVersions.Add(version);
-                await _context.SaveChangesAsync();
-            }
-
-            var existingRules = await _context.TestFormatRules
-                .Where(rule =>
-                    rule.TestId == Test.Id &&
-                    rule.TestVersionId == version.Id)
-                .ToListAsync();
-
-            _context.TestFormatRules.RemoveRange(existingRules);
-
-            foreach (var config in Input.Where(x => x.QuestionCount > 0))
-            {
-                _context.TestFormatRules.Add(new TestFormatRule
-                {
-                    TestId = Test.Id,
-                    TestVersionId = version.Id,
-                    QuestionType = config.QuestionType,
-                    QuestionCount = config.QuestionCount,
-                    MarksPerQuestion = config.MarksPerQuestion
-                });
-            }
-
-            Test.TimeLimitMinutes = TimeLimitMinutes;
-            Test.UpdatedAt = DateTime.UtcNow;
-
-            await _context.SaveChangesAsync();
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            var (version, isNew) = await _lifecycle.SaveConfigurationAsync(Test,
+                Input.Select(x => new AssessmentLifecycle.RuleInput(x.QuestionType, x.QuestionCount, x.MarksPerQuestion)),
+                TimeLimitMinutes);
             await transaction.CommitAsync();
 
-            TempData["SuccessMessage"] =
-                "Assessment configuration saved. Review it before publishing.";
+            TempData["SuccessMessage"] = Test.IsPublished
+                ? isNew
+                    ? $"Saved as version {version.VersionNumber}. New attempts use it now; attempts already started or finished keep the version they began with."
+                    : "Configuration saved. It's live for new attempts now."
+                : "Assessment configuration saved. Review it before publishing.";
 
             return RedirectToPage("./Review", new { id = Test.Id });
         }

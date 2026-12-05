@@ -60,8 +60,9 @@ public class Take : PageModel
             .FirstOrDefaultAsync(a =>
                 a.AttemptPublicId == attemptPublicId &&
                 a.TeacherAssessment != null &&
-                a.TeacherAssessment.PublicId == publicId &&
-                a.Test.IsPublished);
+                a.TeacherAssessment.PublicId == publicId);
+                // Not filtered by IsPublished: an attempt already started can be
+                // finished (and its result seen) after the assessment is unpublished.
 
         if (Attempt == null)
         {
@@ -159,8 +160,9 @@ public class Take : PageModel
             .FirstOrDefaultAsync(a =>
                 a.AttemptPublicId == attemptPublicId &&
                 a.TeacherAssessment != null &&
-                a.TeacherAssessment.PublicId == publicId &&
-                a.Test.IsPublished);
+                a.TeacherAssessment.PublicId == publicId);
+                // Not filtered by IsPublished: an attempt already started can be
+                // finished (and its result seen) after the assessment is unpublished.
 
         return attempt != null && _access.HasAccess(Request, attempt)
             ? attempt.Id

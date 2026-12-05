@@ -37,8 +37,9 @@ public class Results : PageModel
             .FirstOrDefaultAsync(a =>
                 a.AttemptPublicId == attemptPublicId &&
                 a.TeacherAssessment != null &&
-                a.TeacherAssessment.PublicId == publicId &&
-                a.Test.IsPublished);
+                a.TeacherAssessment.PublicId == publicId);
+                // Not filtered by IsPublished: an attempt already started can be
+                // finished (and its result seen) after the assessment is unpublished.
 
         // Only the browser that took the attempt may view this page.
         if (attempt == null || !_access.HasAccess(Request, attempt))

@@ -90,3 +90,11 @@ No functionality was removed. Student-facing URLs changed (see "Attempt-link sec
 - **Change** on a weekly class now edits the class as a whole: teacher, day, times, linked class, name, notes, and its own **First date** and **Last date**. Past dates are allowed. The old "Change starts on" field, which split a class into an old and a new version, is gone. Classes like PC055 run once, so they don't need versions.
 - Lessons that already have attendance marked keep their date and outcome, and take on the new teacher, times and name. If the new dates or day would leave out a marked lesson, the change is refused and the message lists those lessons.
 - Unmarked lessons are rebuilt from the new details. Classes that have already ended can be changed too.
+
+## Managing published assessments
+- **Change a published assessment:** Configure works after publishing. Saving goes live for new attempts straight away. Once students have used the current version, the change is saved as a new version (v2, v3 …). Attempts already started or finished keep the version, questions, marks and time limit they began with.
+- **Unpublish** (Review & publish): students can't start it, and it leaves teachers' libraries. Students already taking it can finish in the same browser and see their result. Teachers see an "Unpublished" badge on their link. Publish it again from the same page. Teachers aren't emailed again when it's republished.
+- **Duplicate as a draft** (⋯ menu or Review & publish): a draft copy "Title (copy)" with the same subject, level, time limit and question format.
+- **Archive / Restore:** archiving hides an assessment from the list and from teachers' libraries, and stops new starts. Results stay available. Archived assessments are listed under **Archived (N)**, and **Restore** brings one back as a draft.
+- **Delete:** an unpublished assessment that no teacher or student has used can now be deleted even after it has been configured. Used assessments are still kept; archive them instead.
+- Migration `V8ArchiveAssessments` is additive (`Tests.IsArchived`, `Tests.ArchivedAt`).

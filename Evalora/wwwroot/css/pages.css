@@ -1420,3 +1420,7 @@ a.ev-ticket-stub:focus-visible { outline: 3px solid var(--c-focus); outline-offs
 .ev-passage-reminder { border: 1.5px dashed var(--c-border); border-radius: var(--r-md); padding: 10px var(--sp-4); }
 .ev-passage-reminder > summary { cursor: pointer; display: flex; gap: 8px; align-items: center; font-weight: 600; min-height: 32px; }
 .ev-passage-reminder[open] > summary { margin-bottom: var(--sp-3); }
+
+/* Review & publish: manage actions */
+.ev-manage { margin-top: var(--sp-3); padding-top: var(--sp-4); border-top: 1.5px dashed var(--c-border); }
+.ev-manage h3 { margin: 0; }

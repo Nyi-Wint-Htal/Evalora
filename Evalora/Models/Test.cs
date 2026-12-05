@@ -18,6 +18,11 @@ public class Test
 
     public bool IsPublished { get; set; }
 
+    /// <summary>Hidden from the assessment list and from teachers; results are kept. Never published while archived.</summary>
+    public bool IsArchived { get; set; }
+
+    public DateTime? ArchivedAt { get; set; }
+
     // Null means the assessment has no time limit.
     public int? TimeLimitMinutes { get; set; }
 
