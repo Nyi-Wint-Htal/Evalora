@@ -26,8 +26,8 @@
             <ul class="ev-facts" aria-label="About this assessment">
                 @if (Model.QuestionCount > 0)
                 {
-                    <li class="ev-fact"><icon name="list-ordered" /><div><b>@Model.QuestionCount</b><span>@(Model.QuestionCount == 1 ? "question" : "questions")</span></div></li>
-                    <li class="ev-fact"><icon name="target" /><div><b>@Model.TotalMarks.ToString("0.##")</b><span>@(Model.TotalMarks == 1 ? "mark" : "marks")</span></div></li>
+                    <li class="ev-fact"><icon name="list-ordered" /><div><b>@(Model.Totals is { } tq && tq.MaxQuestions != tq.MinQuestions ? $"{tq.MinQuestions}–{tq.MaxQuestions}" : Model.QuestionCount.ToString())</b><span>@(Model.QuestionCount == 1 && Model.Totals?.Varies != true ? "question" : "questions")</span></div></li>
+                    <li class="ev-fact"><icon name="target" /><div><b>@(Model.Totals is { } tm && tm.MaxMarks != tm.MinMarks ? $"{UiFormat.Marks(tm.MinMarks)}–{UiFormat.Marks(tm.MaxMarks)}" : Model.TotalMarks.ToString("0.##"))</b><span>@(Model.TotalMarks == 1 && Model.Totals?.Varies != true ? "mark" : "marks")</span></div></li>
                 }
                 <li class="ev-fact"><icon name="timer" /><div><b>@(minutes is int m ? $"{m} min" : "No limit")</b><span>@(minutes is null ? "take your time" : "once you begin")</span></div></li>
             </ul>

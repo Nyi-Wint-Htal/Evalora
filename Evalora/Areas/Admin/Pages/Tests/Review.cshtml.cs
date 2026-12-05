@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using Evalora.Services.Accounts;
+using Evalora.Services;
 
 namespace Evalora.Areas.Admin.Pages.Tests;
 
@@ -16,9 +17,11 @@ public class Review : PageModel
     private readonly EvaloraDbContext _context;
     private readonly AccountEmails _emails;
     private readonly ILogger<Review> _logger;
+    private readonly QuestionDraw _draw;
 
-    public Review(EvaloraDbContext context, AccountEmails emails, ILogger<Review> logger)
+    public Review(EvaloraDbContext context, AccountEmails emails, ILogger<Review> logger, QuestionDraw draw)
     {
+        _draw = draw;
         _context = context;
         _emails = emails;
         _logger = logger;
@@ -32,11 +35,8 @@ public class Review : PageModel
 
     public Dictionary<string, int> AvailableCounts { get; private set; } = new();
 
-    public int TotalQuestions =>
-        FormatRules.Sum(r => r.QuestionCount);
-
-    public decimal TotalMarks =>
-        FormatRules.Sum(r => r.QuestionCount * r.MarksPerQuestion);
+    /// <summary>Questions and marks per student (a range when passages differ in size).</summary>
+    public QuestionDraw.Totals Totals { get; private set; } = new(0, 0, 0, 0);
 
     public bool HasRules => FormatRules.Count > 0;
 
@@ -100,19 +100,15 @@ public class Review : PageModel
     }
 
     // Validate the available question pool without copying questions.
+    var available = await AvailabilityAsync(test.SubjectId, test.LevelId);
     foreach (var rule in rules)
     {
-        var availableCount = await _context.Questions
-            .CountAsync(q =>
-                q.IsActive &&
-                q.SubjectId == test.SubjectId &&
-                q.LevelId == test.LevelId &&
-                q.QuestionType == rule.QuestionType);
+        var availableCount = available.GetValueOrDefault(rule.QuestionType);
 
         if (availableCount < rule.QuestionCount)
         {
             TempData["ErrorMessage"] =
-                $"Not enough active {rule.QuestionType} questions. " +
+                $"Not enough {(rule.QuestionType == QuestionDraw.PassageRule ? "reading passages" : $"active {UiFormatLabel(rule.QuestionType)} questions")}. " +
                 $"Required: {rule.QuestionCount}; available: {availableCount}.";
 
             return RedirectToPage("./Review", new { id });
@@ -185,22 +181,19 @@ public class Review : PageModel
             .OrderBy(r => r.QuestionType)
             .ToListAsync();
 
-        AvailableCounts = await _context.Questions
-            .AsNoTracking()
-            .Where(q =>
-                q.IsActive &&
-                q.SubjectId == Test.SubjectId &&
-                q.LevelId == Test.LevelId)
-            .GroupBy(q => q.QuestionType)
-            .Select(group => new
-            {
-                QuestionType = group.Key,
-                Count = group.Count()
-            })
-            .ToDictionaryAsync(
-                item => item.QuestionType,
-                item => item.Count);
+        AvailableCounts = await AvailabilityAsync(Test.SubjectId, Test.LevelId);
+        Totals = await _draw.TotalsAsync(Test.SubjectId, Test.LevelId, FormatRules);
     }
+
+    /// <summary>Standalone questions per format, plus usable reading passages.</summary>
+    private async Task<Dictionary<string, int>> AvailabilityAsync(int subjectId, int levelId)
+    {
+        var counts = await _draw.StandaloneCountsAsync(subjectId, levelId);
+        counts[QuestionDraw.PassageRule] = (await _draw.PassageStatsAsync(subjectId, levelId)).Count;
+        return counts;
+    }
+
+    private static string UiFormatLabel(string type) => Evalora.Ui.UiFormat.QuestionTypeLabel(type);
     
     private async Task<Test?> LoadTestAsync(int id)
     {

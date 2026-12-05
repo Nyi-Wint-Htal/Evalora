@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
+using Evalora.Services;
 
 namespace Evalora.Areas.Admin.Pages.Tests;
 
@@ -13,11 +14,18 @@ namespace Evalora.Areas.Admin.Pages.Tests;
 public class ConfigureModel : PageModel
 {
     private readonly EvaloraDbContext _context;
+    private readonly QuestionDraw _draw;
 
-    public ConfigureModel(EvaloraDbContext context)
+    public ConfigureModel(EvaloraDbContext context, QuestionDraw draw)
     {
         _context = context;
+        _draw = draw;
     }
+
+    /// <summary>Usable reading passages and how many questions they hold.</summary>
+    public QuestionDraw.PassageStats Passages { get; private set; } = new(0, 0, 0);
+
+    public string PassageSizesCsv => string.Join(",", Passages.Sizes);
 
     private static readonly Dictionary<string, string> SupportedQuestionTypes = new()
     {
@@ -27,7 +35,8 @@ public class ConfigureModel : PageModel
         ["Matching"] = "Matching",
         ["SentenceOrdering"] = "Sentence Ordering",
         ["FillInTheBlank"] = "Fill in the Blank",
-        ["ShortAnswer"] = "Short Answer"
+        ["ShortAnswer"] = "Short Answer",
+        [QuestionDraw.PassageRule] = "Reading passages"
     };
 
     public Test? Test { get; private set; }
@@ -238,7 +247,9 @@ public class ConfigureModel : PageModel
             if (config.QuestionCount > config.AvailableCount)
             {
                 ModelState.AddModelError(string.Empty,
-                    $"{config.DisplayName}: only {config.AvailableCount} active question(s) are available.");
+                    config.QuestionType == QuestionDraw.PassageRule
+                        ? $"{config.DisplayName}: only {config.AvailableCount} passage(s) with active questions are available."
+                        : $"{config.DisplayName}: only {config.AvailableCount} active question(s) are available.");
             }
 
             if (config.QuestionCount > 0 &&
@@ -356,23 +367,11 @@ public class ConfigureModel : PageModel
             return;
         }
 
-        AvailableCounts = await _context.Questions
-            .AsNoTracking()
-            .Where(q =>
-                q.IsActive &&
-                q.SubjectId == Test.SubjectId &&
-                q.LevelId == Test.LevelId)
-            .GroupBy(q => q.QuestionType)
-            .Select(group => new
-            {
-                QuestionType = group.Key,
-                Count = group.Count()
-            })
-            .ToDictionaryAsync(
-                item => item.QuestionType,
-                item => item.Count);
-
-        AvailableQuestionCount = AvailableCounts.Values.Sum();
+        // Passage questions are drawn with their passage, not by format.
+        AvailableCounts = await _draw.StandaloneCountsAsync(Test.SubjectId, Test.LevelId);
+        Passages = await _draw.PassageStatsAsync(Test.SubjectId, Test.LevelId);
+        AvailableQuestionCount = AvailableCounts.Values.Sum() + Passages.Count;
+        AvailableCounts[QuestionDraw.PassageRule] = Passages.Count;
 
         QuestionConfigurations = SupportedQuestionTypes
             .Select(type => new QuestionTypeConfiguration

@@ -18,6 +18,7 @@ public class EvaloraDbContext : IdentityDbContext<ApplicationUser>, IDataProtect
     public DbSet<Subject> Subjects => Set<Subject>();
     public DbSet<Level> Levels => Set<Level>();
     public DbSet<Question> Questions => Set<Question>();
+    public DbSet<Passage> Passages => Set<Passage>();
     public DbSet<QuestionOption> QuestionOptions => Set<QuestionOption>();
 
     public DbSet<QuestionAcceptedAnswer> QuestionAcceptedAnswers =>
@@ -93,6 +94,34 @@ public class EvaloraDbContext : IdentityDbContext<ApplicationUser>, IDataProtect
             .WithMany()
             .HasForeignKey(q => q.LevelId)
             .OnDelete(DeleteBehavior.Restrict);
+        // Shared reading passages
+        modelBuilder.Entity<Passage>()
+            .HasOne(p => p.Subject)
+            .WithMany()
+            .HasForeignKey(p => p.SubjectId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Passage>()
+            .HasOne(p => p.Level)
+            .WithMany()
+            .HasForeignKey(p => p.LevelId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Passage>()
+            .Property(p => p.Title)
+            .HasMaxLength(200);
+
+        // A passage with questions can't be deleted (the questions must be
+        // moved or deleted first), so nothing is ever orphaned silently.
+        modelBuilder.Entity<Question>()
+            .HasOne(q => q.Passage)
+            .WithMany(p => p.Questions)
+            .HasForeignKey(q => q.PassageId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Question>()
+            .HasIndex(q => new { q.PassageId, q.PassageOrder });
+
         // Question options
         modelBuilder.Entity<QuestionOption>()
             .HasOne(o => o.Question)

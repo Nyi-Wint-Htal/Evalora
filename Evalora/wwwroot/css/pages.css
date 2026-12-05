@@ -1392,3 +1392,31 @@ a.ev-ticket-stub:focus-visible { outline: 3px solid var(--c-focus); outline-offs
 
 /* Question text box grows with long passages (where supported), up to most of the screen. */
 .ev-textarea-grow { field-sizing: content; min-height: 6.5em; max-height: 60vh; resize: vertical; }
+
+/* Reading passages (admin) */
+.ev-qcard[data-type="ReadingPassage"] { --qt: var(--pink-400); }
+.ev-qkey[data-type="ReadingPassage"] { background: var(--pink-400); }
+.ev-passage-snippet { margin: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.ev-passage-filters { display: grid; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) auto; gap: var(--sp-4); align-items: end; }
+@media (max-width: 760px) { .ev-passage-filters { grid-template-columns: minmax(0, 1fr); } }
+.ev-passage-qlist { list-style: none; margin: 0; padding: 0; }
+.ev-passage-qlist li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px var(--sp-5); border-top: 1.5px dashed var(--c-border); }
+.ev-passage-qlist li:first-child { border-top: 0; }
+.ev-passage-qlist li.is-inactive { opacity: .7; }
+.ev-passage-qnum { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; background: color-mix(in srgb, var(--pink-400) 30%, var(--c-surface)); border: 1.5px solid var(--c-border-strong); font-weight: 700; font-size: var(--fs-sm); }
+.ev-passage-qbody { display: grid; gap: 2px; min-width: 0; }
+.ev-passage-qbody .ev-cell-title { overflow-wrap: anywhere; }
+.ev-passage-move { display: inline-flex; gap: 2px; }
+.ev-passage-move .ev-icon-btn { width: 36px; height: 36px; }
+.ev-passage-move .ev-icon-btn:disabled { opacity: .35; cursor: default; }
+.ev-passage-editor > aside { min-width: 0; }
+.ev-qcard-passage { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; font-size: var(--fs-sm); color: var(--c-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ev-qcard-passage:hover { color: var(--c-text); }
+.ev-passage-title { font-weight: 700; font-size: 1.0625em; color: var(--c-text); }
+
+/* Shared reading passages in the exam, preview and review */
+.ev-shared-passage-block { display: grid; gap: var(--sp-3); }
+.ev-passage-intro { margin: 0; display: inline-flex; gap: 8px; align-items: center; font-weight: 600; color: var(--c-text-muted, var(--c-text)); }
+.ev-passage-reminder { border: 1.5px dashed var(--c-border); border-radius: var(--r-md); padding: 10px var(--sp-4); }
+.ev-passage-reminder > summary { cursor: pointer; display: flex; gap: 8px; align-items: center; font-weight: 600; min-height: 32px; }
+.ev-passage-reminder[open] > summary { margin-bottom: var(--sp-3); }

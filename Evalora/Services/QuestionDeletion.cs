@@ -13,11 +13,13 @@ public class QuestionDeletion
 {
     private readonly EvaloraDbContext _db;
     private readonly ActivityLog _log;
+    private readonly QuestionDraw _draw;
 
-    public QuestionDeletion(EvaloraDbContext db, ActivityLog log)
+    public QuestionDeletion(EvaloraDbContext db, ActivityLog log, QuestionDraw draw)
     {
         _db = db;
         _log = log;
+        _draw = draw;
     }
 
     public sealed record Result(bool Deleted, string Message);
@@ -27,7 +29,7 @@ public class QuestionDeletion
     {
         var question = await _db.Questions.AsNoTracking()
             .Where(q => q.Id == questionId)
-            .Select(q => new { q.SubjectId, q.LevelId, q.QuestionType, q.IsActive })
+            .Select(q => new { q.SubjectId, q.LevelId, q.QuestionType, q.IsActive, q.PassageId })
             .FirstOrDefaultAsync();
         if (question == null) return "The question could not be found.";
 
@@ -37,20 +39,43 @@ public class QuestionDeletion
         // An inactive question is never drawn, so removing it changes nothing for students.
         if (!question.IsActive) return null;
 
-        var remaining = await _db.Questions.CountAsync(q =>
-            q.Id != questionId && q.IsActive &&
-            q.SubjectId == question.SubjectId && q.LevelId == question.LevelId &&
-            q.QuestionType == question.QuestionType);
+        if (question.PassageId is int passageId)
+        {
+            // A passage question only matters to the pool when it is the last
+            // active question of an active passage (the passage would become unusable).
+            var passageUsable = await _db.Passages.AnyAsync(p => p.Id == passageId && p.IsActive);
+            var others = await _db.Questions.CountAsync(q => q.PassageId == passageId && q.IsActive && q.Id != questionId);
+            if (!passageUsable || others > 0) return null;
 
-        // Published assessments draw questions from the bank when a student starts,
-        // using the rules of their latest version.
-        var blockedTitle = await _db.Tests.AsNoTracking()
-            .Where(t => t.IsPublished && t.SubjectId == question.SubjectId && t.LevelId == question.LevelId)
+            var usableLeft = await _draw.UsablePassages(question.SubjectId, question.LevelId).CountAsync(p => p.Id != passageId);
+            var needsPassages = await NeededAsync(question.SubjectId, question.LevelId, QuestionDraw.PassageRule, usableLeft);
+            return needsPassages == null
+                ? null
+                : $"This is the last active question of its reading passage. Deleting it would leave too few reading passages for the published assessment “{needsPassages}”, so students could not start it. Add another question to the passage first.";
+        }
+
+        var remaining = await _draw.Standalone(question.SubjectId, question.LevelId)
+            .CountAsync(q => q.Id != questionId && q.QuestionType == question.QuestionType);
+
+        var blockedTitle = await NeededAsync(question.SubjectId, question.LevelId, question.QuestionType, remaining);
+        return blockedTitle == null
+            ? null
+            : $"Deleting it would leave too few active questions for the published assessment “{blockedTitle}”, so students could not start it. Add another question of this type first.";
+    }
+
+    /// <summary>
+    /// Title of a published assessment (same subject and level) whose latest version
+    /// needs more than <paramref name="remaining"/> items for <paramref name="ruleType"/>, or null.
+    /// Published assessments draw from the bank when a student starts.
+    /// </summary>
+    private Task<string?> NeededAsync(int subjectId, int levelId, string ruleType, int remaining) =>
+        _db.Tests.AsNoTracking()
+            .Where(t => t.IsPublished && t.SubjectId == subjectId && t.LevelId == levelId)
             .Select(t => new
             {
                 t.Title,
                 Needed = _db.TestFormatRules
-                    .Where(r => r.TestId == t.Id && r.QuestionType == question.QuestionType &&
+                    .Where(r => r.TestId == t.Id && r.QuestionType == ruleType &&
                                 r.TestVersionId == _db.TestVersions
                                     .Where(v => v.TestId == t.Id)
                                     .OrderByDescending(v => v.VersionNumber)
@@ -61,11 +86,6 @@ public class QuestionDeletion
             .Where(t => t.Needed > remaining)
             .Select(t => t.Title)
             .FirstOrDefaultAsync();
-
-        return blockedTitle == null
-            ? null
-            : $"Deleting it would leave too few active questions for the published assessment “{blockedTitle}”, so students could not start it. Add another question of this type first.";
-    }
 
     public async Task<Result> DeleteAsync(int questionId, string actorId)
     {

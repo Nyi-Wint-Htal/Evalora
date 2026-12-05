@@ -75,3 +75,13 @@ No functionality was removed. Student-facing URLs changed (see "Attempt-link sec
 - Short answers are not graded automatically: they count as 0 marks until a teacher marks them with the existing manual grading (Correct/Incorrect and points). No database change: "needs marking" means a short answer without a manual grade.
 - The review page shows **Needs marking**, a count of answers still to mark, and a **Mark answer** button. Results lists show "N to mark" and a **Mark** button for those submissions.
 - Assessments can include short answers in Configure like any other format. Tours (teacher and admin, now version 4) mention marking, reading passages and deleting.
+
+## Shared reading passages
+- New **Reading passages** page (Admin sidebar). A passage has an optional title, its text, a subject and a level. Questions of any format can belong to a passage; they are added from the passage page (or chosen in the question editor's "Reading passage" picker) and put in order with the up/down buttons. A passage's questions always use the passage's subject and level.
+- Assessments get a **Reading passages** row in Configure: each student gets that many random passages, each followed by all of its active questions in order. Passage questions are never drawn by the per-format rules. Because passages hold different numbers of questions, Configure, Review and the student start page show question and mark totals as a range when they can vary.
+- Students see each passage once, in a reading box above its first question ("Read …, then answer questions 3–5"); its other questions have a "Show the passage" fold so it can be reread. The admin preview and the teacher's review page show the passage too. Attempts keep a copy of the passage, so later edits never change past results.
+- A passage with questions can't be deleted; the last active question of a passage a published assessment still needs is protected like other questions.
+- Migration `V7SharedPassages` is additive: a new `Passages` table and nullable columns on `Questions` and `AttemptQuestions`.
+
+## Question bank filters are remembered
+- The question bank and reading passages lists remember their filters for the browser session. Opening a question and going back (or saving it) returns to the same filtered list. **Clear filters** clears them.

@@ -45,14 +45,21 @@
     }
     else
     {
-        @foreach (var q in Model.Questions)
+        var previewRanges = SharedPassageView.Ranges(Model.Questions.Select(q => q.PassageText == null ? null : q.PassageGroup).ToList());
+        @for (var qi = 0; qi < Model.Questions.Count; qi++)
         {
+            var q = Model.Questions[qi];
+            var pr = previewRanges[qi];
             <section class="ev-card ev-q" aria-labelledby="pq-@q.Id">
                 <div class="ev-q-head">
                     <span class="ev-q-num">Question @q.SortOrder</span>
                     <span class="ev-chip"><icon name="@UiFormat.QuestionTypeIcon(q.QuestionType)" /> @UiFormat.QuestionTypeLabel(q.QuestionType)</span>
                     <span class="ev-q-marks">@q.Marks.ToString("0.##") @(q.Marks == 1 ? "mark" : "marks")</span>
                 </div>
+                @if (pr is { } range)
+                {
+                    <partial name="_SharedPassage" model='new SharedPassageView(q.PassageTitle, q.PassageText!, $"ppassage-{q.Id}", range.First, range.Last, Reminder: range.First != qi + 1)' />
+                }
                 <partial name="_QuestionText" model='new QuestionTextView(q.QuestionText, $"pq-{q.Id}")' />
                 @switch (q.QuestionType)
                 {

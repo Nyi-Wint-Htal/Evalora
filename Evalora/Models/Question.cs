@@ -16,6 +16,14 @@ public class Question
 
     public bool IsActive { get; set; } = true;
 
+    /// <summary>The shared reading passage this question belongs to, if any.</summary>
+    public int? PassageId { get; set; }
+
+    /// <summary>Position of the question within its passage (1, 2, …).</summary>
+    public int PassageOrder { get; set; }
+
+    public Passage? Passage { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

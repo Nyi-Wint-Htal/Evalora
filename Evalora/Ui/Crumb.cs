@@ -50,6 +50,7 @@ public static class UiFormat
         "Matching" => "Matching",
         "SentenceOrdering" => "Sentence ordering",
         "ShortAnswer" => "Short answer",
+        "ReadingPassage" => "Reading passages",
         _ => type
     };
 
@@ -62,6 +63,7 @@ public static class UiFormat
         "Matching" => "arrow-right-left",
         "SentenceOrdering" => "list-ordered",
         "ShortAnswer" => "file-text",
+        "ReadingPassage" => "scroll-text",
         _ => "circle-help"
     };
 

@@ -136,6 +136,18 @@
         // Same layout as students see (QuestionTextLayout): paragraphs before the last form the passage.
         const paragraphs = (text || "").replace(/\r\n?/g, "\n").split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
         const prompt = paragraphs.pop() || "";
+        const shared = preview.querySelector("[data-preview-shared]");
+        const chosen = form.querySelector("[data-passage-picker]")?.selectedOptions[0];
+        if (shared) {
+            const has = !!(chosen && chosen.value);
+            shared.replaceChildren();
+            if (has) {
+                if (chosen.dataset.title) shared.append(el("p", "ev-passage-title", chosen.dataset.title));
+                (chosen.dataset.text || "").split(/\n\s*\n/).map(p => p.trim()).filter(Boolean)
+                    .forEach(p => shared.append(el("p", null, p)));
+            }
+            shared.hidden = !has;
+        }
         const passage = preview.querySelector("[data-preview-passage]");
         if (passage) {
             passage.replaceChildren(...paragraphs.map(p => el("p", null, p)));
@@ -209,8 +221,32 @@
         }
     }
 
-    form.addEventListener("change", e => { if (e.target.matches("[data-question-type-choice]")) applyType(); });
+    // Reading passage: the question takes the passage's subject and level.
+    const picker = form.querySelector("[data-passage-picker]");
+    function applyPassage() {
+        if (!picker) return;
+        const chosen = picker.selectedOptions[0];
+        const on = !!(chosen && chosen.value);
+        const subject = form.querySelector("[name='Input.SubjectId']");
+        const level = form.querySelector("[name='Input.LevelId']");
+        if (on) {
+            if (subject) subject.value = chosen.dataset.subject;
+            if (level) level.value = chosen.dataset.level;
+        }
+        [subject, level].forEach(s => { if (s) s.disabled = on; });
+        const lock = form.querySelector("[data-passage-lock]");
+        if (lock) lock.hidden = !on;
+        updatePreview();
+    }
+    // Disabled selects are not posted; re-enable them on submit (the server uses the passage's anyway).
+    form.addEventListener("submit", () => form.querySelectorAll("[name='Input.SubjectId'], [name='Input.LevelId']").forEach(s => s.disabled = false));
+
+    form.addEventListener("change", e => {
+        if (e.target.matches("[data-question-type-choice]")) applyType();
+        if (e.target.matches("[data-passage-picker]")) applyPassage();
+    });
     let frame = 0;
     form.addEventListener("input", () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(updatePreview); });
     applyType();
+    applyPassage();
 })();

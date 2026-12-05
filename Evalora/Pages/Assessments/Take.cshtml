@@ -110,10 +110,12 @@ else if (Model.Attempt != null)
 
             <p class="sr-only" id="examAnnouncer" aria-live="polite" aria-atomic="true"></p>
 
+            @{ var passageRanges = SharedPassageView.Ranges(Model.Questions.Select(q => q.PassageText == null ? null : q.PassageGroup).ToList()); }
             @for (var index = 0; index < total; index++)
             {
                 var question = Model.Questions[index];
                 var number = index + 1;
+                var passageRange = passageRanges[index];
                 <section class="ev-card ev-q ev-exam-step"
                          id="q-@question.Id"
                          data-step="@index"
@@ -128,6 +130,10 @@ else if (Model.Attempt != null)
                         <span class="ev-q-state" data-q-state data-state="empty" hidden>Not answered yet</span>
                     </div>
 
+                    @if (passageRange is { } pr)
+                    {
+                        <partial name="_SharedPassage" model='new SharedPassageView(question.PassageTitle, question.PassageText!, $"passage-{question.Id}", pr.First, pr.Last, Reminder: pr.First != number)' />
+                    }
                     <partial name="_QuestionText" model='new QuestionTextView(question.QuestionText, $"q-{question.Id}-text", Focusable: true)' />
 
                     <input type="hidden"

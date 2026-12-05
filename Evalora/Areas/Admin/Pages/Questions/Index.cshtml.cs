@@ -45,7 +45,7 @@ public class IndexModel : PageModel
     public int TotalPages => Math.Max(1, (int)Math.Ceiling(TotalCount / (double)PageSize));
     public int AllCount { get; private set; }
 
-    public sealed record QuestionRow(int Id, string Text, string QuestionType, string Subject, string Level, bool IsActive, DateTime UpdatedAt);
+    public sealed record QuestionRow(int Id, string Text, string QuestionType, string Subject, string Level, bool IsActive, DateTime UpdatedAt, int? PassageId = null, string? PassageName = null);
 
     /// <summary>A filter choice with how many questions it would show, given the other filters.</summary>
     public sealed record Facet(string Value, string Label, int Count, bool IsActive = true);
@@ -115,8 +115,10 @@ public class IndexModel : PageModel
         return query;
     }
 
-    public async Task OnGetAsync()
+    public async Task<IActionResult> OnGetAsync()
     {
+        if (FilterMemory.Restore(HttpContext, "ev-question-filters") is { } restore) return LocalRedirect(restore);
+
         // Ignore values that don't name anything (old bookmarks, edited URLs).
         if (StatusFilter is not (null or "Active" or "Inactive")) StatusFilter = null;
         if (TypeFilter is not null && !UiFormat.QuestionTypes.Contains(TypeFilter)) TypeFilter = null;
@@ -155,8 +157,10 @@ public class IndexModel : PageModel
             .Take(PageSize)
             .Select(q => new QuestionRow(
                 q.Id, q.Text, q.QuestionType, q.Subject.Name, q.Level.Name,
-                q.IsActive, q.UpdatedAt))
+                q.IsActive, q.UpdatedAt, q.PassageId,
+                q.Passage == null ? null : (q.Passage.Title ?? q.Passage.Text.Substring(0, Math.Min(60, q.Passage.Text.Length)))))
             .ToListAsync();
+        return Page();
     }
 
     /// <summary>Current filters as route values, with optional overrides (null removes one).</summary>
@@ -172,6 +176,7 @@ public class IndexModel : PageModel
             ["Sort"] = Sort,
         };
         if (key is not null) route[key] = value;
+        route[FilterMemory.Marker] = "1";
         if (page is int n && n > 1) route["p"] = n.ToString();
         foreach (var k in route.Where(kv => kv.Value is null).Select(kv => kv.Key).ToList()) route.Remove(k);
         return route;

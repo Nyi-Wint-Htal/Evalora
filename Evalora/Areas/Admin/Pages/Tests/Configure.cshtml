@@ -78,18 +78,24 @@
                                 {
                                     var row = Model.Input[i];
                                     var none = row.AvailableCount == 0;
+                                    var isPassage = row.QuestionType == Evalora.Services.QuestionDraw.PassageRule;
                                     <tr class="@(none ? "is-unavailable" : "")">
                                         <th scope="row">
                                             <span class="ev-cluster" style="flex-wrap:nowrap"><i class="ev-qkey" data-type="@row.QuestionType" aria-hidden="true"></i><icon name="@UiFormat.QuestionTypeIcon(row.QuestionType)" class="sm ev-muted" /> @row.DisplayName</span>
+                                            @if (isPassage)
+                                            {
+                                                <span class="ev-cell-sub ev-block" id="passage-hint">Count passages. Each brings all of its questions@(Model.Passages.Count > 0 ? (Model.Passages.MinQuestions == Model.Passages.MaxQuestions ? $" ({Model.Passages.MinQuestions} each)" : $" ({Model.Passages.MinQuestions}–{Model.Passages.MaxQuestions} each)") : ""). Marks are per question.</span>
+                                            }
                                             <input type="hidden" asp-for="Input[i].QuestionType" />
                                             <input type="hidden" asp-for="Input[i].DisplayName" />
                                             <input type="hidden" asp-for="Input[i].AvailableCount" />
                                         </th>
                                         <td class="num" data-label="Available">@row.AvailableCount</td>
                                         <td data-label="Questions">
-                                            <label class="sr-only" for="Input_@(i)__QuestionCount">Number of @row.DisplayName questions</label>
+                                            <label class="sr-only" for="Input_@(i)__QuestionCount">@(isPassage ? "Number of reading passages" : $"Number of {row.DisplayName} questions")</label>
                                             <input asp-for="Input[i].QuestionCount" type="number" class="ev-input ev-input-sm question-count"
                                                    min="0" max="@row.AvailableCount" data-available="@row.AvailableCount" inputmode="numeric"
+                                                   data-passage-sizes="@(isPassage ? Model.PassageSizesCsv : null)" aria-describedby="@(isPassage ? "passage-hint" : null)"
                                                    disabled="@none" />
                                             <span asp-validation-for="Input[i].QuestionCount" class="field-validation-error"></span>
                                         </td>
@@ -167,16 +173,27 @@
             const totalMarks = document.getElementById("totalMarks");
             if (!totalQuestions || !totalMarks) return;
             const update = () => {
-                let q = 0, m = 0;
+                let q = 0, m = 0, qMax = 0, mMax = 0;
                 counts.forEach(input => {
                     const n = Math.min(Math.max(0, parseInt(input.value, 10) || 0), parseInt(input.dataset.available, 10) || 0);
                     const idx = input.name.match(/\[(\d+)\]/);
                     const mark = idx ? document.querySelector(`[name="Input[${idx[1]}].MarksPerQuestion"]`) : null;
-                    q += n;
-                    m += n * (mark ? Math.max(0, parseFloat(mark.value) || 0) : 0);
+                    const each = mark ? Math.max(0, parseFloat(mark.value) || 0) : 0;
+                    if (input.dataset.passageSizes !== undefined) {
+                        // Passages hold different numbers of questions: show the range.
+                        const sizes = (input.dataset.passageSizes || "").split(",").filter(Boolean).map(Number).sort((a, b) => a - b);
+                        const small = sizes.slice(0, n).reduce((a, b) => a + b, 0);
+                        const large = sizes.slice(sizes.length - n).reduce((a, b) => a + b, 0);
+                        qMax += large - small; mMax += (large - small) * each;
+                        q += small; m += small * each;
+                    } else {
+                        q += n;
+                        m += n * each;
+                    }
                 });
-                totalQuestions.textContent = q;
-                totalMarks.textContent = Number(m.toFixed(2)).toString();
+                const fmt = x => Number(x.toFixed(2)).toString();
+                totalQuestions.textContent = qMax ? q + "–" + (q + qMax) : q;
+                totalMarks.textContent = mMax ? fmt(m) + "–" + fmt(m + mMax) : fmt(m);
             };
             [...counts, ...marks].forEach(i => i.addEventListener("input", update));
             update();

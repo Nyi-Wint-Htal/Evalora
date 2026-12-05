@@ -1,0 +1,102 @@
+@page
+@model Evalora.Areas.Admin.Pages.Passages.IndexModel
+@{
+    ViewData["Title"] = "Reading passages";
+    ViewData["Crumbs"] = new List<Crumb> { new("Command center", Url.Page("/Index")), new("Reading passages") };
+}
+
+<div class="ev-studio is-sun ev-stack-lg">
+<header class="ev-studio-head">
+    <div>
+        <p class="ev-studio-kicker"><span class="ev-studio-tile" aria-hidden="true"><icon name="scroll-text" /></span><span class="ev-kicker">Content · Reading passages</span></p>
+        <h1>Reading <em>passages</em></h1>
+        <p class="ev-page-sub">A passage is shared by a group of questions. Students see it once, with all of its questions underneath. Add passages to an assessment in Configure, under Reading passages.</p>
+        <ul class="ev-tally" aria-label="Passage totals">
+            <li><b>@Model.AllCount</b> @(Model.AllCount == 1 ? "passage" : "passages")</li>
+        </ul>
+    </div>
+    <div class="ev-page-actions" data-tour="passages-new">
+        <a class="ev-btn ev-btn-primary" asp-page="/Passages/Edit"><icon name="plus" class="sm" /> New passage</a>
+    </div>
+</header>
+
+<section class="ev-stack" aria-labelledby="passages-title">
+    <h2 id="passages-title" class="sr-only">Passages</h2>
+    <form method="get" class="ev-shelf ev-passage-filters" data-clean-get role="search" aria-label="Filter passages">
+        <input type="hidden" name="@FilterMemory.Marker" value="1" />
+        <div class="ev-field">
+            <label for="q" class="ev-label">Search</label>
+            <div class="ev-search"><icon name="search" /><input id="q" name="q" value="@Model.Search" type="search" class="ev-input" placeholder="Words in the title or text" autocomplete="off" /></div>
+        </div>
+        <div class="ev-field">
+            <label for="SubjectId" class="ev-label">Subject</label>
+            <select id="SubjectId" name="SubjectId" class="ev-select" data-autosubmit>
+                <option value="">All subjects</option>
+                @foreach (var s in Model.Subjects) { <option value="@s.Value" selected="@(Model.SubjectId?.ToString() == s.Value)">@s.Text</option> }
+            </select>
+        </div>
+        <div class="ev-field">
+            <label for="LevelId" class="ev-label">Level</label>
+            <select id="LevelId" name="LevelId" class="ev-select" data-autosubmit>
+                <option value="">All levels</option>
+                @foreach (var l in Model.Levels) { <option value="@l.Value" selected="@(Model.LevelId?.ToString() == l.Value)">@l.Text</option> }
+            </select>
+        </div>
+        <div class="ev-cluster ev-passage-filter-actions">
+            @if (Model.IsFiltered) { <a class="ev-btn ev-btn-quiet ev-btn-sm" asp-page="/Passages/Index" asp-route-f="1"><icon name="x" class="sm" /> Clear</a> }
+            <button type="submit" class="ev-btn ev-btn-secondary ev-btn-sm" data-no-busy><icon name="filter" class="sm" /> Apply</button>
+        </div>
+    </form>
+
+    @if (Model.Rows.Count == 0)
+    {
+        <div class="ev-card ev-empty">
+            <mascot pose="@(Model.IsFiltered ? "thinking" : "empty")" size="md" />
+            @if (Model.IsFiltered)
+            {
+                <h3>No passages match these filters</h3>
+                <div class="ev-cluster"><a class="ev-btn ev-btn-secondary" asp-page="/Passages/Index" asp-route-f="1">Clear filters</a></div>
+            }
+            else
+            {
+                <h3>No reading passages yet</h3>
+                <p>Write a passage, then add the questions about it. One passage can have any number of questions of any format.</p>
+                <div class="ev-cluster"><a class="ev-btn ev-btn-primary" asp-page="/Passages/Edit"><icon name="plus" class="sm" /> Add a passage</a></div>
+            }
+        </div>
+    }
+    else
+    {
+        <ol class="ev-qcards" data-tour="passages-list">
+            @foreach (var p in Model.Rows)
+            {
+                var name = p.Title ?? "Untitled passage";
+                <li class="ev-qcard @(p.IsActive ? "" : "is-inactive")" data-type="ReadingPassage">
+                    <div class="ev-qcard-head">
+                        <span class="ev-chip ev-nowrap"><icon name="list-ordered" /> @p.ActiveQuestionCount @(p.ActiveQuestionCount == 1 ? "question" : "questions")@(p.QuestionCount != p.ActiveQuestionCount ? $" (+{p.QuestionCount - p.ActiveQuestionCount} inactive)" : "")</span>
+                        @if (!p.IsActive) { <span class="ev-badge ev-badge-neutral"><span class="dot"></span>Inactive</span> }
+                        else if (p.ActiveQuestionCount == 0) { <span class="ev-badge ev-badge-warning"><span class="dot"></span>No questions yet</span> }
+                        else { <span class="ev-badge ev-badge-success"><span class="dot"></span>Active</span> }
+                    </div>
+                    <h3 class="ev-qcard-text"><a asp-page="/Passages/Edit" asp-route-id="@p.Id">@name</a></h3>
+                    <p class="ev-small ev-muted ev-passage-snippet">@p.Preview</p>
+                    <div class="ev-qcard-foot">
+                        <span>@p.Subject · @p.Level<br /><time datetime="@p.UpdatedAt.ToString("o")">@UiFormat.DateTime(p.UpdatedAt)</time></span>
+                        <span class="ev-qcard-actions">
+                            @if (p.QuestionCount == 0)
+                            {
+                                <form method="post" asp-page-handler="Delete" asp-route-id="@p.Id"
+                                      data-confirm="This passage will be permanently deleted. This cannot be undone."
+                                      data-confirm-title="Delete passage?" data-confirm-action="Delete" data-confirm-tone="danger" data-confirm-icon="trash-2">
+                                    <button type="submit" class="ev-icon-btn ev-icon-btn-danger" aria-label="Delete passage: @name" title="Delete"><icon name="trash-2" /></button>
+                                </form>
+                            }
+                            <a class="ev-btn ev-btn-secondary ev-btn-sm" asp-page="/Passages/Edit" asp-route-id="@p.Id" aria-label="Open passage: @name"><icon name="pencil" class="sm" /> Open</a>
+                        </span>
+                    </div>
+                </li>
+            }
+        </ol>
+    }
+</section>
+</div>

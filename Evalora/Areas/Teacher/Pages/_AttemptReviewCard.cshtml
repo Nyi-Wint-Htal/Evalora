@@ -23,6 +23,10 @@
             <span class="ev-num ev-review-points">@UiFormat.Marks(q.MarksAwarded) / @max <span class="sr-only">points</span></span>
         </span>
     </div>
+    @if (q.PassageText != null)
+    {
+        <partial name="_SharedPassage" model='new SharedPassageView(q.PassageTitle, q.PassageText, $"rpassage-{n}", q.PassageFirst, q.PassageLast, Reminder: true)' />
+    }
     <partial name="_QuestionText" model='new QuestionTextView(q.QuestionText, $"rq-{n}", SubHeading: true)' />
     <div class="ev-review-answer"><span class="ev-label">Student answer</span><p class="ev-break @(q.QuestionType == "ShortAnswer" ? "ev-review-long" : "")">@q.Answer</p></div>
     @if (q.Guide != null)

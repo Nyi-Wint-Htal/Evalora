@@ -20,12 +20,25 @@
 <section class="ev-card" aria-labelledby="q-basics">
     <div class="ev-card-head"><h2 id="q-basics">Question</h2></div>
     <div class="ev-card-body ev-stack-lg">
+        <div class="ev-field" data-tour="question-passage">
+            <label for="Input_PassageId" class="ev-label">Reading passage <span class="ev-optional">(optional)</span></label>
+            <select id="Input_PassageId" name="Input.PassageId" class="ev-select" aria-describedby="passage-hint" data-passage-picker>
+                <option value="">None: this question stands alone</option>
+                @foreach (var p in Model.Passages)
+                {
+                    <option value="@p.Id" selected="@(input.PassageId == p.Id)" data-subject="@p.SubjectId" data-level="@p.LevelId" data-title="@p.Title" data-text="@p.Text">@p.Label</option>
+                }
+            </select>
+            <span class="ev-hint" id="passage-hint">Questions about the same text share one passage: students see it once, with its questions underneath. <a asp-page="/Passages/Index">Manage reading passages</a>.</span>
+            <span asp-validation-for="Input.PassageId" class="field-validation-error"></span>
+        </div>
         <div class="ev-field">
             <label asp-for="Input.Text" class="ev-label">Question text</label>
             <textarea asp-for="Input.Text" class="ev-textarea ev-textarea-grow" rows="4" maxlength="@Evalora.Ui.QuestionTextLayout.MaxLength" aria-describedby="text-hint" placeholder="e.g. Choose the correct past tense of “run”."></textarea>
-            <p class="ev-hint" id="text-hint">For reading comprehension, write the passage first, leave a blank line, then write the question. Students see the passage in an easy-to-read box above the question.</p>
+            <p class="ev-hint" id="text-hint">For a passage only this question uses, you can also write it here first, leave a blank line, then write the question. Students see it in an easy-to-read box above the question.</p>
             <span asp-validation-for="Input.Text" class="field-validation-error"></span>
         </div>
+        <p class="ev-hint" data-passage-lock hidden><icon name="info" class="sm" /> Subject and level come from the reading passage.</p>
         <div class="ev-form-grid">
             <div class="ev-field">
                 <label asp-for="Input.SubjectId" class="ev-label">Subject</label>

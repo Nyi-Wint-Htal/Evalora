@@ -16,12 +16,16 @@ public class EditModel : PageModel, Evalora.Ui.IQuestionForm
 {
     private readonly EvaloraDbContext _context;
     private readonly QuestionDeletion _deletion;
+    private readonly PassageService _passages;
 
-    public EditModel(EvaloraDbContext context, QuestionDeletion deletion)
+    public EditModel(EvaloraDbContext context, QuestionDeletion deletion, PassageService passages)
     {
         _context = context;
         _deletion = deletion;
+        _passages = passages;
     }
+
+    public List<Evalora.Ui.PassageOption> Passages { get; private set; } = new();
 
     /// <summary>Why this question cannot be deleted now, or null when it can.</summary>
     public string? DeleteBlocker { get; private set; }
@@ -72,6 +76,9 @@ public class EditModel : PageModel, Evalora.Ui.IQuestionForm
 
         // Short answer: optional model answer / marking notes for teachers
         public string? ShortAnswerGuide { get; set; }
+
+        // Optional shared reading passage
+        public int? PassageId { get; set; }
     }
 
     private static readonly string[] SupportedQuestionTypes =
@@ -105,6 +112,7 @@ public class EditModel : PageModel, Evalora.Ui.IQuestionForm
         Input.SubjectId = question.SubjectId;
         Input.LevelId = question.LevelId;
         Input.Text = question.Text;
+        Input.PassageId = question.PassageId;
         Input.QuestionType = question.QuestionType;
         Input.IsActive = question.IsActive;
 
@@ -268,6 +276,19 @@ public class EditModel : PageModel, Evalora.Ui.IQuestionForm
             return Page();
         }
 
+        // A passage question takes its passage's subject and level.
+        if (Input.PassageId is int chosenPassage)
+        {
+            var passage = await _context.Passages.AsNoTracking().FirstOrDefaultAsync(p => p.Id == chosenPassage);
+            if (passage == null)
+                ModelState.AddModelError("Input.PassageId", "Choose a reading passage from the list, or none.");
+            else
+            {
+                Input.SubjectId = passage.SubjectId;
+                Input.LevelId = passage.LevelId;
+            }
+        }
+
         if (string.IsNullOrWhiteSpace(Input.Text))
         {
             ModelState.AddModelError(
@@ -315,6 +336,12 @@ public class EditModel : PageModel, Evalora.Ui.IQuestionForm
 
         question.SubjectId = Input.SubjectId;
         question.LevelId = Input.LevelId;
+        if (question.PassageId != Input.PassageId)
+        {
+            // Moved into (or between) passages: it goes last in its new passage.
+            question.PassageOrder = Input.PassageId is int pid ? await _passages.NextOrderAsync(pid) : 0;
+            question.PassageId = Input.PassageId;
+        }
         question.Text = Evalora.Ui.QuestionTextLayout.Normalize(Input.Text);
         question.QuestionType = Input.QuestionType;
         question.IsActive = Input.IsActive;
@@ -332,11 +359,14 @@ public class EditModel : PageModel, Evalora.Ui.IQuestionForm
 
         TempData["SuccessMessage"] = "Question updated successfully.";
 
-        return RedirectToPage("/Questions/Index", new { area = "Admin" });
+        return question.PassageId is int passageOf
+            ? RedirectToPage("/Passages/Edit", new { area = "Admin", id = passageOf })
+            : RedirectToPage("/Questions/Index", new { area = "Admin" });
     }
 
     private async Task LoadDropdownsAsync()
     {
+        Passages = await _passages.OptionsAsync();
         Subjects = await _context.Subjects
             .AsNoTracking()
             .Where(s => s.IsActive)

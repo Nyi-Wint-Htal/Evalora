@@ -64,7 +64,7 @@ public static class TourCatalog
             "Open Help to replay this tour or see a quick guide to any page. Your account settings are in the profile menu."),
     ]);
 
-    public static readonly Tour AdminTour = new(Admin, 4, "Administrator tour",
+    public static readonly Tour AdminTour = new(Admin, 5, "Administrator tour",
         "Subjects and levels, the question bank, assessments, teachers, schedules and attendance.", "Admin",
     [
         new("Admin", "/Index", ["[data-tour=\"admin-welcome\"]"],
@@ -81,10 +81,13 @@ public static class TourCatalog
             "Levels work the same way. Every question and assessment has one subject and one level."),
         new("Admin", "/Questions/Index", ["[data-tour=\"questions-new\"]"],
             "The question bank",
-            "Questions are reusable. Create them here in any of the supported formats, including Short answer, which teachers mark by hand. Add as many options, accepted answers, pairs or items as you need with the Add buttons, and remove extra ones with the bin icon. Matching questions can also have extra answers that match no item. For reading comprehension, write the passage, leave a blank line, then the question: students see the passage in an easy-to-read box."),
+            "Questions are reusable. Create them here in any of the supported formats, including Short answer, which teachers mark by hand. Add as many options, accepted answers, pairs or items as you need with the Add buttons, and remove extra ones with the bin icon. Matching questions can also have extra answers that match no item. For a passage that only one question uses, write the passage, leave a blank line, then the question: students see the passage in an easy-to-read box."),
         new("Admin", "/Questions/Index", ["[data-tour=\"questions-filter\"]"],
             "Find and maintain questions",
-            "Search the question text or filter by format and status. Assessments only draw from active questions that match their subject and level. The bin icon deletes a question; past results keep their copy, and a question an assessment still needs is protected, so deactivate it instead."),
+            "Search the question text or filter by format and status. Assessments only draw from active questions that match their subject and level. The bin icon deletes a question; past results keep their copy, and a question an assessment still needs is protected, so deactivate it instead. Your filters are remembered while you open and edit questions, until you clear them."),
+        new("Admin", "/Passages/Index", ["[data-tour=\"passages-new\"]", "[data-tour=\"passages-list\"]"],
+            "Reading passages",
+            "A reading passage is a text, with an optional title, shared by a group of questions, such as true/false or short answer questions about one story. Create the passage, then add its questions from the passage page and put them in order. In Configure, \"Reading passages\" sets how many passages each student gets; every student sees each chosen passage once, followed by all of its questions in order."),
         new("Admin", "/Tests/Index", ["[data-tour=\"tests-new\"]"],
             "Create an assessment",
             "Start with a title, subject, level and time limit. Then configure how many questions of each format each student gets."),

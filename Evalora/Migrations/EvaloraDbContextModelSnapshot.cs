@@ -249,6 +249,15 @@ namespace Evalora.Migrations
                         .HasPrecision(8, 2)
                         .HasColumnType("numeric(8,2)");
 
+                    b.Property<int?>("PassageGroup")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PassageText")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PassageTitle")
+                        .HasColumnType("text");
+
                     b.Property<string>("QuestionDataJson")
                         .HasColumnType("text");
 
@@ -306,6 +315,46 @@ namespace Evalora.Migrations
                     b.ToTable("Levels", "evalora");
                 });
 
+            modelBuilder.Entity("Evalora.Models.Passage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("LevelId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SubjectId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LevelId");
+
+                    b.HasIndex("SubjectId");
+
+                    b.ToTable("Passages", "evalora");
+                });
+
             modelBuilder.Entity("Evalora.Models.Question", b =>
                 {
                     b.Property<int>("Id")
@@ -324,6 +373,12 @@ namespace Evalora.Migrations
                         .HasColumnType("boolean");
 
                     b.Property<int>("LevelId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PassageId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PassageOrder")
                         .HasColumnType("integer");
 
                     b.Property<string>("QuestionType")
@@ -345,6 +400,8 @@ namespace Evalora.Migrations
                     b.HasIndex("LevelId");
 
                     b.HasIndex("SubjectId");
+
+                    b.HasIndex("PassageId", "PassageOrder");
 
                     b.ToTable("Questions", "evalora");
                 });
@@ -1415,7 +1472,7 @@ namespace Evalora.Migrations
                     b.Navigation("TestAttempt");
                 });
 
-            modelBuilder.Entity("Evalora.Models.Question", b =>
+            modelBuilder.Entity("Evalora.Models.Passage", b =>
                 {
                     b.HasOne("Evalora.Models.Level", "Level")
                         .WithMany()
@@ -1430,6 +1487,32 @@ namespace Evalora.Migrations
                         .IsRequired();
 
                     b.Navigation("Level");
+
+                    b.Navigation("Subject");
+                });
+
+            modelBuilder.Entity("Evalora.Models.Question", b =>
+                {
+                    b.HasOne("Evalora.Models.Level", "Level")
+                        .WithMany()
+                        .HasForeignKey("LevelId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Evalora.Models.Passage", "Passage")
+                        .WithMany("Questions")
+                        .HasForeignKey("PassageId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Evalora.Models.Subject", "Subject")
+                        .WithMany()
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Level");
+
+                    b.Navigation("Passage");
 
                     b.Navigation("Subject");
                 });
@@ -1791,6 +1874,11 @@ namespace Evalora.Migrations
             modelBuilder.Entity("Evalora.Models.Level", b =>
                 {
                     b.Navigation("Tests");
+                });
+
+            modelBuilder.Entity("Evalora.Models.Passage", b =>
+                {
+                    b.Navigation("Questions");
                 });
 
             modelBuilder.Entity("Evalora.Models.Question", b =>

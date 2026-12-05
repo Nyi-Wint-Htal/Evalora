@@ -27,6 +27,7 @@
 <section class="ev-stack" aria-labelledby="qb-title">
     <h2 id="qb-title" class="sr-only">Questions</h2>
     <form method="get" class="ev-shelf ev-qb-filters" data-clean-get role="search" aria-label="Filter questions" data-tour="questions-filter">
+        <input type="hidden" name="@FilterMemory.Marker" value="1" />
         <div class="ev-qb-filter-top">
             <div class="ev-field ev-qb-search">
                 <label for="Search" class="ev-label">Search</label>
@@ -84,7 +85,7 @@
             <div class="ev-cluster">
                 @if (filtered)
                 {
-                    <a class="ev-btn ev-btn-quiet ev-btn-sm" asp-page="/Questions/Index" asp-route-Sort="@Model.Sort"><icon name="x" class="sm" /> Clear filters</a>
+                    <a class="ev-btn ev-btn-quiet ev-btn-sm" asp-page="/Questions/Index" asp-route-Sort="@Model.Sort" asp-route-f="1"><icon name="x" class="sm" /> Clear filters</a>
                 }
                 <button type="submit" class="ev-btn ev-btn-secondary ev-btn-sm" data-no-busy><icon name="filter" class="sm" /> Apply</button>
             </div>
@@ -126,12 +127,12 @@
             {
                 <h3>No questions match these filters</h3>
                 <p>Try another subject, level, format or search term, or remove a filter above.</p>
-                <div class="ev-cluster"><a class="ev-btn ev-btn-secondary" asp-page="/Questions/Index">Clear filters</a></div>
+                <div class="ev-cluster"><a class="ev-btn ev-btn-secondary" asp-page="/Questions/Index" asp-route-Sort="@Model.Sort" asp-route-f="1">Clear filters</a></div>
             }
             else
             {
                 <h3>The question bank is empty</h3>
-                <p>Add your first question. Six formats are supported, from multiple choice to sentence ordering.</p>
+                <p>Add your first question. Seven formats are supported, from multiple choice to short answer.</p>
                 <div class="ev-cluster"><a class="ev-btn ev-btn-primary" asp-page="/Questions/Create"><icon name="plus" class="sm" /> Add a question</a></div>
             }
         </div>
@@ -154,6 +155,10 @@
                         else { <span class="ev-badge ev-badge-neutral"><span class="dot"></span>Inactive</span> }
                     </div>
                     <h3 class="ev-qcard-text"><a asp-page="/Questions/Edit" asp-route-id="@q.Id">@q.Text</a></h3>
+                    @if (q.PassageId is int pid)
+                    {
+                        <a class="ev-qcard-passage" asp-page="/Passages/Edit" asp-route-id="@pid"><icon name="scroll-text" class="sm" /> <span class="sr-only">Reading passage:</span> @q.PassageName</a>
+                    }
                     <div class="ev-qcard-foot">
                         <span>@q.Subject · @q.Level<br /><time datetime="@q.UpdatedAt.ToString("o")">@UiFormat.DateTime(q.UpdatedAt)</time></span>
                         <span class="ev-qcard-actions">

@@ -14,9 +14,32 @@ public class CreateModel : PageModel, Evalora.Ui.IQuestionForm
 {
     private readonly EvaloraDbContext _context;
 
-    public CreateModel(EvaloraDbContext context)
+    private readonly PassageService _passages;
+
+    public CreateModel(EvaloraDbContext context, PassageService passages)
     {
         _context = context;
+        _passages = passages;
+    }
+
+    public List<Evalora.Ui.PassageOption> Passages { get; private set; } = new();
+
+    /// <summary>
+    /// A passage question takes its passage's subject and level. Returns false
+    /// (with a model error) when the chosen passage doesn't exist.
+    /// </summary>
+    private async Task<bool> ApplyPassageAsync()
+    {
+        if (Input.PassageId is not int passageId) return true;
+        var passage = await _context.Passages.AsNoTracking().FirstOrDefaultAsync(p => p.Id == passageId);
+        if (passage == null)
+        {
+            ModelState.AddModelError("Input.PassageId", "Choose a reading passage from the list, or none.");
+            return false;
+        }
+        Input.SubjectId = passage.SubjectId;
+        Input.LevelId = passage.LevelId;
+        return true;
     }
 
     [BindProperty]
@@ -93,6 +116,9 @@ public class CreateModel : PageModel, Evalora.Ui.IQuestionForm
         // Short answer: optional model answer / marking notes for teachers
         public string? ShortAnswerGuide { get; set; }
 
+        // Optional shared reading passage
+        public int? PassageId { get; set; }
+
         // Retain the existing configuration property
         public string? ConfigurationJson { get; set; }
     }
@@ -108,17 +134,19 @@ public class CreateModel : PageModel, Evalora.Ui.IQuestionForm
         "ShortAnswer"
     };
 
-    public async Task OnGetAsync()
+    public async Task OnGetAsync(int? passageId)
     {
+        // "Add question" on a passage page opens the editor with that passage chosen.
+        Input.PassageId = passageId;
+        if (!await ApplyPassageAsync()) Input.PassageId = null;
+        ModelState.Clear();
         await LoadDropdownsAsync();
     }
 
     public async Task<IActionResult> OnPostAsync()
     {
         await LoadDropdownsAsync();
-        Console.WriteLine(
-            $"QuestionType: {Input.QuestionType}, " +
-            $"CorrectOptionIndex: {Input.CorrectOptionIndex}");
+        await ApplyPassageAsync();
 
         if (!SupportedQuestionTypes.Contains(Input.QuestionType))
         {
@@ -169,6 +197,8 @@ public class CreateModel : PageModel, Evalora.Ui.IQuestionForm
             QuestionType = Input.QuestionType,
             ConfigurationJson = Input.ConfigurationJson,
             IsActive = Input.IsActive,
+            PassageId = Input.PassageId,
+            PassageOrder = Input.PassageId is int pid ? await _passages.NextOrderAsync(pid) : 0,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
@@ -180,11 +210,15 @@ public class CreateModel : PageModel, Evalora.Ui.IQuestionForm
 
         TempData["SuccessMessage"] = "Question created successfully.";
 
+        if (question.PassageId is int passageOf)
+            return RedirectToPage("/Passages/Edit", new { area = "Admin", id = passageOf });
+
         return RedirectToPage("/Questions/Index", new { area = "Admin" });
     }
 
     private async Task LoadDropdownsAsync()
     {
+        Passages = await _passages.OptionsAsync();
         Subjects = await _context.Subjects
             .AsNoTracking()
             .Where(s => s.IsActive)

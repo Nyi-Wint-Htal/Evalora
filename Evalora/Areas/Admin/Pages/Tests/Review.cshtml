@@ -66,7 +66,7 @@
             {
                 <div class="ev-table-wrap" role="region" aria-labelledby="format-title" tabindex="0">
                     <table class="ev-table ev-table-stack">
-                        <thead><tr><th scope="col">Format</th><th scope="col" class="num">Questions</th><th scope="col" class="num">Marks each</th><th scope="col" class="num">Available</th><th scope="col">Check</th></tr></thead>
+                        <thead><tr><th scope="col">Format</th><th scope="col" class="num">Count</th><th scope="col" class="num">Marks each</th><th scope="col" class="num">Available</th><th scope="col">Check</th></tr></thead>
                         <tbody>
                             @foreach (var r in Model.FormatRules)
                             {
@@ -74,7 +74,7 @@
                                 var ok = available >= r.QuestionCount;
                                 <tr>
                                     <td><span class="ev-cluster" style="flex-wrap:nowrap"><i class="ev-qkey" data-type="@r.QuestionType" aria-hidden="true"></i><icon name="@UiFormat.QuestionTypeIcon(r.QuestionType)" class="sm ev-muted" /><span class="ev-cell-title">@UiFormat.QuestionTypeLabel(r.QuestionType)</span></span></td>
-                                    <td data-label="Questions" class="num">@r.QuestionCount</td>
+                                    <td data-label="Count" class="num">@r.QuestionCount@(r.QuestionType == Evalora.Services.QuestionDraw.PassageRule ? (r.QuestionCount == 1 ? " passage" : " passages") : "")</td>
                                     <td data-label="Marks each" class="num">@UiFormat.Marks(r.MarksPerQuestion)</td>
                                     <td data-label="Available" class="num">@available</td>
                                     <td data-label="Check">
@@ -95,10 +95,14 @@
                 <span class="ev-stamp @(t.IsPublished ? "is-open" : "is-closed")">@(t.IsPublished ? "Published" : "Draft")</span>
             </div>
             <dl class="ev-receipt-nums">
-                <div><dt>Questions per student</dt><dd>@Model.TotalQuestions</dd></div>
-                <div><dt>Total marks</dt><dd>@UiFormat.Marks(Model.TotalMarks)</dd></div>
+                <div><dt>Questions per student</dt><dd>@(Model.Totals.MinQuestions == Model.Totals.MaxQuestions ? Model.Totals.MinQuestions.ToString() : $"{Model.Totals.MinQuestions}–{Model.Totals.MaxQuestions}")</dd></div>
+                <div><dt>Total marks</dt><dd>@(Model.Totals.MinMarks == Model.Totals.MaxMarks ? UiFormat.Marks(Model.Totals.MinMarks) : $"{UiFormat.Marks(Model.Totals.MinMarks)}–{UiFormat.Marks(Model.Totals.MaxMarks)}")</dd></div>
             </dl>
             <div class="ev-card-body ev-stack">
+                @if (Model.Totals.Varies)
+                {
+                    <p class="ev-hint"><icon name="scroll-text" class="sm" /> Reading passages have different numbers of questions, so the total depends on which passages a student gets. Scores are also shown as percentages.</p>
+                }
                 <dl class="ev-dl">
                     <div><dt>Time limit</dt><dd>@(t.TimeLimitMinutes is int m ? $"{m} minutes" : "No limit")</dd></div>
                     <div><dt>Status</dt><dd>@(t.IsPublished ? "Published" : "Draft")</dd></div>
