@@ -9,7 +9,7 @@
     const $$ = (sel, ctx = form) => Array.from(ctx.querySelectorAll(sel));
     const labels = {
         MultipleChoice: "Multiple choice", MultipleSelect: "Multiple select", TrueFalse: "True / False",
-        FillInTheBlank: "Fill in the blank", Matching: "Matching", SentenceOrdering: "Sentence ordering"
+        FillInTheBlank: "Fill in the blank", Matching: "Matching", SentenceOrdering: "Sentence ordering", ShortAnswer: "Short answer"
     };
 
     const currentType = () => form.querySelector("[data-question-type-choice]:checked")?.value || "MultipleChoice";
@@ -63,6 +63,12 @@
             right.setAttribute("aria-label", "Matching answer " + (i + 1));
             row.querySelector(".ev-remove-row")?.setAttribute("aria-label", "Remove pair " + (i + 1));
         });
+        $$(".extra-row", container).forEach((row, i) => {
+            const item = row.querySelector(".matching-extra");
+            item.name = "Input.MatchingExtraItems[" + i + "]";
+            item.setAttribute("aria-label", "Extra answer " + (i + 1));
+            row.querySelector(".ev-remove-row")?.setAttribute("aria-label", "Remove extra answer " + (i + 1));
+        });
         $$(".ordering-row", container).forEach((row, i) => {
             const item = row.querySelector(".ordering-item");
             item.name = "Input.OrderingItems[" + i + "]";
@@ -75,9 +81,12 @@
         const add = e.target.closest("[data-add-row]");
         if (add) {
             const container = form.querySelector(add.dataset.addRow);
-            const template = container?.lastElementChild;
-            if (!template) return;
-            const row = template.cloneNode(true);
+            // A list that can be empty gives its row markup in a <template>.
+            const source = add.dataset.rowTemplate
+                ? form.querySelector(add.dataset.rowTemplate)?.content.firstElementChild
+                : container?.lastElementChild;
+            if (!container || !source) return;
+            const row = source.cloneNode(true);
             row.querySelectorAll("input").forEach(i => {
                 if (i.type === "radio" || i.type === "checkbox") i.checked = false;
                 else i.value = "";
@@ -92,7 +101,7 @@
         }
         const remove = e.target.closest(".ev-remove-row");
         if (remove) {
-            const row = remove.closest(".option-row, .answer-row, .matching-row, .ordering-row");
+            const row = remove.closest(".option-row, .answer-row, .matching-row, .extra-row, .ordering-row");
             const container = row.parentElement;
             if (container.children.length <= (parseInt(container.dataset.minRows, 10) || 0)) {
                 if (window.Evalora?.toast) window.Evalora.toast(container.dataset.minMessage, "warning");
@@ -124,8 +133,29 @@
         preview.querySelector("[data-preview-type]").textContent = labels[type] || type;
         const text = form.querySelector("[name='Input.Text']")?.value.trim();
         const q = preview.querySelector("[data-preview-text]");
-        q.textContent = text || "Your question will appear here.";
+        // Same layout as students see (QuestionTextLayout): paragraphs before the last form the passage.
+        const paragraphs = (text || "").replace(/\r\n?/g, "\n").split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+        const prompt = paragraphs.pop() || "";
+        const shared = preview.querySelector("[data-preview-shared]");
+        const chosen = form.querySelector("[data-passage-picker]")?.selectedOptions[0];
+        if (shared) {
+            const has = !!(chosen && chosen.value);
+            shared.replaceChildren();
+            if (has) {
+                if (chosen.dataset.title) shared.append(el("p", "ev-passage-title", chosen.dataset.title));
+                (chosen.dataset.text || "").split(/\n\s*\n/).map(p => p.trim()).filter(Boolean)
+                    .forEach(p => shared.append(el("p", null, p)));
+            }
+            shared.hidden = !has;
+        }
+        const passage = preview.querySelector("[data-preview-passage]");
+        if (passage) {
+            passage.replaceChildren(...paragraphs.map(p => el("p", null, p)));
+            passage.hidden = paragraphs.length === 0;
+        }
+        q.textContent = prompt || "Your question will appear here.";
         q.classList.toggle("ev-muted", !text);
+        q.classList.toggle("is-long", paragraphs.length > 0 || prompt.length > 280 || prompt.includes("\n"));
         const area = preview.querySelector("[data-preview-answers]");
         area.replaceChildren();
         const placeholder = msg => area.append(el("p", "ev-hint", msg));
@@ -150,15 +180,24 @@
             input.tabIndex = -1;
             input.readOnly = true;
             area.append(input);
+        } else if (type === "ShortAnswer") {
+            const box = el("textarea", "ev-textarea");
+            box.placeholder = "Students write their answer here";
+            box.rows = 4;
+            box.tabIndex = -1;
+            box.readOnly = true;
+            box.setAttribute("aria-label", "Student answer (preview)");
+            area.append(box);
         } else if (type === "Matching") {
             const left = values(".matching-left");
-            const right = values(".matching-right");
+            const right = values(".matching-right").concat(values(".matching-extra"));
             if (!left.length) return placeholder("Matching pairs will appear here.");
             const wrap = el("div", "ev-match");
             left.forEach(l => {
                 const row = el("div", "ev-match-row");
                 const sel = el("select", "ev-select");
                 sel.tabIndex = -1;
+                sel.setAttribute("aria-label", "Answer for " + l);
                 sel.append(el("option", "", "Select an answer"));
                 sorted(right).forEach(r => sel.append(el("option", "", r)));
                 row.append(el("span", "ev-match-left", l), sel);
@@ -173,6 +212,7 @@
                 const row = el("div", "ev-match-row ev-order-row");
                 const sel = el("select", "ev-select");
                 sel.tabIndex = -1;
+                sel.setAttribute("aria-label", "Position of " + it);
                 sel.append(el("option", "", "Position"));
                 row.append(el("span", "ev-match-left", it), sel);
                 wrap.append(row);
@@ -181,8 +221,32 @@
         }
     }
 
-    form.addEventListener("change", e => { if (e.target.matches("[data-question-type-choice]")) applyType(); });
+    // Reading passage: the question takes the passage's subject and level.
+    const picker = form.querySelector("[data-passage-picker]");
+    function applyPassage() {
+        if (!picker) return;
+        const chosen = picker.selectedOptions[0];
+        const on = !!(chosen && chosen.value);
+        const subject = form.querySelector("[name='Input.SubjectId']");
+        const level = form.querySelector("[name='Input.LevelId']");
+        if (on) {
+            if (subject) subject.value = chosen.dataset.subject;
+            if (level) level.value = chosen.dataset.level;
+        }
+        [subject, level].forEach(s => { if (s) s.disabled = on; });
+        const lock = form.querySelector("[data-passage-lock]");
+        if (lock) lock.hidden = !on;
+        updatePreview();
+    }
+    // Disabled selects are not posted; re-enable them on submit (the server uses the passage's anyway).
+    form.addEventListener("submit", () => form.querySelectorAll("[name='Input.SubjectId'], [name='Input.LevelId']").forEach(s => s.disabled = false));
+
+    form.addEventListener("change", e => {
+        if (e.target.matches("[data-question-type-choice]")) applyType();
+        if (e.target.matches("[data-passage-picker]")) applyPassage();
+    });
     let frame = 0;
     form.addEventListener("input", () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(updatePreview); });
     applyType();
+    applyPassage();
 })();

@@ -110,10 +110,12 @@ else if (Model.Attempt != null)
 
             <p class="sr-only" id="examAnnouncer" aria-live="polite" aria-atomic="true"></p>
 
+            @{ var passageRanges = SharedPassageView.Ranges(Model.Questions.Select(q => q.PassageText == null ? null : q.PassageGroup).ToList()); }
             @for (var index = 0; index < total; index++)
             {
                 var question = Model.Questions[index];
                 var number = index + 1;
+                var passageRange = passageRanges[index];
                 <section class="ev-card ev-q ev-exam-step"
                          id="q-@question.Id"
                          data-step="@index"
@@ -128,7 +130,11 @@ else if (Model.Attempt != null)
                         <span class="ev-q-state" data-q-state data-state="empty" hidden>Not answered yet</span>
                     </div>
 
-                    <h2 class="ev-q-text" id="q-@(question.Id)-text" tabindex="-1">@question.QuestionText</h2>
+                    @if (passageRange is { } pr)
+                    {
+                        <partial name="_SharedPassage" model='new SharedPassageView(question.PassageTitle, question.PassageText!, $"passage-{question.Id}", pr.First, pr.Last, Reminder: pr.First != number)' />
+                    }
+                    <partial name="_QuestionText" model='new QuestionTextView(question.QuestionText, $"q-{question.Id}-text", Focusable: true)' />
 
                     <input type="hidden"
                            class="answer-json"
@@ -201,8 +207,22 @@ else if (Model.Attempt != null)
                             </div>
                             break;
 
+                        case "ShortAnswer":
+                            <div class="ev-field">
+                                <label class="ev-label" for="sa_@question.Id">Your answer</label>
+                                <textarea id="sa_@question.Id"
+                                          class="ev-textarea ev-textarea-grow long-text-answer"
+                                          rows="5"
+                                          maxlength="@Evalora.Services.ShortAnswer.AnswerMaxLength"
+                                          aria-describedby="sa_@(question.Id)_hint"
+                                          placeholder="Write your answer"
+                                          autocomplete="off"></textarea>
+                                <span class="ev-hint" id="sa_@(question.Id)_hint">Write in full sentences. Your teacher marks this answer.</span>
+                            </div>
+                            break;
+
                         case "Matching":
-                            <p class="ev-q-help" id="q-@(question.Id)-help">Match each item on the left with an answer.</p>
+                            <p class="ev-q-help" id="q-@(question.Id)-help">Match each item on the left with an answer.@(question.RightItems.Count > question.LeftItems.Count ? " Some answers are not used." : "")</p>
                             <div class="ev-match">
                                 @for (var i = 0; i < question.LeftItems.Count; i++)
                                 {

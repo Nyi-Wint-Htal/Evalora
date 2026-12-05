@@ -1,3 +1,4 @@
+using Evalora.Services;
 using Evalora.Data;
 using Evalora.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -13,9 +14,32 @@ public class CreateModel : PageModel, Evalora.Ui.IQuestionForm
 {
     private readonly EvaloraDbContext _context;
 
-    public CreateModel(EvaloraDbContext context)
+    private readonly PassageService _passages;
+
+    public CreateModel(EvaloraDbContext context, PassageService passages)
     {
         _context = context;
+        _passages = passages;
+    }
+
+    public List<Evalora.Ui.PassageOption> Passages { get; private set; } = new();
+
+    /// <summary>
+    /// A passage question takes its passage's subject and level. Returns false
+    /// (with a model error) when the chosen passage doesn't exist.
+    /// </summary>
+    private async Task<bool> ApplyPassageAsync()
+    {
+        if (Input.PassageId is not int passageId) return true;
+        var passage = await _context.Passages.AsNoTracking().FirstOrDefaultAsync(p => p.Id == passageId);
+        if (passage == null)
+        {
+            ModelState.AddModelError("Input.PassageId", "Choose a reading passage from the list, or none.");
+            return false;
+        }
+        Input.SubjectId = passage.SubjectId;
+        Input.LevelId = passage.LevelId;
+        return true;
     }
 
     [BindProperty]
@@ -77,6 +101,9 @@ public class CreateModel : PageModel, Evalora.Ui.IQuestionForm
             string.Empty
         };
 
+        // Matching: extra answers that match no item (decoys)
+        public List<string> MatchingExtraItems { get; set; } = new();
+
         // Sentence Ordering: enter the items in the correct order
         public List<string> OrderingItems { get; set; } = new()
         {
@@ -85,6 +112,12 @@ public class CreateModel : PageModel, Evalora.Ui.IQuestionForm
             string.Empty,
             string.Empty
         };
+
+        // Short answer: optional model answer / marking notes for teachers
+        public string? ShortAnswerGuide { get; set; }
+
+        // Optional shared reading passage
+        public int? PassageId { get; set; }
 
         // Retain the existing configuration property
         public string? ConfigurationJson { get; set; }
@@ -97,20 +130,23 @@ public class CreateModel : PageModel, Evalora.Ui.IQuestionForm
         "TrueFalse",
         "Matching",
         "SentenceOrdering",
-        "FillInTheBlank"
+        "FillInTheBlank",
+        "ShortAnswer"
     };
 
-    public async Task OnGetAsync()
+    public async Task OnGetAsync(int? passageId)
     {
+        // "Add question" on a passage page opens the editor with that passage chosen.
+        Input.PassageId = passageId;
+        if (!await ApplyPassageAsync()) Input.PassageId = null;
+        ModelState.Clear();
         await LoadDropdownsAsync();
     }
 
     public async Task<IActionResult> OnPostAsync()
     {
         await LoadDropdownsAsync();
-        Console.WriteLine(
-            $"QuestionType: {Input.QuestionType}, " +
-            $"CorrectOptionIndex: {Input.CorrectOptionIndex}");
+        await ApplyPassageAsync();
 
         if (!SupportedQuestionTypes.Contains(Input.QuestionType))
         {
@@ -157,10 +193,12 @@ public class CreateModel : PageModel, Evalora.Ui.IQuestionForm
         {
             SubjectId = Input.SubjectId,
             LevelId = Input.LevelId,
-            Text = Input.Text.Trim(),
+            Text = Evalora.Ui.QuestionTextLayout.Normalize(Input.Text),
             QuestionType = Input.QuestionType,
             ConfigurationJson = Input.ConfigurationJson,
             IsActive = Input.IsActive,
+            PassageId = Input.PassageId,
+            PassageOrder = Input.PassageId is int pid ? await _passages.NextOrderAsync(pid) : 0,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
         };
@@ -172,11 +210,15 @@ public class CreateModel : PageModel, Evalora.Ui.IQuestionForm
 
         TempData["SuccessMessage"] = "Question created successfully.";
 
+        if (question.PassageId is int passageOf)
+            return RedirectToPage("/Passages/Edit", new { area = "Admin", id = passageOf });
+
         return RedirectToPage("/Questions/Index", new { area = "Admin" });
     }
 
     private async Task LoadDropdownsAsync()
     {
+        Passages = await _passages.OptionsAsync();
         Subjects = await _context.Subjects
             .AsNoTracking()
             .Where(s => s.IsActive)
@@ -206,6 +248,7 @@ private void ValidateQuestionInput()
     Input.OptionTexts ??= new List<string>();
     Input.CorrectOptionIndices ??= new List<int>();
     Input.AcceptedAnswers ??= new List<string>();
+    Input.MatchingExtraItems ??= new List<string>();
     Input.MatchingLeftItems ??= new List<string>();
     Input.MatchingRightItems ??= new List<string>();
     Input.OrderingItems ??= new List<string>();
@@ -215,6 +258,11 @@ private void ValidateQuestionInput()
         ModelState.AddModelError(
             "Input.Text",
             "Please enter the question text.");
+    }
+
+    if ((Input.Text ?? "").Length > Evalora.Ui.QuestionTextLayout.MaxLength)
+    {
+        ModelState.AddModelError("Input.Text", $"Question text can be up to {Evalora.Ui.QuestionTextLayout.MaxLength:N0} characters.");
     }
 
     switch (Input.QuestionType)
@@ -371,8 +419,18 @@ private void ValidateQuestionInput()
                     "Matching answers must be unique.");
             }
 
+            if (MatchingExtras.Problem(MatchingExtras.Clean(Input.MatchingExtraItems), rightItems) is string extraProblem)
+            {
+                ModelState.AddModelError("Input.MatchingExtraItems", extraProblem);
+            }
+
             break;
         }
+
+        case "ShortAnswer":
+            if ((Input.ShortAnswerGuide ?? "").Length > ShortAnswer.GuideMaxLength)
+                ModelState.AddModelError("Input.ShortAnswerGuide", $"The marking guide can be up to {ShortAnswer.GuideMaxLength:N0} characters.");
+            break;
 
         case "SentenceOrdering":
         {
@@ -541,12 +599,17 @@ private void ConfigureQuestion(Question question)
                 })
                 .ToList();
 
+            var extras = MatchingExtras.Clean(Input.MatchingExtraItems);
             question.ConfigurationJson =
                 System.Text.Json.JsonSerializer.Serialize(
-                    new { pairs });
+                    new { pairs, extras });
 
             break;
         }
+
+        case "ShortAnswer":
+            question.ConfigurationJson = ShortAnswer.Configuration(Input.ShortAnswerGuide);
+            break;
 
         case "SentenceOrdering":
         {

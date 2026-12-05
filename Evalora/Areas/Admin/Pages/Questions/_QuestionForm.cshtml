@@ -20,11 +20,25 @@
 <section class="ev-card" aria-labelledby="q-basics">
     <div class="ev-card-head"><h2 id="q-basics">Question</h2></div>
     <div class="ev-card-body ev-stack-lg">
+        <div class="ev-field" data-tour="question-passage">
+            <label for="Input_PassageId" class="ev-label">Reading passage <span class="ev-optional">(optional)</span></label>
+            <select id="Input_PassageId" name="Input.PassageId" class="ev-select" aria-describedby="passage-hint" data-passage-picker>
+                <option value="">None: this question stands alone</option>
+                @foreach (var p in Model.Passages)
+                {
+                    <option value="@p.Id" selected="@(input.PassageId == p.Id)" data-subject="@p.SubjectId" data-level="@p.LevelId" data-title="@p.Title" data-text="@p.Text">@p.Label</option>
+                }
+            </select>
+            <span class="ev-hint" id="passage-hint">Questions about the same text share one passage: students see it once, with its questions underneath. <a asp-page="/Passages/Index">Manage reading passages</a>.</span>
+            <span asp-validation-for="Input.PassageId" class="field-validation-error"></span>
+        </div>
         <div class="ev-field">
             <label asp-for="Input.Text" class="ev-label">Question text</label>
-            <textarea asp-for="Input.Text" class="ev-textarea" rows="3" maxlength="2000" placeholder="e.g. Choose the correct past tense of “run”."></textarea>
+            <textarea asp-for="Input.Text" class="ev-textarea ev-textarea-grow" rows="4" maxlength="@Evalora.Ui.QuestionTextLayout.MaxLength" aria-describedby="text-hint" placeholder="e.g. Choose the correct past tense of “run”."></textarea>
+            <p class="ev-hint" id="text-hint">For a passage only this question uses, you can also write it here first, leave a blank line, then write the question. Students see it in an easy-to-read box above the question.</p>
             <span asp-validation-for="Input.Text" class="field-validation-error"></span>
         </div>
+        <p class="ev-hint" data-passage-lock hidden><icon name="info" class="sm" /> Subject and level come from the reading passage.</p>
         <div class="ev-form-grid">
             <div class="ev-field">
                 <label asp-for="Input.SubjectId" class="ev-label">Subject</label>
@@ -113,6 +127,16 @@
             <div><button type="button" class="ev-btn ev-btn-ghost ev-btn-sm" data-add-row="#answerRows"><icon name="plus" class="sm" /> Add accepted answer</button></div>
         </div>
 
+        <div data-type-section="ShortAnswer" class="ev-stack">
+            <p class="ev-hint"><icon name="pencil" class="sm" /> Students write their answer in a text box. It isn't marked automatically: it counts as 0 marks until a teacher marks it on the submission's review page.</p>
+            <div class="ev-field">
+                <label class="ev-label" for="Input_ShortAnswerGuide">Marking guide <span class="ev-optional">(optional, teachers only)</span></label>
+                <textarea name="Input.ShortAnswerGuide" id="Input_ShortAnswerGuide" class="ev-textarea ev-textarea-grow" rows="3" maxlength="@Evalora.Services.ShortAnswer.GuideMaxLength" aria-describedby="guide-hint" placeholder="e.g. A model answer, or the points a full answer should mention.">@input.ShortAnswerGuide</textarea>
+                <span class="ev-hint" id="guide-hint">Shown next to each student's answer when marking. Students never see it.</span>
+                <span asp-validation-for="Input.ShortAnswerGuide" class="field-validation-error"></span>
+            </div>
+        </div>
+
         <div data-type-section="Matching" class="ev-stack">
             <p class="ev-hint">Each row is one correct pair. Students match every left item to an answer.</p>
             <div class="ev-pair-head" aria-hidden="true"><span>Item</span><span>Matching answer</span><span></span></div>
@@ -127,6 +151,27 @@
                 }
             </div>
             <div><button type="button" class="ev-btn ev-btn-ghost ev-btn-sm" data-add-row="#matchingRows"><icon name="plus" class="sm" /> Add pair</button></div>
+
+            <div class="ev-stack-sm ev-extra-answers" role="group" aria-labelledby="extra-title" aria-describedby="extra-hint">
+                <h3 class="ev-label" id="extra-title">Extra answers <span class="ev-optional">(optional, no match)</span></h3>
+                <p class="ev-hint" id="extra-hint">Answers that match no item. Students see them mixed in with the real answers, and choosing one is marked wrong. Students are told that some answers are not used.</p>
+                <div id="extraRows" class="ev-stack-sm" data-min-rows="0">
+                    @for (var i = 0; i < input.MatchingExtraItems.Count; i++)
+                    {
+                        <div class="ev-pair-row ev-pair-row-1 extra-row">
+                            <input name="Input.MatchingExtraItems[@i]" value="@input.MatchingExtraItems[i]" class="ev-input matching-extra" maxlength="500" placeholder="Extra answer" aria-label="Extra answer @(i + 1)" />
+                            <button type="button" class="ev-icon-btn ev-remove-row" aria-label="Remove extra answer @(i + 1)"><icon name="trash-2" /></button>
+                        </div>
+                    }
+                </div>
+                <template id="extraRowTemplate">
+                    <div class="ev-pair-row ev-pair-row-1 extra-row">
+                        <input name="Input.MatchingExtraItems[0]" value="" class="ev-input matching-extra" maxlength="500" placeholder="Extra answer" aria-label="Extra answer" />
+                        <button type="button" class="ev-icon-btn ev-remove-row" aria-label="Remove extra answer"><icon name="trash-2" /></button>
+                    </div>
+                </template>
+                <div><button type="button" class="ev-btn ev-btn-ghost ev-btn-sm" data-add-row="#extraRows" data-row-template="#extraRowTemplate"><icon name="plus" class="sm" /> Add extra answer</button></div>
+            </div>
         </div>
 
         <div data-type-section="SentenceOrdering" class="ev-stack">

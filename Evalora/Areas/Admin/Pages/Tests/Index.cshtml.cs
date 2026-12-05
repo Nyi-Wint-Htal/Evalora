@@ -37,7 +37,10 @@ public class IndexModel : PageModel
                 t.UpdatedAt,
                 // Questions each student receives, from the latest version's format rules.
                 t.Versions.OrderByDescending(v => v.VersionNumber)
-                    .Select(v => v.FormatRules.Sum(r => r.QuestionCount))
+                    .Select(v => v.FormatRules.Where(r => r.QuestionType != Evalora.Services.QuestionDraw.PassageRule).Sum(r => r.QuestionCount))
+                    .FirstOrDefault(),
+                t.Versions.OrderByDescending(v => v.VersionNumber)
+                    .Select(v => v.FormatRules.Where(r => r.QuestionType == Evalora.Services.QuestionDraw.PassageRule).Sum(r => r.QuestionCount))
                     .FirstOrDefault(),
                 t.TestQuestions.Count(),
                 t.Versions.Count(),
@@ -48,7 +51,7 @@ public class IndexModel : PageModel
 
     public sealed record TestRow(
         int Id, string Title, string Subject, string Level, bool IsPublished, int? TimeLimitMinutes,
-        DateTime UpdatedAt, int QuestionCount, int LinkedQuestionCount, int VersionCount, int SubmissionCount, int TeacherLinkCount)
+        DateTime UpdatedAt, int QuestionCount, int PassageCount, int LinkedQuestionCount, int VersionCount, int SubmissionCount, int TeacherLinkCount)
     {
         public bool CanDelete => VersionCount == 0 && SubmissionCount == 0 && TeacherLinkCount == 0 && LinkedQuestionCount == 0;
     }

@@ -75,7 +75,7 @@ else
                         </div>
                         <ul class="ev-ticket-facts" aria-label="Details">
                             <li><icon name="book-open" /> @t.Subject · @t.Level</li>
-                            <li><icon name="list-ordered" /> @t.QuestionCount @(t.QuestionCount == 1 ? "question" : "questions") per student</li>
+                            <li><icon name="list-ordered" /> @t.QuestionCount @(t.QuestionCount == 1 ? "question" : "questions")@(t.PassageCount > 0 ? $" + {t.PassageCount} reading passage{(t.PassageCount == 1 ? "" : "s")}" : "") per student</li>
                             <li><icon name="timer" /> @(t.TimeLimitMinutes is int m ? $"{m} min" : "No time limit")</li>
                             <li><icon name="history" /> Updated <time datetime="@t.UpdatedAt.ToString("o")">@UiFormat.DateTime(t.UpdatedAt)</time></li>
                         </ul>

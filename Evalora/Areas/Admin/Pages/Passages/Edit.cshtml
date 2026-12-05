@@ -1,0 +1,139 @@
+@page "{id:int?}"
+@model Evalora.Areas.Admin.Pages.Passages.EditModel
+@{
+    ViewData["Title"] = Model.IsNew ? "New reading passage" : "Edit reading passage";
+    ViewData["Crumbs"] = new List<Crumb> { new("Reading passages", Url.Page("/Passages/Index")), new(Model.IsNew ? "New passage" : "Edit passage") };
+    var noLookups = Model.Subjects.Count == 0 || Model.Levels.Count == 0;
+}
+
+<div class="ev-studio is-sun ev-stack-lg">
+<header class="ev-studio-head">
+    <div>
+        <p class="ev-studio-kicker"><span class="ev-studio-tile" aria-hidden="true"><icon name="scroll-text" /></span><span class="ev-kicker">Reading passages · @(Model.IsNew ? "New" : "Edit")</span></p>
+        <h1>@(Model.IsNew ? "A new" : "Edit this") <em>passage</em></h1>
+        <p class="ev-page-sub">Students see the passage once, with all of its active questions underneath in the order below. Changes apply to attempts started from now on.</p>
+    </div>
+</header>
+
+<div class="ev-grid ev-grid-main ev-passage-editor">
+    <form method="post" asp-route-id="@Model.Id" class="ev-card ev-form-card" novalidate aria-labelledby="passage-form-title">
+        <div class="ev-card-head"><h2 id="passage-form-title">Passage</h2></div>
+        <div class="ev-card-body ev-stack-lg">
+            <div asp-validation-summary="All" class="ev-validation-summary" role="alert"></div>
+            @if (noLookups)
+            {
+                <div class="ev-alert ev-alert-warning"><icon name="triangle-alert" />
+                    <div class="ev-alert-body"><span class="ev-alert-title">Subjects and levels needed</span>
+                        <span>Create at least one active <a asp-page="/Subjects/Index">subject</a> and <a asp-page="/Levels/Index">level</a> first.</span></div></div>
+            }
+            <div class="ev-field">
+                <label asp-for="Input.Title" class="ev-label">Title <span class="ev-optional">(optional)</span></label>
+                <input asp-for="Input.Title" class="ev-input" maxlength="@Evalora.Services.PassageService.TitleMaxLength" aria-describedby="title-hint" placeholder="e.g. The River Festival" />
+                <span class="ev-hint" id="title-hint">Shown at the top of the passage, for example its name or an instruction such as “Read the text and answer questions 1–5”.</span>
+                <span asp-validation-for="Input.Title" class="field-validation-error"></span>
+            </div>
+            <div class="ev-field">
+                <label asp-for="Input.Text" class="ev-label">Passage text</label>
+                <textarea asp-for="Input.Text" class="ev-textarea ev-textarea-grow" rows="10" maxlength="@Evalora.Ui.QuestionTextLayout.MaxLength" aria-describedby="passage-text-hint"></textarea>
+                <span class="ev-hint" id="passage-text-hint">Leave a blank line between paragraphs. Line breaks are kept.</span>
+                <span asp-validation-for="Input.Text" class="field-validation-error"></span>
+            </div>
+            <div class="ev-form-grid">
+                <div class="ev-field">
+                    <label asp-for="Input.SubjectId" class="ev-label">Subject</label>
+                    <select asp-for="Input.SubjectId" asp-items="Model.Subjects" class="ev-select"><option value="">Select a subject</option></select>
+                    <span asp-validation-for="Input.SubjectId" class="field-validation-error"></span>
+                </div>
+                <div class="ev-field">
+                    <label asp-for="Input.LevelId" class="ev-label">Level</label>
+                    <select asp-for="Input.LevelId" asp-items="Model.Levels" class="ev-select"><option value="">Select a level</option></select>
+                    <span asp-validation-for="Input.LevelId" class="field-validation-error"></span>
+                </div>
+            </div>
+            @if (!Model.IsNew && Model.Questions.Count > 0)
+            {
+                <p class="ev-hint"><icon name="info" class="sm" /> Its questions always use the passage's subject and level, and change with it.</p>
+            }
+            <label class="ev-switch">
+                <input asp-for="Input.IsActive" type="checkbox" />
+                <span class="track" aria-hidden="true"></span>
+                <span>Active <span class="ev-muted" style="font-weight:500">— inactive passages are never drawn into assessments</span></span>
+            </label>
+        </div>
+        <div class="ev-card-foot">
+            <a class="ev-btn ev-btn-ghost" asp-page="/Passages/Index">Cancel</a>
+            <button type="submit" class="ev-btn ev-btn-primary" disabled="@noLookups"><icon name="check" class="sm" /> @(Model.IsNew ? "Save and add questions" : "Save passage")</button>
+        </div>
+    </form>
+
+    <aside class="ev-stack-lg">
+        @if (Model.IsNew)
+        {
+            <section class="ev-card ev-card-pad ev-stack" aria-labelledby="next-title">
+                <h2 id="next-title" class="h3">Next: its questions</h2>
+                <p class="ev-hint">After saving, add the questions about this passage. They can be any format, including Short answer.</p>
+            </section>
+        }
+        else
+        {
+            <section class="ev-card" id="passage-questions" aria-labelledby="pq-title" data-tour="passage-questions">
+                <div class="ev-card-head">
+                    <h2 id="pq-title">Questions <span class="ev-meta">(@Model.Questions.Count)</span></h2>
+                    <a class="ev-btn ev-btn-primary ev-btn-sm" asp-page="/Questions/Create" asp-route-passageId="@Model.Id"><icon name="plus" class="sm" /> Add question</a>
+                </div>
+                @if (Model.Questions.Count == 0)
+                {
+                    <div class="ev-card-body"><p class="ev-hint">No questions yet. A passage is only drawn into assessments once it has at least one active question.</p></div>
+                }
+                else
+                {
+                    <ol class="ev-passage-qlist">
+                        @for (var i = 0; i < Model.Questions.Count; i++)
+                        {
+                            var q = Model.Questions[i];
+                            <li class="@(q.IsActive ? "" : "is-inactive")">
+                                <span class="ev-passage-qnum" aria-hidden="true">@(i + 1)</span>
+                                <div class="ev-passage-qbody">
+                                    <a asp-page="/Questions/Edit" asp-route-id="@q.Id" class="ev-cell-title">@Evalora.Services.PassageService.Preview(q.Text, 90)</a>
+                                    <span class="ev-cell-sub"><icon name="@UiFormat.QuestionTypeIcon(q.QuestionType)" class="sm" /> @UiFormat.QuestionTypeLabel(q.QuestionType)@(q.IsActive ? "" : " · inactive")</span>
+                                </div>
+                                <form method="post" asp-page-handler="Move" asp-route-id="@Model.Id" class="ev-passage-move">
+                                    <input type="hidden" name="questionId" value="@q.Id" />
+                                    <button type="submit" name="direction" value="-1" class="ev-icon-btn" disabled="@(i == 0)" aria-label="Move question @(i + 1) up"><icon name="chevron-up" /></button>
+                                    <button type="submit" name="direction" value="1" class="ev-icon-btn" disabled="@(i == Model.Questions.Count - 1)" aria-label="Move question @(i + 1) down"><icon name="chevron-down" /></button>
+                                </form>
+                            </li>
+                        }
+                    </ol>
+                }
+            </section>
+
+            <section class="ev-card ev-delete-zone" aria-labelledby="delete-title">
+                <div>
+                    <h2 class="h3" id="delete-title">Delete this passage</h2>
+                    @if (Model.DeleteBlocker == null)
+                    {
+                        <p class="ev-hint">Removes it for good. Past attempts keep their own copy.</p>
+                    }
+                    else
+                    {
+                        <p class="ev-hint" data-delete-blocked><icon name="info" class="sm" /> @Model.DeleteBlocker</p>
+                    }
+                </div>
+                @if (Model.DeleteBlocker == null)
+                {
+                    <form method="post" asp-page-handler="Delete" asp-route-id="@Model.Id"
+                          data-confirm="This passage will be permanently deleted. This cannot be undone."
+                          data-confirm-title="Delete passage?" data-confirm-action="Delete" data-confirm-tone="danger" data-confirm-icon="trash-2">
+                        <button type="submit" class="ev-btn ev-btn-danger-ghost"><icon name="trash-2" class="sm" /> Delete passage</button>
+                    </form>
+                }
+            </section>
+        }
+    </aside>
+</div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

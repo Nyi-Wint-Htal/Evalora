@@ -25,6 +25,28 @@
     </div>
     <partial name="_QuestionPreview" />
 </form>
+
+<section class="ev-card ev-delete-zone" aria-labelledby="delete-title">
+    <div>
+        <h2 class="h3" id="delete-title">Delete this question</h2>
+        @if (Model.DeleteBlocker == null)
+        {
+            <p class="ev-hint">Removes it from the bank for good. Past attempts and results keep their own copy, so they are not changed.</p>
+        }
+        else
+        {
+            <p class="ev-hint" data-delete-blocked><icon name="info" class="sm" /> @Model.DeleteBlocker To hide it from new attempts now, turn off <strong>Active</strong> above and save.</p>
+        }
+    </div>
+    @if (Model.DeleteBlocker == null)
+    {
+        <form method="post" asp-page-handler="Delete" asp-route-id="@Model.Input.Id"
+              data-confirm="This question will be permanently deleted from the bank. Past results that used it are kept. This cannot be undone."
+              data-confirm-title="Delete question?" data-confirm-action="Delete" data-confirm-tone="danger" data-confirm-icon="trash-2">
+            <button type="submit" class="ev-btn ev-btn-danger-ghost"><icon name="trash-2" class="sm" /> Delete question</button>
+        </form>
+    }
+</section>
 </div>
 
 @section Scripts {

@@ -174,6 +174,9 @@ public class Take : PageModel
         public string QuestionType { get; init; } = string.Empty;
         public int SortOrder { get; init; }
         public decimal Marks { get; init; }
+        public int? PassageGroup { get; init; }
+        public string? PassageTitle { get; init; }
+        public string? PassageText { get; init; }
         public List<StudentOption> Options { get; set; } = new();
         public List<string> Items { get; set; } = new();
         public List<string> LeftItems { get; set; } = new();
@@ -195,7 +198,10 @@ private static StudentQuestion CreateStudentQuestion(
         QuestionText = question.QuestionText,
         QuestionType = question.QuestionType,
         SortOrder = question.SortOrder,
-        Marks = question.Marks
+        Marks = question.Marks,
+        PassageGroup = question.PassageGroup,
+        PassageTitle = question.PassageTitle,
+        PassageText = question.PassageText
     };
 
     if (string.IsNullOrWhiteSpace(question.QuestionDataJson))

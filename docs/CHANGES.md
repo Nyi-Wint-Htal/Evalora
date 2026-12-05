@@ -47,3 +47,41 @@ No functionality was removed. Student-facing URLs changed (see "Attempt-link sec
 - Minimums are kept: two options, one accepted answer, two pairs, two items. Empty rows are ignored on save.
 - Fill-in-the-blank answers ignore capitals and extra spaces (as before); the hint now says so.
 - The question-bank step of the administrator tour mentions the Add buttons.
+
+## Matching: extra answers (no match)
+- Below the pairs, **Extra answers (optional, no match)** with **Add extra answer** and remove buttons. Extra answers are mixed into every student's answer list and are never correct: choosing one makes that item wrong. Grading itself is unchanged (it only looks at the pairs).
+- Stored in the question's configuration as `"extras"` next to `"pairs"`. Older questions have none. Attempts already started keep the answers they were given.
+- Extra answers must be unique and can't repeat a real matching answer (capitals ignored).
+- When a question has extra answers, students (and the admin preview) see "Some answers are not used."
+- The live preview in the editor now labels its drop-downs for screen readers.
+
+## Deleting questions safely
+- Question bank cards have a bin button, and the Edit page has a **Delete this question** section. Both ask for confirmation.
+- Past attempts and published versions keep their own copy of each question, so deleting never changes past results.
+- A delete is refused, with the reason shown, when:
+  - the question is linked to an assessment, or
+  - it is active and a published assessment's latest version needs more active questions of that subject, level and format than would remain (students could not start). Inactive questions can always be deleted.
+- The Edit page shows the reason up front instead of the button, and suggests turning off **Active**.
+- Options and accepted answers are deleted with the question in one transaction. The action is logged as `question.deleted` (no personal data). Admins only.
+
+## Long questions (reading comprehension)
+- Write the passage, leave a blank line, then the question. Students see the passage in a reading box (body font, 68-character lines, 1.75 line height, line breaks kept) and the last paragraph as the question heading. Long single-paragraph questions also switch to the reading style.
+- The same layout is used in the exam, the admin preview, the teacher review and the editor's live preview.
+- Question text can now be up to 10,000 characters (was 2,000 in the browser only; now also checked on the server). The text box grows with its content. Line endings are normalised on save.
+
+## Short answer questions (marked by the teacher)
+- New format **Short answer**. Students write in a text box (up to 5,000 characters); answers autosave and are restored like other formats.
+- Optional **Marking guide** (stored as `"guide"` in the question's configuration). Teachers and admins see it next to the answer when reviewing; it is never sent to students.
+- Short answers are not graded automatically: they count as 0 marks until a teacher marks them with the existing manual grading (Correct/Incorrect and points). No database change: "needs marking" means a short answer without a manual grade.
+- The review page shows **Needs marking**, a count of answers still to mark, and a **Mark answer** button. Results lists show "N to mark" and a **Mark** button for those submissions.
+- Assessments can include short answers in Configure like any other format. Tours (teacher and admin, now version 4) mention marking, reading passages and deleting.
+
+## Shared reading passages
+- New **Reading passages** page (Admin sidebar). A passage has an optional title, its text, a subject and a level. Questions of any format can belong to a passage; they are added from the passage page (or chosen in the question editor's "Reading passage" picker) and put in order with the up/down buttons. A passage's questions always use the passage's subject and level.
+- Assessments get a **Reading passages** row in Configure: each student gets that many random passages, each followed by all of its active questions in order. Passage questions are never drawn by the per-format rules. Because passages hold different numbers of questions, Configure, Review and the student start page show question and mark totals as a range when they can vary.
+- Students see each passage once, in a reading box above its first question ("Read …, then answer questions 3–5"); its other questions have a "Show the passage" fold so it can be reread. The admin preview and the teacher's review page show the passage too. Attempts keep a copy of the passage, so later edits never change past results.
+- A passage with questions can't be deleted; the last active question of a passage a published assessment still needs is protected like other questions.
+- Migration `V7SharedPassages` is additive: a new `Passages` table and nullable columns on `Questions` and `AttemptQuestions`.
+
+## Question bank filters are remembered
+- The question bank and reading passages lists remember their filters for the browser session. Opening a question and going back (or saving it) returns to the same filtered list. **Clear filters** clears them.

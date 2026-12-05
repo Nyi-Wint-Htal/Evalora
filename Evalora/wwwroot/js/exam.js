@@ -71,6 +71,9 @@
                 } else if (type === "FillInTheBlank" && typeof answer === "string") {
                     const input = card.querySelector(".single-text-answer");
                     if (input) input.value = answer;
+                } else if (type === "ShortAnswer" && typeof answer === "string") {
+                    const input = card.querySelector(".long-text-answer");
+                    if (input) input.value = answer;
                 } else if (type === "Matching" && answer && answer.pairs) {
                     card.querySelectorAll(".matching-row").forEach(row => {
                         const select = row.querySelector(".matching-answer");
@@ -108,6 +111,9 @@
                     break;
                 case "FillInTheBlank":
                     answer = card.querySelector(".single-text-answer")?.value ?? "";
+                    break;
+                case "ShortAnswer":
+                    answer = card.querySelector(".long-text-answer")?.value ?? "";
                     break;
                 case "Matching": {
                     const pairs = {};
@@ -152,6 +158,8 @@
                 return card.querySelector(".multi-answer:checked") ? "done" : "empty";
             case "FillInTheBlank":
                 return (card.querySelector(".single-text-answer")?.value || "").trim() ? "done" : "empty";
+            case "ShortAnswer":
+                return (card.querySelector(".long-text-answer")?.value || "").trim() ? "done" : "empty";
             case "Matching": {
                 const selects = Array.from(card.querySelectorAll(".matching-answer"));
                 const filled = selects.filter(s => s.value !== "").length;

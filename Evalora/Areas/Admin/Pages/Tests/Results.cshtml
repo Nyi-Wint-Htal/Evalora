@@ -103,10 +103,10 @@
                             <tr>
                                 <td><div class="ev-cell-title">@r.StudentName</div><div class="ev-cell-sub ev-break">@r.StudentEmail</div></td>
                                 <td data-label="Class">@if (r.ClassName is null) { <span class="ev-badge ev-badge-neutral">Unassigned</span> } else { @r.ClassName }</td>
-                                <td data-label="Score" class="num ev-nowrap">@UiFormat.Marks(r.Score) / @UiFormat.Marks(r.MaxScore)</td>
+                                <td data-label="Score" class="num ev-nowrap">@UiFormat.Marks(r.Score) / @UiFormat.Marks(r.MaxScore)@if (Model.ToMark.GetValueOrDefault(r.AttemptId) is var toMark && toMark > 0) { <div><span class="ev-badge ev-badge-warning"><icon name="pencil" /> @toMark to mark</span></div> }</td>
                                 <td data-label="Percent" class="num"><span class="ev-pct"><strong>@r.Percentage.ToString("0.#")%</strong><span class="ev-pct-bar" aria-hidden="true"><span style="width:@(Math.Clamp(r.Percentage, 0, 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></span></span></span></td>
                                 <td data-label="Submitted" class="ev-nowrap">@UiFormat.DateTime(r.SubmittedAt)</td>
-                                <td class="ev-actions-cell"><a class="ev-btn ev-btn-secondary ev-btn-sm" asp-area="Teacher" asp-page="/AttemptReview" asp-route-attemptId="@r.AttemptId">Review answers</a></td>
+                                <td class="ev-actions-cell"><a class="ev-btn @(Model.ToMark.ContainsKey(r.AttemptId) ? "ev-btn-primary" : "ev-btn-secondary") ev-btn-sm" asp-area="Teacher" asp-page="/AttemptReview" asp-route-attemptId="@r.AttemptId">@(Model.ToMark.ContainsKey(r.AttemptId) ? "Mark answers" : "Review answers")</a></td>
                             </tr>
                         }
                     </tbody>

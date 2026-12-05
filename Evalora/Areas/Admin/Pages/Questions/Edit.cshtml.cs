@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Evalora.Services;
 using Evalora.Data;
 using Evalora.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -13,10 +15,26 @@ namespace Evalora.Areas.Admin.Pages.Questions;
 public class EditModel : PageModel, Evalora.Ui.IQuestionForm
 {
     private readonly EvaloraDbContext _context;
+    private readonly QuestionDeletion _deletion;
+    private readonly PassageService _passages;
 
-    public EditModel(EvaloraDbContext context)
+    public EditModel(EvaloraDbContext context, QuestionDeletion deletion, PassageService passages)
     {
         _context = context;
+        _deletion = deletion;
+        _passages = passages;
+    }
+
+    public List<Evalora.Ui.PassageOption> Passages { get; private set; } = new();
+
+    /// <summary>Why this question cannot be deleted now, or null when it can.</summary>
+    public string? DeleteBlocker { get; private set; }
+
+    public async Task<IActionResult> OnPostDeleteAsync(int id)
+    {
+        var result = await _deletion.DeleteAsync(id, User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "");
+        TempData[result.Deleted ? "SuccessMessage" : "ErrorMessage"] = result.Message;
+        return result.Deleted ? RedirectToPage("./Index") : RedirectToPage(new { id });
     }
 
     [BindProperty]
@@ -51,8 +69,16 @@ public class EditModel : PageModel, Evalora.Ui.IQuestionForm
         public List<string> MatchingRightItems { get; set; } =
             new() { "", "", "", "" };
 
+        public List<string> MatchingExtraItems { get; set; } = new();
+
         public List<string> OrderingItems { get; set; } =
             new() { "", "", "", "" };
+
+        // Short answer: optional model answer / marking notes for teachers
+        public string? ShortAnswerGuide { get; set; }
+
+        // Optional shared reading passage
+        public int? PassageId { get; set; }
     }
 
     private static readonly string[] SupportedQuestionTypes =
@@ -62,12 +88,14 @@ public class EditModel : PageModel, Evalora.Ui.IQuestionForm
         "TrueFalse",
         "Matching",
         "SentenceOrdering",
-        "FillInTheBlank"
+        "FillInTheBlank",
+        "ShortAnswer"
     };
 
     public async Task<IActionResult> OnGetAsync(int id)
     {
         await LoadDropdownsAsync();
+        DeleteBlocker = await _deletion.BlockerAsync(id);
 
         var question = await _context.Questions
             .AsNoTracking()
@@ -84,6 +112,7 @@ public class EditModel : PageModel, Evalora.Ui.IQuestionForm
         Input.SubjectId = question.SubjectId;
         Input.LevelId = question.LevelId;
         Input.Text = question.Text;
+        Input.PassageId = question.PassageId;
         Input.QuestionType = question.QuestionType;
         Input.IsActive = question.IsActive;
 
@@ -181,12 +210,18 @@ public class EditModel : PageModel, Evalora.Ui.IQuestionForm
                     }
                 }
 
+                Input.MatchingExtraItems = MatchingExtras.Read(question.ConfigurationJson);
+
                 EnsureMinimumRows(
                     Input.MatchingLeftItems,
                     Input.MatchingRightItems);
 
                 break;
             }
+
+            case "ShortAnswer":
+                Input.ShortAnswerGuide = ShortAnswer.ReadGuide(question.ConfigurationJson);
+                break;
 
             case "SentenceOrdering":
             {
@@ -229,6 +264,7 @@ public class EditModel : PageModel, Evalora.Ui.IQuestionForm
         Input.AcceptedAnswers ??= new();
         Input.MatchingLeftItems ??= new();
         Input.MatchingRightItems ??= new();
+        Input.MatchingExtraItems ??= new();
         Input.OrderingItems ??= new();
 
         if (!SupportedQuestionTypes.Contains(Input.QuestionType))
@@ -240,11 +276,29 @@ public class EditModel : PageModel, Evalora.Ui.IQuestionForm
             return Page();
         }
 
+        // A passage question takes its passage's subject and level.
+        if (Input.PassageId is int chosenPassage)
+        {
+            var passage = await _context.Passages.AsNoTracking().FirstOrDefaultAsync(p => p.Id == chosenPassage);
+            if (passage == null)
+                ModelState.AddModelError("Input.PassageId", "Choose a reading passage from the list, or none.");
+            else
+            {
+                Input.SubjectId = passage.SubjectId;
+                Input.LevelId = passage.LevelId;
+            }
+        }
+
         if (string.IsNullOrWhiteSpace(Input.Text))
         {
             ModelState.AddModelError(
                 "Input.Text",
                 "Please enter the question text.");
+        }
+
+        if ((Input.Text ?? "").Length > Evalora.Ui.QuestionTextLayout.MaxLength)
+        {
+            ModelState.AddModelError("Input.Text", $"Question text can be up to {Evalora.Ui.QuestionTextLayout.MaxLength:N0} characters.");
         }
 
         var question = await _context.Questions
@@ -282,7 +336,13 @@ public class EditModel : PageModel, Evalora.Ui.IQuestionForm
 
         question.SubjectId = Input.SubjectId;
         question.LevelId = Input.LevelId;
-        question.Text = Input.Text.Trim();
+        if (question.PassageId != Input.PassageId)
+        {
+            // Moved into (or between) passages: it goes last in its new passage.
+            question.PassageOrder = Input.PassageId is int pid ? await _passages.NextOrderAsync(pid) : 0;
+            question.PassageId = Input.PassageId;
+        }
+        question.Text = Evalora.Ui.QuestionTextLayout.Normalize(Input.Text);
         question.QuestionType = Input.QuestionType;
         question.IsActive = Input.IsActive;
         question.UpdatedAt = DateTime.UtcNow;
@@ -299,11 +359,14 @@ public class EditModel : PageModel, Evalora.Ui.IQuestionForm
 
         TempData["SuccessMessage"] = "Question updated successfully.";
 
-        return RedirectToPage("/Questions/Index", new { area = "Admin" });
+        return question.PassageId is int passageOf
+            ? RedirectToPage("/Passages/Edit", new { area = "Admin", id = passageOf })
+            : RedirectToPage("/Questions/Index", new { area = "Admin" });
     }
 
     private async Task LoadDropdownsAsync()
     {
+        Passages = await _passages.OptionsAsync();
         Subjects = await _context.Subjects
             .AsNoTracking()
             .Where(s => s.IsActive)
@@ -440,8 +503,18 @@ public class EditModel : PageModel, Evalora.Ui.IQuestionForm
                             "Input.MatchingRightItems",
                             "Matching answers must be unique.");
                     }
+
+                    if (MatchingExtras.Problem(MatchingExtras.Clean(Input.MatchingExtraItems), rightItems) is string extraProblem)
+                    {
+                        ModelState.AddModelError("Input.MatchingExtraItems", extraProblem);
+                    }
                 }
 
+                break;
+
+            case "ShortAnswer":
+                if ((Input.ShortAnswerGuide ?? "").Length > ShortAnswer.GuideMaxLength)
+                    ModelState.AddModelError("Input.ShortAnswerGuide", $"The marking guide can be up to {ShortAnswer.GuideMaxLength:N0} characters.");
                 break;
 
             case "SentenceOrdering":
@@ -555,9 +628,14 @@ public class EditModel : PageModel, Evalora.Ui.IQuestionForm
                     })
                     .ToList();
 
+                var extras = MatchingExtras.Clean(Input.MatchingExtraItems);
                 question.ConfigurationJson =
-                    JsonSerializer.Serialize(new { pairs });
+                    JsonSerializer.Serialize(new { pairs, extras });
 
+                break;
+
+            case "ShortAnswer":
+                question.ConfigurationJson = ShortAnswer.Configuration(Input.ShortAnswerGuide);
                 break;
 
             case "SentenceOrdering":

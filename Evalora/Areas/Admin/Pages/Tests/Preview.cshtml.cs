@@ -1,3 +1,4 @@
+using Evalora.Services;
 using System.Text.Json;
 using Evalora.Data;
 using Evalora.Models;
@@ -12,10 +13,12 @@ namespace Evalora.Areas.Admin.Pages.Tests;
 public class PreviewModel : PageModel
 {
     private readonly EvaloraDbContext _context;
+    private readonly QuestionDraw _draw;
 
-    public PreviewModel(EvaloraDbContext context)
+    public PreviewModel(EvaloraDbContext context, QuestionDraw draw)
     {
         _context = context;
+        _draw = draw;
     }
 
     public Test? Assessment { get; private set; }
@@ -33,6 +36,9 @@ public class PreviewModel : PageModel
         public string QuestionType { get; init; } = string.Empty;
         public int SortOrder { get; init; }
         public decimal Marks { get; init; }
+        public int? PassageGroup { get; init; }
+        public string? PassageTitle { get; init; }
+        public string? PassageText { get; init; }
 
         public List<PreviewOption> Options { get; init; } = new();
         public List<string> Items { get; init; } = new();
@@ -89,58 +95,33 @@ public class PreviewModel : PageModel
             return Page();
         }
 
+        var draw = await _draw.DrawAsync(Assessment.SubjectId, Assessment.LevelId, rules);
+        if (draw.Problem != null)
+            WarningMessage = draw.Problem + " The preview may be incomplete.";
+
         var sortOrder = 1;
-
-        foreach (var rule in rules)
+        foreach (var item in draw.Items)
         {
-            if (rule.QuestionCount <= 0)
+            var question = item.Question;
+            var data = BuildStudentQuestionData(question);
+
+            Questions.Add(new PreviewQuestion
             {
-                continue;
-            }
+                // A temporary page-only ID. No database entity is created.
+                Id = sortOrder,
+                QuestionText = question.Text,
+                QuestionType = question.QuestionType,
+                SortOrder = sortOrder++,
+                Marks = item.Marks,
+                PassageGroup = item.Passage?.Id,
+                PassageTitle = item.Passage?.Title,
+                PassageText = item.Passage?.Text,
 
-            var candidates = await _context.Questions
-                .AsNoTracking()
-                .Include(q => q.Options)
-                .Include(q => q.AcceptedAnswers)
-                .Where(q =>
-                    q.IsActive &&
-                    q.SubjectId == Assessment.SubjectId &&
-                    q.LevelId == Assessment.LevelId &&
-                    q.QuestionType == rule.QuestionType)
-                .ToListAsync();
-
-            if (candidates.Count < rule.QuestionCount)
-            {
-                WarningMessage =
-                    $"There are only {candidates.Count} active questions of type " +
-                    $"{rule.QuestionType}, but the assessment requires " +
-                    $"{rule.QuestionCount}. The preview may be incomplete.";
-            }
-
-            var selectedQuestions = candidates
-                .OrderBy(_ => Guid.NewGuid())
-                .Take(rule.QuestionCount)
-                .ToList();
-
-            foreach (var question in selectedQuestions)
-            {
-                var data = BuildStudentQuestionData(question);
-
-                Questions.Add(new PreviewQuestion
-                {
-                    // A temporary page-only ID. No database entity is created.
-                    Id = sortOrder,
-                    QuestionText = question.Text,
-                    QuestionType = question.QuestionType,
-                    SortOrder = sortOrder++,
-                    Marks = rule.MarksPerQuestion,
-
-                    Options = data.Options,
-                    Items = data.Items,
-                    LeftItems = data.LeftItems,
-                    RightItems = data.RightItems
-                });
-            }
+                Options = data.Options,
+                Items = data.Items,
+                LeftItems = data.LeftItems,
+                RightItems = data.RightItems
+            });
         }
 
         return Page();
@@ -187,6 +168,7 @@ public class PreviewModel : PageModel
                     .Where(pair => pair.TryGetProperty("right", out _))
                     .Select(pair =>
                         pair.GetProperty("right").GetString() ?? string.Empty)
+                    .Concat(MatchingExtras.Read(document.RootElement))
                     .OrderBy(_ => Guid.NewGuid())
                     .ToList();
             }

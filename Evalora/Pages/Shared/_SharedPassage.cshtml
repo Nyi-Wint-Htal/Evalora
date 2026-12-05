@@ -1,0 +1,25 @@
+@model Evalora.Ui.SharedPassageView
+@{
+    var paragraphs = Evalora.Ui.QuestionTextLayout.SplitParagraphs(Model.Text);
+    var name = string.IsNullOrWhiteSpace(Model.Title) ? "the passage" : $"“{Model.Title}”";
+}
+@if (Model.Reminder)
+{
+    <details class="ev-passage-reminder" data-shared-passage>
+        <summary><icon name="scroll-text" /> <span>Show @name <span class="ev-muted">(for @Model.Range)</span></span></summary>
+        <div class="ev-passage ev-shared-passage">
+            @if (!string.IsNullOrWhiteSpace(Model.Title)) { <p class="ev-passage-title">@Model.Title</p> }
+            @foreach (var p in paragraphs) { <p>@p</p> }
+        </div>
+    </details>
+}
+else
+{
+    <div class="ev-shared-passage-block" id="@Model.Id" data-shared-passage>
+        <p class="ev-passage-intro"><icon name="scroll-text" /> <span>Read @name, then answer @Model.Range.</span></p>
+        <div class="ev-passage ev-shared-passage">
+            @if (!string.IsNullOrWhiteSpace(Model.Title)) { <p class="ev-passage-title">@Model.Title</p> }
+            @foreach (var p in paragraphs) { <p>@p</p> }
+        </div>
+    </div>
+}

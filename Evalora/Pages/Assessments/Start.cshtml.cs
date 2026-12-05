@@ -21,14 +21,17 @@ public class StartModel : PageModel
     private readonly StudentClassService _classes;
     private readonly AssessmentOptions _options;
     private readonly ILogger<StartModel> _logger;
+    private readonly QuestionDraw _draw;
 
     public StartModel(
         EvaloraDbContext context,
         AttemptAccessService access,
         StudentClassService classes,
         IOptions<AssessmentOptions> options,
-        ILogger<StartModel> logger)
+        ILogger<StartModel> logger,
+        QuestionDraw draw)
     {
+        _draw = draw;
         _context = context;
         _access = access;
         _classes = classes;
@@ -220,67 +223,54 @@ public class StartModel : PageModel
             var attemptQuestions = new List<AttemptQuestion>();
             var sortOrder = 1;
 
-            foreach (var rule in rules)
+            var draw = await _draw.DrawAsync(Assessment.SubjectId, Assessment.LevelId, rules);
+            if (draw.Problem != null)
             {
-                var candidates = await _context.Questions
-                    .AsNoTracking()
-                    .Include(q => q.Options)
-                    .Include(q => q.AcceptedAnswers)
-                    .Where(q =>
-                        q.IsActive &&
-                        q.SubjectId == Assessment.SubjectId &&
-                        q.LevelId == Assessment.LevelId &&
-                        q.QuestionType == rule.QuestionType)
-                    .ToListAsync();
+                await transaction.RollbackAsync();
 
-                if (candidates.Count < rule.QuestionCount)
+                ModelState.AddModelError(
+                    string.Empty,
+                    "There are no longer enough active questions for this assessment. Please contact your teacher.");
+
+                return Page();
+            }
+
+            foreach (var item in draw.Items)
+            {
+                var question = item.Question;
+
+                // Snapshot the question data for this attempt.
+                // This JSON stays server-side; the Take page must
+                // project only student-safe fields when rendering.
+                var questionData = BuildStudentQuestionData(question);
+
+                // Keep accepted answers and configuration on the
+                // server for future grading.
+                var answerKey = new
                 {
-                    await transaction.RollbackAsync();
+                    acceptedAnswers = question.AcceptedAnswers
+                        .Select(a => a.AnswerText)
+                        .ToList(),
 
-                    ModelState.AddModelError(
-                        string.Empty,
-                        $"There are no longer enough active questions of type {rule.QuestionType}. Please contact your teacher.");
+                    configurationJson = question.ConfigurationJson
+                };
 
-                    return Page();
-                }
-
-                var selectedQuestions = candidates
-                    .OrderBy(_ => Guid.NewGuid())
-                    .Take(rule.QuestionCount)
-                    .ToList();
-
-                foreach (var question in selectedQuestions)
+                attemptQuestions.Add(new AttemptQuestion
                 {
-                    // Snapshot the question data for this attempt.
-                    // This JSON stays server-side; the Take page must
-                    // project only student-safe fields when rendering.
-                    var questionData = BuildStudentQuestionData(question);
-
-                    // Keep accepted answers and configuration on the
-                    // server for future grading.
-                    var answerKey = new
-                    {
-                        acceptedAnswers = question.AcceptedAnswers
-                            .Select(a => a.AnswerText)
-                            .ToList(),
-
-                        configurationJson = question.ConfigurationJson
-                    };
-
-                    attemptQuestions.Add(new AttemptQuestion
-                    {
-                        TestAttemptId = attempt.Id,
-                        SourceQuestionId = question.Id,
-                        QuestionText = question.Text,
-                        QuestionType = question.QuestionType,
-                        QuestionDataJson =
-                            JsonSerializer.Serialize(questionData),
-                        AnswerKeyJson =
-                            JsonSerializer.Serialize(answerKey),
-                        SortOrder = sortOrder++,
-                        Marks = rule.MarksPerQuestion
-                    });
-                }
+                    TestAttemptId = attempt.Id,
+                    SourceQuestionId = question.Id,
+                    QuestionText = question.Text,
+                    QuestionType = question.QuestionType,
+                    QuestionDataJson =
+                        JsonSerializer.Serialize(questionData),
+                    AnswerKeyJson =
+                        JsonSerializer.Serialize(answerKey),
+                    SortOrder = sortOrder++,
+                    Marks = item.Marks,
+                    PassageGroup = item.Passage?.Id,
+                    PassageTitle = item.Passage?.Title,
+                    PassageText = item.Passage?.Text
+                });
             }
 
             await _context.AttemptQuestions.AddRangeAsync(attemptQuestions);
@@ -490,6 +480,9 @@ public class StartModel : PageModel
 
     public decimal TotalMarks { get; private set; }
 
+    /// <summary>Question and mark ranges (they vary when the assessment has reading passages).</summary>
+    public QuestionDraw.Totals? Totals { get; private set; }
+
     public override async Task OnPageHandlerExecutionAsync(
         Microsoft.AspNetCore.Mvc.Filters.PageHandlerExecutingContext context,
         Microsoft.AspNetCore.Mvc.Filters.PageHandlerExecutionDelegate next)
@@ -497,21 +490,16 @@ public class StartModel : PageModel
         var executed = await next();
         if (executed.Result is PageResult && Assessment != null && !IsClosed)
         {
-            var summary = await _context.TestFormatRules
+            var latest = await _context.TestFormatRules
                 .AsNoTracking()
                 .Where(r => r.TestVersion.TestId == Assessment.Id &&
                             r.TestVersion.VersionNumber == _context.TestVersions
                                 .Where(v => v.TestId == Assessment.Id)
                                 .Max(v => v.VersionNumber))
-                .GroupBy(_ => 1)
-                .Select(g => new
-                {
-                    Count = g.Sum(r => r.QuestionCount),
-                    Marks = g.Sum(r => r.QuestionCount * r.MarksPerQuestion)
-                })
-                .FirstOrDefaultAsync();
-            QuestionCount = summary?.Count ?? 0;
-            TotalMarks = summary?.Marks ?? 0;
+                .ToListAsync();
+            Totals = await _draw.TotalsAsync(Assessment.SubjectId, Assessment.LevelId, latest);
+            QuestionCount = Totals.MinQuestions;
+            TotalMarks = Totals.MinMarks;
         }
     }
 
@@ -552,9 +540,11 @@ public class StartModel : PageModel
                 .Select(pair => pair.GetProperty("left").GetString() ?? string.Empty)
                 .ToList();
 
+            // Extra answers (no matching item) are mixed in with the real ones.
             var rightItems = pairs
                 .Where(pair => pair.TryGetProperty("right", out _))
                 .Select(pair => pair.GetProperty("right").GetString() ?? string.Empty)
+                .Concat(MatchingExtras.Read(document.RootElement))
                 .OrderBy(_ => Guid.NewGuid())
                 .ToList();
 

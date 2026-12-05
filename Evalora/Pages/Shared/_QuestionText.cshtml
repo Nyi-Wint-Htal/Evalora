@@ -1,0 +1,23 @@
+@model Evalora.Ui.QuestionTextView
+@{
+    // Long questions: the reading passage comes first in a comfortable reading style,
+    // then the question itself as the heading.
+    var layout = Evalora.Ui.QuestionTextLayout.Of(Model.Text);
+}
+@if (layout.Passage.Count > 0)
+{
+    <div class="ev-passage" id="@(Model.Id)-passage">
+        @foreach (var paragraph in layout.Passage)
+        {
+            <p>@paragraph</p>
+        }
+    </div>
+}
+@if (Model.SubHeading)
+{
+    <h3 class="ev-q-text @(layout.IsLong ? "is-long" : "")" id="@Model.Id" tabindex="@(Model.Focusable ? "-1" : null)">@layout.Prompt</h3>
+}
+else
+{
+    <h2 class="ev-q-text @(layout.IsLong ? "is-long" : "")" id="@Model.Id" tabindex="@(Model.Focusable ? "-1" : null)">@layout.Prompt</h2>
+}

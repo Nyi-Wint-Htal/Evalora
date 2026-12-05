@@ -35,6 +35,8 @@ public class AttemptReviewModel : PageModel
 
     public int CorrectCount => Questions.Count(q => q.IsCorrect == true);
 
+    public int NeedsMarkingCount => Questions.Count(q => q.NeedsMarking);
+
     public decimal? Percentage =>
         Attempt.Score is decimal s && Attempt.MaxScore is decimal m && m > 0 ? s * 100m / m : null;
 
@@ -164,11 +166,24 @@ public class AttemptReviewModel : PageModel
                     IsManual = answer?.HasManualOverride == true,
                     AutoIsCorrect = answer?.AutoIsCorrect,
                     AutoMarks = answer?.AutoAwardedMarks ?? 0m,
+                    NeedsMarking = ShortAnswer.Is(q.QuestionType) && answer?.HasManualOverride != true,
+                    Guide = ShortAnswer.Is(q.QuestionType) ? ShortAnswer.ReadGuideFromAnswerKey(q.AnswerKeyJson) : null,
                     GradedBy = answer?.ManuallyGradedBy?.FullName,
-                    GradedAt = answer?.ManuallyGradedAt
+                    GradedAt = answer?.ManuallyGradedAt,
+                    PassageTitle = q.PassageText == null ? null : q.PassageTitle,
+                    PassageText = q.PassageText,
+                    PassageGroup = q.PassageText == null ? null : q.PassageGroup
                 };
             })
             .ToList();
+
+        var ranges = Evalora.Ui.SharedPassageView.Ranges(Questions.Select(q => q.PassageGroup).ToList());
+        for (var i = 0; i < Questions.Count; i++)
+        {
+            if (ranges[i] is not { } r) continue;
+            Questions[i].PassageFirst = Questions[r.First - 1].QuestionNumber;
+            Questions[i].PassageLast = Questions[r.Last - 1].QuestionNumber;
+        }
 
         return true;
     }
@@ -258,7 +273,21 @@ public class AttemptReviewModel : PageModel
 
         public string? GradedBy { get; set; }
 
+        /// <summary>A short answer no teacher has marked yet (counts as 0 marks until then).</summary>
+        public bool NeedsMarking { get; set; }
+
+        /// <summary>The question's marking guide (short answers), shown only to reviewers.</summary>
+        public string? Guide { get; set; }
+
         public DateTime? GradedAt { get; set; }
+
+        /// <summary>Shared reading passage this question belongs to (snapshot), if any.</summary>
+        public int? PassageGroup { get; set; }
+        public string? PassageTitle { get; set; }
+        public string? PassageText { get; set; }
+        /// <summary>Numbers of the first and last question that share the passage.</summary>
+        public int PassageFirst { get; set; }
+        public int PassageLast { get; set; }
 
         // Editor state after a post.
         public bool EditorOpen { get; set; }
