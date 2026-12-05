@@ -102,7 +102,7 @@ public static class TourCatalog
             "Every teacher's classes, with submissions and average score. Filter by teacher or search, then open a class to see its results in every assessment and download them as CSV."),
         new("Admin", "/Teaching/Schedule", ["[data-tour=\"schedule-actions\"]"],
             "Teaching schedule",
-            "Add weekly classes that repeat automatically (tick several days for a class that meets more than once a week), or one-off classes for extra lessons. Editing a weekly class starts a new version from a date you choose."),
+            "Add weekly classes that repeat automatically (tick several days for a class that meets more than once a week), or one-off classes for extra lessons. The Change button edits the whole class, including its first and last dates (past dates are fine). Lessons with attendance already marked keep their outcome and show the new details."),
         new("Admin", "/Teaching/Schedule", ["[data-tour=\"schedule-weekly\"]"],
             "Deactivate or delete a weekly class",
             "Classes teachers add from their Classes page appear here marked Added by teacher. Deactivate stops a class after a date and keeps its attendance; it can be reactivated later. Delete removes it and all its recorded classes permanently."),

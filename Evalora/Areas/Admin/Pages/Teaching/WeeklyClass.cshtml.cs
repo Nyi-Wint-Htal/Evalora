@@ -72,10 +72,10 @@ public class WeeklyClassModel : TeachingPageModel
             .ToListAsync();
         if (id is null) return true;
         Existing = await _db.TeachingSchedules.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id);
-        if (Existing is null || (Existing.EffectiveTo is DateOnly to && to < Clock.Today)) return false;
+        if (Existing is null) return false;
         HasStarted = Existing.EffectiveFrom <= Clock.Today;
         OtherDays = await Sessions.OtherDaysAsync(Existing);
-        RecordedClasses = await _db.ClassSessions.CountAsync(s => s.ScheduleId == id && s.Status != ClassStatus.Pending);
+        RecordedClasses = await _db.ClassSessions.CountAsync(s => s.ScheduleId == id && s.Status != ClassStatus.Pending && s.ClosureId == null);
         // A teacher deactivated since stays selectable for this class only.
         if (Teachers.All(t => t.Id != Existing.TeacherId))
         {
@@ -94,7 +94,7 @@ public class WeeklyClassModel : TeachingPageModel
             {
                 TeacherId = s.TeacherId, Day = s.DayOfWeek, Start = s.StartTime, End = s.EndTime,
                 Label = s.Label, Notes = s.Notes, To = s.EffectiveTo, StudentClassId = s.StudentClassId,
-                From = HasStarted ? Clock.Today : s.EffectiveFrom
+                From = s.EffectiveFrom
             };
             AlsoChange = OtherDays.Select(o => o.Id).ToList();
         }
@@ -116,8 +116,6 @@ public class WeeklyClassModel : TeachingPageModel
             ModelState.AddModelError("Input.End", "The end time must be after the start time.");
         if (Input.From is DateOnly f && Input.To is DateOnly t && t < f)
             ModelState.AddModelError("Input.To", "The last date must be on or after the first date.");
-        if (Existing is not null && HasStarted && Input.From is DateOnly cf && cf < Clock.Today)
-            ModelState.AddModelError("Input.From", "Changes can start today at the earliest, so past classes keep their details.");
         if (!ModelState.IsValid) return Page();
         ChangedOtherDays = OtherDays.Where(o => AlsoChange.Contains(o.Id)).Select(o => o.DayOfWeek.ToString()).ToList();
 
@@ -136,7 +134,7 @@ public class WeeklyClassModel : TeachingPageModel
             ? dayCount == 1
                 ? "Weekly class added. It now appears in Daily attendance on each matching day."
                 : $"Weekly classes added on {Services.StudentClassService.DayList(Input.Days)}. They now appear in Daily attendance on each matching day."
-            : (HasStarted ? $"Weekly class changed from {Input.From:d MMM yyyy}. Earlier classes keep their original details." : "Weekly class updated.") +
+            : "Weekly class updated." + (RecordedClasses > 0 ? " Lessons with attendance already marked keep their outcome and now show the new details." : "") +
               (ChangedOtherDays.Count > 0 ? $" Also changed: {string.Join(", ", ChangedOtherDays)}." : "");
         return RedirectToPage("/Teaching/Schedule");
     }
