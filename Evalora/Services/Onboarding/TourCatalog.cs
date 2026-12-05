@@ -93,7 +93,7 @@ public static class TourCatalog
             "Start with a title, subject, level and time limit. Then configure how many questions of each format each student gets."),
         new("Admin", "/Tests/Index", ["[data-tour=\"tests-list\"]"],
             "Configure, review and publish",
-            "Each assessment moves from Configure to Review & publish. Teachers can only use published assessments. Preview as student and Results are in the ⋯ menu; results can be filtered by teacher and class."),
+            "Each assessment moves from Configure to Review & publish. Teachers can only use published assessments. A published assessment can still be changed: new attempts use the change, and attempts already started keep their version. The ⋯ menu has Preview as student, Results, Duplicate as a draft and Archive; Review & publish also has Unpublish."),
         new("Admin", "/Teachers/Index", ["[data-tour=\"teachers-list\"]"],
             "Teacher accounts",
             "Add teachers, edit their details, send activation or password reset links, and deactivate accounts. Passwords are never shown to anyone."),

@@ -11,8 +11,16 @@
 <header class="ev-studio-head">
     <div>
         <p class="ev-studio-kicker"><span class="ev-studio-tile" aria-hidden="true"><icon name="clipboard-list" /></span><span class="ev-kicker">Content · Assessments</span></p>
-        <h1>Assessments, <em>ready to go</em></h1>
-        <p class="ev-page-sub">Create, configure and publish assessments. Teachers can only use published assessments.</p>
+        @if (Model.Archived)
+        {
+            <h1>Archived <em>assessments</em></h1>
+            <p class="ev-page-sub">Hidden from the main list and from teachers' libraries. Results are kept. Restore one to use it again.</p>
+        }
+        else
+        {
+            <h1>Assessments, <em>ready to go</em></h1>
+            <p class="ev-page-sub">Create, configure and publish assessments. Teachers can only use published assessments.</p>
+        }
         @if (Model.Tests.Count > 0)
         {
             <ul class="ev-tally" aria-label="Assessment totals">
@@ -24,11 +32,23 @@
         }
     </div>
     <div class="ev-page-actions" data-tour="tests-new">
+        @if (Model.Archived)
+        {
+            <a class="ev-btn ev-btn-secondary" asp-page="/Tests/Index"><icon name="arrow-left" class="sm" /> Back to assessments</a>
+        }
+        else if (Model.ArchivedCount > 0)
+        {
+            <a class="ev-btn ev-btn-ghost" asp-page="/Tests/Index" asp-route-archived="true" id="archived-link"><icon name="archive" class="sm" /> Archived (@Model.ArchivedCount)</a>
+        }
         <a class="ev-btn ev-btn-primary" asp-page="/Tests/Create"><icon name="file-plus" class="sm" /> New assessment</a>
     </div>
 </header>
 
-@if (Model.Tests.Count == 0)
+@if (Model.Tests.Count == 0 && Model.Archived)
+{
+    <section class="ev-card"><div class="ev-empty ev-empty-sm"><span class="ev-empty-art"><icon name="archive" /></span><h2 class="h3">Nothing archived</h2><p>Archived assessments appear here.</p></div></section>
+}
+else if (Model.Tests.Count == 0)
 {
     <section class="ev-card" data-tour="tests-list">
         <div class="ev-empty">
@@ -64,7 +84,11 @@ else
                     <div class="ev-ticket-main">
                         <div class="ev-ticket-top">
                             <h3><a asp-page="/Tests/Configure" asp-route-id="@t.Id">@t.Title</a></h3>
-                            @if (t.IsPublished)
+                            @if (t.IsArchived)
+                            {
+                                <span class="ev-stamp is-draft"><icon name="archive" class="sm" /> Archived</span>
+                            }
+                            else if (t.IsPublished)
                             {
                                 <span class="ev-stamp is-published">Published@(t.VersionCount > 1 ? $" · v{t.VersionCount}" : "")</span>
                             }
@@ -89,10 +113,27 @@ else
                                 <div class="ev-menu" id="test-menu-@t.Id" role="menu" hidden>
                                     <a class="ev-menu-item" role="menuitem" asp-page="/Tests/Preview" asp-route-id="@t.Id"><icon name="eye" /> Preview as student</a>
                                     <a class="ev-menu-item" role="menuitem" asp-page="/Tests/Results" asp-route-id="@t.Id"><icon name="chart-column" /> Results</a>
+                                    <form method="post" asp-page-handler="Duplicate" asp-route-id="@t.Id">
+                                        <button type="submit" class="ev-menu-item" role="menuitem"><icon name="copy" /> Duplicate as a draft</button>
+                                    </form>
+                                    @if (t.IsArchived)
+                                    {
+                                        <form method="post" asp-page-handler="Restore" asp-route-id="@t.Id">
+                                            <button type="submit" class="ev-menu-item" role="menuitem"><icon name="archive-restore" /> Restore</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <form method="post" asp-page-handler="Archive" asp-route-id="@t.Id"
+                                              data-confirm="“@t.Title” will be hidden from this list and from teachers' libraries, and students can't start it. Results are kept, and you can restore it any time."
+                                              data-confirm-title="Archive assessment?" data-confirm-action="Archive" data-confirm-tone="warning" data-confirm-icon="archive">
+                                            <button type="submit" class="ev-menu-item" role="menuitem"><icon name="archive" /> Archive</button>
+                                        </form>
+                                    }
                                     <div class="ev-menu-sep" role="separator"></div>
                                     @if (t.CanDelete)
                                     {
-                                        <form method="post" asp-page-handler="Delete" asp-route-id="@t.Id"
+                                        <form method="post" asp-page-handler="Delete" asp-route-id="@t.Id" asp-route-archived="@(Model.Archived ? "true" : null)"
                                               data-confirm="“@t.Title” will be permanently deleted. This cannot be undone."
                                               data-confirm-title="Delete assessment?" data-confirm-action="Delete" data-confirm-tone="danger" data-confirm-icon="trash-2">
                                             <button type="submit" class="ev-menu-item is-danger" role="menuitem"><icon name="trash-2" /> Delete</button>
@@ -100,7 +141,7 @@ else
                                     }
                                     else
                                     {
-                                        <span class="ev-menu-item" aria-disabled="true" role="menuitem" title="Assessments with questions, versions, links or results are kept to preserve history.">
+                                        <span class="ev-menu-item" aria-disabled="true" role="menuitem" title="@(t.IsPublished ? "Unpublish it first. " : "")Assessments that teachers or students have used are kept with their results. Archive it to hide it.">
                                             <icon name="lock" /> Delete unavailable
                                         </span>
                                     }

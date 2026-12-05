@@ -18,10 +18,12 @@ public class Review : PageModel
     private readonly AccountEmails _emails;
     private readonly ILogger<Review> _logger;
     private readonly QuestionDraw _draw;
+    private readonly AssessmentLifecycle _lifecycle;
 
-    public Review(EvaloraDbContext context, AccountEmails emails, ILogger<Review> logger, QuestionDraw draw)
+    public Review(EvaloraDbContext context, AccountEmails emails, ILogger<Review> logger, QuestionDraw draw, AssessmentLifecycle lifecycle)
     {
         _draw = draw;
+        _lifecycle = lifecycle;
         _context = context;
         _emails = emails;
         _logger = logger;
@@ -56,6 +58,26 @@ public class Review : PageModel
         return Page();
     }
 
+    private string ActorId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+
+    private IActionResult Done(AssessmentLifecycle.Result r, int id, string? page = null)
+    {
+        TempData[r.Ok ? "SuccessMessage" : "ErrorMessage"] = r.Message;
+        return RedirectToPage(page ?? "./Review", new { id = r.Ok && r.Id is int newId ? newId : id });
+    }
+
+    public async Task<IActionResult> OnPostUnpublishAsync(int id) => Done(await _lifecycle.UnpublishAsync(id, ActorId), id);
+
+    public async Task<IActionResult> OnPostArchiveAsync(int id) => Done(await _lifecycle.ArchiveAsync(id, ActorId), id);
+
+    public async Task<IActionResult> OnPostRestoreAsync(int id) => Done(await _lifecycle.RestoreAsync(id, ActorId), id);
+
+    public async Task<IActionResult> OnPostDuplicateAsync(int id)
+    {
+        var r = await _lifecycle.DuplicateAsync(id, ActorId);
+        return Done(r, id, r.Ok ? "./Configure" : null);
+    }
+
     public async Task<IActionResult> OnPostPublishAsync(int id)
 {
     var test = await LoadTestAsync(id);
@@ -68,6 +90,12 @@ public class Review : PageModel
         TempData["ErrorMessage"] =
             "This assessment has already been published.";
 
+        return RedirectToPage("./Review", new { id });
+    }
+
+    if (test.IsArchived)
+    {
+        TempData["ErrorMessage"] = "Restore the assessment from the archive before publishing it.";
         return RedirectToPage("./Review", new { id });
     }
 
@@ -117,7 +145,8 @@ public class Review : PageModel
 
     // Publish the format only. Individual questions will be selected
     // and snapshotted when each student starts an attempt.
-    var firstPublish = !test.IsPublished;
+    // Teachers are told about new assessments only, not when one is published again.
+    var firstPublish = version.VersionNumber == 1 && !await _context.TeacherAssessments.AnyAsync(ta => ta.TestId == test.Id);
     test.IsPublished = true;
     test.UpdatedAt = DateTime.UtcNow;
     version.PublishedAt = DateTime.UtcNow;

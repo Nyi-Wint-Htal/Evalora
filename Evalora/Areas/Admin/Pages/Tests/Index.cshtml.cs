@@ -1,5 +1,7 @@
+using System.Security.Claims;
 using Evalora.Data;
 using Evalora.Models;
+using Evalora.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -11,11 +13,39 @@ namespace Evalora.Areas.Admin.Pages.Tests;
 public class IndexModel : PageModel
 {
     private readonly EvaloraDbContext _context;
+    private readonly AssessmentLifecycle _lifecycle;
 
-    public IndexModel(EvaloraDbContext context)
+    public IndexModel(EvaloraDbContext context, AssessmentLifecycle lifecycle)
     {
         _context = context;
+        _lifecycle = lifecycle;
     }
+
+    /// <summary>Show archived assessments instead of the current ones.</summary>
+    [BindProperty(SupportsGet = true)]
+    public bool Archived { get; set; }
+
+    public int ArchivedCount { get; private set; }
+
+    private string ActorId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+
+    private IActionResult Done(AssessmentLifecycle.Result r, bool archivedView = false)
+    {
+        TempData[r.Ok ? "SuccessMessage" : "ErrorMessage"] = r.Message;
+        return archivedView ? RedirectToPage(new { archived = true }) : RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostDuplicateAsync(int id)
+    {
+        var r = await _lifecycle.DuplicateAsync(id, ActorId);
+        if (!r.Ok) return Done(r);
+        TempData["SuccessMessage"] = r.Message;
+        return RedirectToPage("./Configure", new { id = r.Id });
+    }
+
+    public async Task<IActionResult> OnPostArchiveAsync(int id) => Done(await _lifecycle.ArchiveAsync(id, ActorId));
+
+    public async Task<IActionResult> OnPostRestoreAsync(int id) => Done(await _lifecycle.RestoreAsync(id, ActorId), archivedView: true);
 
     public IList<TestRow> Tests { get; private set; } = new List<TestRow>();
 
@@ -23,8 +53,10 @@ public class IndexModel : PageModel
     // correlated sub-queries, so there are no per-row lookups.
     public async Task OnGetAsync()
     {
+        ArchivedCount = await _context.Tests.CountAsync(t => t.IsArchived);
         Tests = await _context.Tests
             .AsNoTracking()
+            .Where(t => t.IsArchived == Archived)
             .OrderByDescending(t => t.UpdatedAt)
             .ThenByDescending(t => t.Id)
             .Select(t => new TestRow(
@@ -45,68 +77,20 @@ public class IndexModel : PageModel
                 t.TestQuestions.Count(),
                 t.Versions.Count(),
                 t.TestAttempts.Count(a => a.IsCompleted),
-                t.TeacherAssessments.Count()))
+                t.TeacherAssessments.Count(),
+                t.TestAttempts.Count(),
+                t.IsArchived))
             .ToListAsync();
     }
 
     public sealed record TestRow(
         int Id, string Title, string Subject, string Level, bool IsPublished, int? TimeLimitMinutes,
-        DateTime UpdatedAt, int QuestionCount, int PassageCount, int LinkedQuestionCount, int VersionCount, int SubmissionCount, int TeacherLinkCount)
+        DateTime UpdatedAt, int QuestionCount, int PassageCount, int LinkedQuestionCount, int VersionCount, int SubmissionCount, int TeacherLinkCount,
+        int AttemptCount = 0, bool IsArchived = false)
     {
-        public bool CanDelete => VersionCount == 0 && SubmissionCount == 0 && TeacherLinkCount == 0 && LinkedQuestionCount == 0;
+        /// <summary>Never used by teachers or students (a configured draft can still go).</summary>
+        public bool CanDelete => !IsPublished && AttemptCount == 0 && TeacherLinkCount == 0 && LinkedQuestionCount == 0;
     }
 
-    public async Task<IActionResult> OnPostDeleteAsync(int id)
-    {
-        var test = await _context.Tests
-            .FirstOrDefaultAsync(t => t.Id == id);
-
-        if (test == null)
-        {
-            TempData["ErrorMessage"] = "The assessment could not be found.";
-            return RedirectToPage();
-        }
-
-        // Protect student results, published versions, and teacher assignments.
-        var hasAttempts = await _context.TestAttempts
-            .AnyAsync(a => a.TestId == id);
-
-        var hasTeacherAssignments = await _context.TeacherAssessments
-            .AnyAsync(a => a.TestId == id);
-
-        var hasVersions = await _context.TestVersions
-            .AnyAsync(v => v.TestId == id);
-
-        var hasLinkedQuestions = await _context.TestQuestions
-            .AnyAsync(q => q.TestId == id);
-
-        if (hasAttempts || hasTeacherAssignments ||
-            hasVersions || hasLinkedQuestions)
-        {
-            TempData["ErrorMessage"] =
-                "This assessment cannot be deleted because it has related " +
-                "versions, questions, teacher assignments, or student attempts. " +
-                "Existing assessment history has been preserved.";
-
-            return RedirectToPage();
-        }
-
-        _context.Tests.Remove(test);
-
-        try
-        {
-            await _context.SaveChangesAsync();
-
-            TempData["SuccessMessage"] =
-                "Assessment deleted successfully.";
-        }
-        catch (DbUpdateException)
-        {
-            TempData["ErrorMessage"] =
-                "The assessment could not be deleted because related records " +
-                "still exist. No related records were intentionally deleted.";
-        }
-
-        return RedirectToPage();
-    }
+    public async Task<IActionResult> OnPostDeleteAsync(int id) => Done(await _lifecycle.DeleteAsync(id, ActorId), Archived);
 }

@@ -78,6 +78,7 @@ builder.Services.AddScoped<ActivityLog>();
 builder.Services.AddScoped<QuestionDeletion>();
 builder.Services.AddScoped<QuestionDraw>();
 builder.Services.AddScoped<PassageService>();
+builder.Services.AddScoped<AssessmentLifecycle>();
 builder.Services.AddScoped<AccountEmails>();
 builder.Services.AddScoped<StaffAccounts>();
 builder.Services.AddScoped<Evalora.Services.Teaching.SchoolClock>();

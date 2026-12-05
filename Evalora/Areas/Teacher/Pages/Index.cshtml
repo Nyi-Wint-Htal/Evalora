@@ -78,7 +78,8 @@
                                 <h3 id="a-@a.Id" class="ev-link-title">@a.Test.Title</h3>
                                 <p class="ev-small ev-muted">@a.Test.Subject.Name · @a.Test.Level.Name@(a.Test.TimeLimitMinutes is int m ? $" · {m} min" : "")</p>
                             </div>
-                            @if (a.IsOpen) { <span class="ev-stamp is-open"><icon name="lock-open" class="sm" /> Link open</span> }
+                            @if (!a.Test.IsPublished) { <span class="ev-stamp is-closed"><icon name="eye-off" class="sm" /> @(a.Test.IsArchived ? "Archived" : "Unpublished")</span> }
+                            else if (a.IsOpen) { <span class="ev-stamp is-open"><icon name="lock-open" class="sm" /> Link open</span> }
                             else { <span class="ev-stamp is-closed"><icon name="lock" class="sm" /> Link closed</span> }
                         </div>
 
@@ -94,7 +95,11 @@
                                 <input id="link-@a.Id" class="ev-input" value="@url" readonly />
                                 <button type="button" class="ev-btn ev-btn-primary" data-copy="#link-@a.Id" data-copy-message="Student link copied"><icon name="copy" class="sm" /> Copy</button>
                             </div>
-                            @if (!a.IsOpen)
+                            @if (!a.Test.IsPublished)
+                            {
+                                <span class="ev-hint">An administrator has @(a.Test.IsArchived ? "archived" : "unpublished") this assessment, so students can't start it. Students already taking it can finish, and its results stay here.</span>
+                            }
+                            else if (!a.IsOpen)
                             {
                                 <span class="ev-hint">Students cannot start or resume while the link is closed.</span>
                             }

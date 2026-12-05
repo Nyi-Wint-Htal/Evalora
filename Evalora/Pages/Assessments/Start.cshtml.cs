@@ -43,8 +43,11 @@ public class StartModel : PageModel
 
     public TeacherAssessment? TeacherAssessment { get; private set; }
 
-    // True when the teacher has closed this link.
+    // True when the teacher has closed this link, or the assessment is unpublished.
     public bool IsClosed { get; private set; }
+
+    // True when an administrator has unpublished (or archived) the assessment.
+    public bool IsUnavailable { get; private set; }
 
     // True when the entered email already has an in-progress attempt
     // that this browser cannot open, so the resume code is required.
@@ -71,7 +74,8 @@ public class StartModel : PageModel
             return NotFound();
         }
 
-        IsClosed = !TeacherAssessment.IsOpen;
+        IsUnavailable = !Assessment.IsPublished;
+        IsClosed = !TeacherAssessment.IsOpen || IsUnavailable;
 
         return Page();
     }
@@ -123,8 +127,9 @@ public class StartModel : PageModel
             return NotFound();
         }
 
-        if (!TeacherAssessment.IsOpen)
+        if (!TeacherAssessment.IsOpen || !Assessment.IsPublished)
         {
+            IsUnavailable = !Assessment.IsPublished;
             IsClosed = true;
             return Page();
         }
@@ -512,9 +517,7 @@ public class StartModel : PageModel
             .ThenInclude(t => t.Subject)
             .Include(ta => ta.Test)
             .ThenInclude(t => t.Level)
-            .FirstOrDefaultAsync(ta =>
-                ta.PublicId == publicId &&
-                ta.Test.IsPublished);
+            .FirstOrDefaultAsync(ta => ta.PublicId == publicId);
     }
 
     private static object BuildStudentQuestionData(Question question)

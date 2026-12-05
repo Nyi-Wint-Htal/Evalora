@@ -11,7 +11,7 @@
 @if (Model.Test != null)
 {
     var t = Model.Test;
-    var ready = !t.IsPublished && Model.Version != null && Model.HasRules && Model.HasEnoughQuestions;
+    var ready = !t.IsPublished && !t.IsArchived && Model.Version != null && Model.HasRules && Model.HasEnoughQuestions;
     <div class="ev-studio ev-stack-lg">
     <header class="ev-studio-head">
         <div>
@@ -30,10 +30,15 @@
         </div>
     </header>
 
-    @if (t.IsPublished)
+    @if (t.IsArchived)
+    {
+        <div class="ev-alert ev-alert-info" id="archived-note"><icon name="archive" />
+            <div class="ev-alert-body"><span class="ev-alert-title">Archived</span><span>Hidden from the assessment list and from teachers' libraries. Students can't start it; all results are kept. Restore it below to use it again.</span></div></div>
+    }
+    else if (t.IsPublished)
     {
         <div class="ev-alert ev-alert-success"><icon name="circle-check" />
-            <div class="ev-alert-body"><span class="ev-alert-title">Published</span><span>Teachers can now add this assessment to their workspace and share it with students.</span></div></div>
+            <div class="ev-alert-body"><span class="ev-alert-title">Published</span><span>Teachers can add this assessment to their workspace and share it with students. You can still edit its configuration: new attempts use the change straight away, and attempts already started keep their version.</span></div></div>
     }
     else if (Model.Version == null)
     {
@@ -92,7 +97,7 @@
         <aside class="ev-card ev-receipt" aria-labelledby="summary-title">
             <div class="ev-receipt-top">
                 <h2 id="summary-title">Summary</h2>
-                <span class="ev-stamp @(t.IsPublished ? "is-open" : "is-closed")">@(t.IsPublished ? "Published" : "Draft")</span>
+                <span class="ev-stamp @(t.IsPublished ? "is-open" : "is-closed")">@(t.IsArchived ? "Archived" : t.IsPublished ? "Published" : "Draft")</span>
             </div>
             <dl class="ev-receipt-nums">
                 <div><dt>Questions per student</dt><dd>@(Model.Totals.MinQuestions == Model.Totals.MaxQuestions ? Model.Totals.MinQuestions.ToString() : $"{Model.Totals.MinQuestions}–{Model.Totals.MaxQuestions}")</dd></div>
@@ -105,7 +110,7 @@
                 }
                 <dl class="ev-dl">
                     <div><dt>Time limit</dt><dd>@(t.TimeLimitMinutes is int m ? $"{m} minutes" : "No limit")</dd></div>
-                    <div><dt>Status</dt><dd>@(t.IsPublished ? "Published" : "Draft")</dd></div>
+                    <div><dt>Status</dt><dd>@(t.IsArchived ? "Archived" : t.IsPublished ? "Published" : "Draft")</dd></div>
                 </dl>
                 @if (ready)
                 {
@@ -115,11 +120,39 @@
                         <button type="submit" class="ev-btn ev-btn-primary ev-btn-block"><icon name="rocket" class="sm" /> Publish assessment</button>
                     </form>
                 }
-                else if (!t.IsPublished)
+                else if (!t.IsPublished && !t.IsArchived)
                 {
                     <button type="button" class="ev-btn ev-btn-primary ev-btn-block" disabled aria-describedby="publish-why"><icon name="rocket" class="sm" /> Publish assessment</button>
                     <p class="ev-hint" id="publish-why">Resolve the issues above to publish.</p>
                 }
+                <div class="ev-stack-sm ev-manage" id="assessment-manage" data-tour="assessment-manage">
+                    <h3 class="ev-label">Manage</h3>
+                    @if (t.IsPublished)
+                    {
+                        <form method="post" asp-page-handler="Unpublish" asp-route-id="@t.Id"
+                              data-confirm="Students won't be able to start it, and it leaves teachers' library. Anyone already taking it can finish, and all results are kept. You can publish it again later."
+                              data-confirm-title="Unpublish this assessment?" data-confirm-action="Unpublish" data-confirm-tone="warning" data-confirm-icon="eye-off">
+                            <button type="submit" class="ev-btn ev-btn-secondary ev-btn-block"><icon name="eye-off" class="sm" /> Unpublish</button>
+                        </form>
+                    }
+                    <form method="post" asp-page-handler="Duplicate" asp-route-id="@t.Id">
+                        <button type="submit" class="ev-btn ev-btn-secondary ev-btn-block"><icon name="copy" class="sm" /> Duplicate as a draft</button>
+                    </form>
+                    @if (t.IsArchived)
+                    {
+                        <form method="post" asp-page-handler="Restore" asp-route-id="@t.Id">
+                            <button type="submit" class="ev-btn ev-btn-secondary ev-btn-block"><icon name="archive-restore" class="sm" /> Restore from archive</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <form method="post" asp-page-handler="Archive" asp-route-id="@t.Id"
+                              data-confirm="It's hidden from the assessment list and teachers' libraries, and students can't start it. Results stay available to you and teachers. You can restore it any time."
+                              data-confirm-title="Archive this assessment?" data-confirm-action="Archive" data-confirm-tone="warning" data-confirm-icon="archive">
+                            <button type="submit" class="ev-btn ev-btn-ghost ev-btn-block"><icon name="archive" class="sm" /> Archive</button>
+                        </form>
+                    }
+                </div>
             </div>
         </aside>
     </div>

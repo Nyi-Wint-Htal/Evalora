@@ -38,8 +38,8 @@
             <section class="ev-card">
                 <div class="ev-empty">
                     <span class="ev-empty-art"><icon name="lock" /></span>
-                    <h2 class="h3">This assessment is closed</h2>
-                    <p>This assessment link is currently closed. Please contact your teacher if you think this is a mistake.</p>
+                    <h2 class="h3">@(Model.IsUnavailable ? "This assessment isn't available right now" : "This assessment is closed")</h2>
+                    <p>@(Model.IsUnavailable ? "It can't be started at the moment. Please contact your teacher if you think this is a mistake." : "This assessment link is currently closed. Please contact your teacher if you think this is a mistake.")</p>
                 </div>
             </section>
         }
