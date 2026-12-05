@@ -24,8 +24,36 @@
         updatePreview();
     }
 
-    // ---- Dynamic rows (matching pairs, ordering items) ----
+    // ---- Dynamic rows (options, accepted answers, matching pairs, ordering items) ----
+    // Option letters match the server: A–Z, then AA, AB…
+    const letter = i => { let s = ""; for (let n = i; n >= 0; n = Math.floor(n / 26) - 1) s = String.fromCharCode(65 + n % 26) + s; return s; };
+
     function reindex(container) {
+        $$(".option-row", container).forEach((row, i) => {
+            const L = letter(i);
+            const text = row.querySelector(".option-text");
+            text.name = "Input.OptionTexts[" + i + "]";
+            text.id = "Input_OptionTexts_" + i + "_";
+            text.placeholder = "Option " + L;
+            const label = row.querySelector(".option-label");
+            label.htmlFor = text.id;
+            label.textContent = "Option " + L;
+            row.querySelector(".ev-option-letter").textContent = L;
+            // The correct-answer controls post the option's position, so they move with it.
+            row.querySelectorAll("[data-correct-for]").forEach(c => { c.value = String(i); });
+            row.querySelectorAll(".option-correct-label").forEach(s => { s.textContent = " (option " + L + ")"; });
+            row.querySelector(".ev-remove-row")?.setAttribute("aria-label", "Remove option " + L);
+        });
+        $$(".answer-row", container).forEach((row, i) => {
+            const text = row.querySelector(".answer-text");
+            text.name = "Input.AcceptedAnswers[" + i + "]";
+            text.id = "Input_AcceptedAnswers_" + i + "_";
+            text.placeholder = i === 0 ? "Main answer" : "Alternative (optional)";
+            const label = row.querySelector(".answer-label");
+            label.htmlFor = text.id;
+            label.textContent = "Accepted answer " + (i + 1);
+            row.querySelector(".ev-remove-row")?.setAttribute("aria-label", "Remove accepted answer " + (i + 1));
+        });
         $$(".matching-row", container).forEach((row, i) => {
             const left = row.querySelector(".matching-left");
             const right = row.querySelector(".matching-right");
@@ -50,16 +78,21 @@
             const template = container?.lastElementChild;
             if (!template) return;
             const row = template.cloneNode(true);
-            row.querySelectorAll("input").forEach(i => { i.value = ""; });
+            row.querySelectorAll("input").forEach(i => {
+                if (i.type === "radio" || i.type === "checkbox") i.checked = false;
+                else i.value = "";
+                i.removeAttribute("aria-invalid");
+            });
+            row.querySelectorAll(".field-validation-error, .ev-error-text").forEach(e => e.remove());
             container.appendChild(row);
             reindex(container);
-            row.querySelector("input")?.focus();
-            updatePreview();
+            row.querySelector("input:not([type=radio]):not([type=checkbox])")?.focus();
+            applyType();
             return;
         }
         const remove = e.target.closest(".ev-remove-row");
         if (remove) {
-            const row = remove.closest(".matching-row, .ordering-row");
+            const row = remove.closest(".option-row, .answer-row, .matching-row, .ordering-row");
             const container = row.parentElement;
             if (container.children.length <= (parseInt(container.dataset.minRows, 10) || 0)) {
                 if (window.Evalora?.toast) window.Evalora.toast(container.dataset.minMessage, "warning");
@@ -69,7 +102,7 @@
             const next = row.nextElementSibling || row.previousElementSibling;
             row.remove();
             reindex(container);
-            next?.querySelector("input")?.focus();
+            next?.querySelector("input:not([type=radio]):not([type=checkbox])")?.focus();
             updatePreview();
         }
     });

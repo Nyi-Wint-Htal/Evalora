@@ -40,3 +40,10 @@ No functionality was removed. Student-facing URLs changed (see "Attempt-link sec
 - `docs/backup-repo/.github/workflows/backup.yml` (for a separate private repository)
 - `docs/DEPLOYMENT.md`
 - `Evalora.Tests/`: 18 integration tests against PostgreSQL
+
+## Question editor: any number of options and answers
+- Multiple choice and multiple select have **Add option** and a remove (bin) button on each option. Fill in the blank has **Add accepted answer**. Matching (**Add pair**) and sentence ordering (**Add item**) already worked this way.
+- There is no upper limit. Options are lettered A–Z, then AA, AB… Removing a row renumbers the rest, and the Correct choices move with their options, so the right answers are saved.
+- Minimums are kept: two options, one accepted answer, two pairs, two items. Empty rows are ignored on save.
+- Fill-in-the-blank answers ignore capitals and extra spaces (as before); the hint now says so.
+- The question-bank step of the administrator tour mentions the Add buttons.

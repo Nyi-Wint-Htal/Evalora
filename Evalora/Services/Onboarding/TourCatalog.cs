@@ -81,7 +81,7 @@ public static class TourCatalog
             "Levels work the same way. Every question and assessment has one subject and one level."),
         new("Admin", "/Questions/Index", ["[data-tour=\"questions-new\"]"],
             "The question bank",
-            "Questions are reusable. Create them here in any of the supported formats, with options or accepted answers."),
+            "Questions are reusable. Create them here in any of the supported formats. Add as many options, accepted answers, pairs or items as you need with the Add buttons, and remove extra ones with the bin icon."),
         new("Admin", "/Questions/Index", ["[data-tour=\"questions-filter\"]"],
             "Find and maintain questions",
             "Search the question text or filter by format and status. Assessments only draw from active questions that match their subject and level."),

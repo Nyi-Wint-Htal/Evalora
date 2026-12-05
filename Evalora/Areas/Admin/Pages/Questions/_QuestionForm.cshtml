@@ -65,22 +65,27 @@
 
         <div data-type-section="MultipleChoice MultipleSelect" class="ev-stack">
             <p class="ev-hint">Enter at least two options, then mark the correct one<span data-type-only="MultipleSelect">s</span>.</p>
-            @for (var i = 0; i < input.OptionTexts.Count; i++)
-            {
-                <div class="ev-option-edit">
-                    <span class="ev-option-letter" aria-hidden="true">@((char)('A' + i))</span>
-                    <label class="sr-only" for="Input_OptionTexts_@(i)_">Option @((char)('A' + i))</label>
-                    <input asp-for="Input.OptionTexts[i]" class="ev-input" placeholder="Option @((char)('A' + i))" maxlength="500" />
-                    <label class="ev-correct" data-type-only="MultipleChoice">
-                        <input type="radio" name="Input.CorrectOptionIndex" value="@i" checked="@(input.QuestionType == "MultipleChoice" && input.CorrectOptionIndex == i)" data-correct-for="MultipleChoice" />
-                        <span>Correct</span>
-                    </label>
-                    <label class="ev-correct" data-type-only="MultipleSelect">
-                        <input type="checkbox" name="Input.CorrectOptionIndices" value="@i" checked="@input.CorrectOptionIndices.Contains(i)" data-correct-for="MultipleSelect" />
-                        <span>Correct</span>
-                    </label>
-                </div>
-            }
+            <div id="optionRows" class="ev-stack-sm" data-min-rows="2" data-min-message="A question needs at least two options.">
+                @for (var i = 0; i < input.OptionTexts.Count; i++)
+                {
+                    var letter = QuestionLetters.Of(i);
+                    <div class="ev-option-edit option-row">
+                        <span class="ev-option-letter" aria-hidden="true">@letter</span>
+                        <label class="sr-only option-label" for="Input_OptionTexts_@(i)_">Option @letter</label>
+                        <input asp-for="Input.OptionTexts[i]" class="ev-input option-text" placeholder="Option @letter" maxlength="500" />
+                        <label class="ev-correct" data-type-only="MultipleChoice">
+                            <input type="radio" name="Input.CorrectOptionIndex" value="@i" checked="@(input.QuestionType == "MultipleChoice" && input.CorrectOptionIndex == i)" data-correct-for="MultipleChoice" />
+                            <span>Correct<span class="sr-only option-correct-label"> (option @letter)</span></span>
+                        </label>
+                        <label class="ev-correct" data-type-only="MultipleSelect">
+                            <input type="checkbox" name="Input.CorrectOptionIndices" value="@i" checked="@input.CorrectOptionIndices.Contains(i)" data-correct-for="MultipleSelect" />
+                            <span>Correct<span class="sr-only option-correct-label"> (option @letter)</span></span>
+                        </label>
+                        <button type="button" class="ev-icon-btn ev-remove-row" aria-label="Remove option @letter"><icon name="trash-2" /></button>
+                    </div>
+                }
+            </div>
+            <div><button type="button" class="ev-btn ev-btn-ghost ev-btn-sm" data-add-row="#optionRows"><icon name="plus" class="sm" /> Add option</button></div>
         </div>
 
         <fieldset data-type-section="TrueFalse" class="ev-stack">
@@ -92,14 +97,20 @@
         </fieldset>
 
         <div data-type-section="FillInTheBlank" class="ev-stack">
-            <p class="ev-hint">Every answer listed here is marked correct. Use ___ in the question text to show the blank.</p>
-            @for (var i = 0; i < input.AcceptedAnswers.Count; i++)
-            {
-                <div class="ev-field">
-                    <label class="ev-label" for="Input_AcceptedAnswers_@(i)_">Accepted answer @(i + 1)@(i > 0 ? "" : "")</label>
-                    <input asp-for="Input.AcceptedAnswers[i]" class="ev-input" maxlength="500" placeholder="@(i == 0 ? "Main answer" : "Alternative (optional)")" />
-                </div>
-            }
+            <p class="ev-hint">Every answer listed here is marked correct; capitals and extra spaces don't matter, so "Paris" also accepts "paris". Add a row for each other spelling you accept. Use ___ in the question text to show the blank.</p>
+            <div id="answerRows" class="ev-stack-sm" data-min-rows="1" data-min-message="A fill-in-the-blank question needs at least one accepted answer.">
+                @for (var i = 0; i < input.AcceptedAnswers.Count; i++)
+                {
+                    <div class="ev-field answer-row">
+                        <label class="ev-label answer-label" for="Input_AcceptedAnswers_@(i)_">Accepted answer @(i + 1)</label>
+                        <div class="ev-pair-row ev-pair-row-1">
+                            <input asp-for="Input.AcceptedAnswers[i]" class="ev-input answer-text" maxlength="500" placeholder="@(i == 0 ? "Main answer" : "Alternative (optional)")" />
+                            <button type="button" class="ev-icon-btn ev-remove-row" aria-label="Remove accepted answer @(i + 1)"><icon name="trash-2" /></button>
+                        </div>
+                    </div>
+                }
+            </div>
+            <div><button type="button" class="ev-btn ev-btn-ghost ev-btn-sm" data-add-row="#answerRows"><icon name="plus" class="sm" /> Add accepted answer</button></div>
         </div>
 
         <div data-type-section="Matching" class="ev-stack">
